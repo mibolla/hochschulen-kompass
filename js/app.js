@@ -274,6 +274,8 @@ function pageHome() {
     <section class="wrap hsec"><div class="hsec-h"><div><h2>Zwölf Fachbereiche – ein Blick</h2><p>Fläche = Studierende ${sy(y)}. Farbe = Wachstum der letzten zehn Jahre. Klick öffnet das Barometer.</p></div>
       <div class="hleg"><span class="sw2" style="background:#c9d7e6"></span>schrumpfend/stabil <span class="sw2" style="background:#1f5fa8"></span>stark wachsend</div></div>
       <div class="card"><div id="tmap" class="tmap"></div><p class="srcline">${STU_SRC} · Grundstudium · <a href="#/themen">alle Fachbereiche →</a></p></div></section>
+    <section class="wrap hsec"><div class="hsec-h"><div><h2>Wofür die Fachhochschulen ihre Erlöse erzielen</h2><p>Betriebserlöse ${FIN.jahre.at(-1)} nach Leistung, alle Fachbereiche und Geldgeber. Balkenlänge = Total der Hochschule, Farben = Lehre, Forschung, Weiterbildung, Dienstleistungen. Maus über eine Hochschule zeigt die Verteilung.</p></div></div>
+      <div class="card"><div id="hlei" class="hlei"></div><p class="srcline">${FIN_SRC} · ohne HWZ, Kalaidos FH, SBS, CRCS (nicht in der Finanzstatistik) · <a href="#/themen">nach Fachbereich →</a></p></div></section>
     <section class="wrap hsec"><h2>Weiter entdecken</h2><div class="hdisc" id="hdisc"></div></section>`;
   wireSearch();
   // ---- animated key numbers
@@ -287,6 +289,7 @@ function pageHome() {
   homeRace();
   // ---- treemap
   homeTreemap(ths, i);
+  homeLeist();
   // ---- discover cards with mini charts
   const arY = AR.jahre, arN = arY.map((_, k) => Object.values(AR.org).reduce((a, o) => a + (o.n[k] || 0), 0));
   const finSer = FIN.jahre.map((_, k) => Object.entries(FIN.werte).reduce((a, [kk, v]) => a + (kk.startsWith('org:andere-fh') ? 0 : v[k] || 0), 0));
@@ -399,6 +402,19 @@ function homeRace() {
   io.observe(el);
 }
 
+function homeLeist() {
+  // one stacked bar per FH: length = total revenue, segments = the four Leistungen (K-FIN-04); hover → leistTip
+  const el = $('#hlei'); if (!el || !FIN) return;
+  const fy = FIN.jahre.at(-1), L = FIN.leistungen, TH = [...new Set(Object.keys(FIN.werte).map((k) => k.split('|')[1]))];
+  const rows = META.orgs.map((o) => { const r = { id: o.id, label: o.kurz }; L.forEach((l) => (r[l.id] = TH.reduce((a, t) => a + finVal(o.id, t, l.id, fy), 0))); r.total = L.reduce((a, l) => a + r[l.id], 0); return r; })
+    .filter((r) => r.total > 0).sort((a, b) => b.total - a.total);
+  const all = { id: '', label: 'Alle FH', total: rows.reduce((a, r) => a + r.total, 0) }; L.forEach((l) => (all[l.id] = rows.reduce((a, r) => a + r[l.id], 0)));
+  const mx = rows[0]?.total || 1, ctx = `alle Fachbereiche · Betriebserlöse ${fy}`;
+  const seg = (r, lab) => L.map((l) => { const p = r[l.id] / r.total; return p > 0 ? `<i style="flex:${p};background:${LCOL[l.id]}">${lab && p >= 0.1 ? pct(p, 0) : ''}</i>` : ''; }).join('');
+  el.innerHTML = `<div class="hl-leg">${L.map((l) => `<span><i style="background:${LCOL[l.id]}"></i>${esc(l.label)} <b>${pct(all[l.id] / all.total, 0)}</b> · ${mio(all[l.id], 0)}</span>`).join('')}<span class="hl-tot">Total ${fmt(all.total / 1e9, 2)} Mrd. CHF</span></div>
+    ${rows.map((r) => `<a class="hl-r" href="#/org/${short(r.id)}" data-tip="${esc(leistTip(r, rows, L, ctx))}"><span class="hl-n">${signetImg(r.id, 52) || esc(r.label)}</span>
+      <span class="hl-b"><span class="hl-s" style="width:${(100 * r.total / mx).toFixed(1)}%">${seg(r, r.total / mx > 0.22)}</span><b>${mio(r.total, 0)}</b></span></a>`).join('')}`;
+}
 function homeTreemap(ths, i) {
   const el = $('#tmap'), W = 1000, H = 380;
   const items = ths.map((t) => { const s = series({ thema: t.id }); return { t, v: s[i], c: i >= 10 && s[i - 10] ? s[i] / s[i - 10] - 1 : 0, w: series({ thema: t.id, frauen: true })[i] }; })
@@ -621,6 +637,23 @@ async function projectList(el, o) {
     table: () => tableHtml(['Nr.', 'Titel', 'Geldgeber', 'Start', 'Ende', 'CHF', 'Status', 'Bereich'], all.filter((p) => pass(p)).map((p) => [p.nr, p.titel, p.geldgeber, p.start, p.ende, p.chf ?? '', p.status, p._b])) });
 }
 
+function finAll() {
+  // sum over all Fachbereiche of the BFS finance statistics (same view as on the Fachbereich page, K-FIN-04)
+  const fy = FIN.jahre.at(-1), L = FIN.leistungen, mine = store.mine, TH = [...new Set(Object.keys(FIN.werte).map((k) => k.split('|')[1]))];
+  const sum = (o, l, y) => TH.reduce((a, t) => a + finVal(o, t, l, y), 0);
+  const rows = META.orgs.map((o) => { const r = { id: o.id, label: o.kurz }; L.forEach((l) => (r[l.id] = sum(o.id, l.id, fy))); r.total = L.reduce((a, l) => a + r[l.id], 0); return r; })
+    .filter((r) => r.total > 0).sort((a, b) => b.total - a.total);
+  if (!rows.length) return;
+  const tot = Object.fromEntries(L.map((l) => [l.id, rows.reduce((a, r) => a + r[l.id], 0)])), all = Object.values(tot).reduce((a, v) => a + v, 0);
+  const prev = Object.fromEntries(L.map((l) => [l.id, META.orgs.reduce((a, o) => a + sum(o.id, l.id, fy - 5), 0)]));
+  const me = rows.find((r) => r.id === mine);
+  $('#ftall').innerHTML = `<div class="tiles">${L.map((l) => `<div class="tile"><div class="v">${mio(tot[l.id])}</div><div class="l"><i class="lt-dot" style="background:${LCOL[l.id]}"></i>${esc(l.label)} · ${pct(all ? tot[l.id] / all : null, 0)}</div>
+    <div class="d">CHF ${fy}, alle öffentlichen FH${prev[l.id] ? ` · ${tot[l.id] >= prev[l.id] ? '+' : ''}${pct(tot[l.id] / prev[l.id] - 1, 0)} seit ${fy - 5}` : ''}${me ? `<br>${esc(me.label)}: ${mio(me[l.id])}` : ''}</div></div>`).join('')}</div>`;
+  card($('#fcall'), { title: 'Wofür erzielen die Fachhochschulen ihre Erlöse?', sub: `Betriebserlöse ${fy} nach Leistung und Hochschule, alle Fachbereiche, alle Geldgeber · total ${mio(all)} CHF`,
+    kz: ['K-FIN-04'], src: ['bfs-shis-finanzen'], srcline: FIN_SRC + ' · Summe über alle Fachbereiche · ohne HWZ, Kalaidos FH, SBS, CRCS (nicht in der Finanzstatistik)',
+    draw: (b) => smallMultiples(b, rows, L, `alle Fachbereiche · Betriebserlöse ${fy}`),
+    table: () => tableHtml(['Hochschule', ...L.map((l) => `${l.label} CHF`), 'Total CHF', 'Anteil Forschung %'], rows.map((r) => [r.label, ...L.map((l) => r[l.id]), r.total, fmt(100 * r.forschung / r.total, 1)]), (x) => me && x[0] === me.label) });
+}
 function pageThemes() {
   const all = META.themen.filter((t) => t.id !== 'nicht-zuteilbar').map((t) => ({ ...t, s: series({ thema: t.id }), w: series({ thema: t.id, frauen: true }), m: series({ thema: t.id, stufen: ['master'] }) }));
   const y = lastYear(), i = yi(y), tot = series()[i], orgs = META.orgs.filter((o) => o.id !== 'org:andere-fh');
@@ -629,7 +662,10 @@ function pageThemes() {
   main.innerHTML = band('<a href="#/">Start</a> › Fachbereiche', 'Themen', 'Fachbereiche im Vergleich', `Die zwölf Fachbereiche der Fachhochschulen nach BFS, Studierende ${sy(y)}. Maus über eine Kachel zeigt Verlauf, Zusammensetzung und die grössten Hochschulen. Klick öffnet das Barometer.`)
     + `<div class="wrap page"><div class="themes" id="thg"></div>
       <p class="srcline" style="margin-top:18px">${STU_SRC} · Grundstudium (Bachelor, Master, Diplom) · Veränderung gegenüber zehn Jahren davor · <a href="#/daten">ⓘ Methode</a></p>
+      <h2 style="margin-top:34px">Erlöse nach Leistung – alle Fachbereiche</h2><p class="muted small" style="margin:-4px 0 12px">Lehre, Forschung, Weiterbildung und Dienstleistungen, summiert über alle Fachbereiche – Betriebserlöse aller Geldgeber gemäss BFS-Finanzstatistik.</p>
+      <div id="ftall"></div><div id="fcall"></div>
       <p class="note">Weitere Themen (Energie, Digitalisierung und KI, Gesundheit und Alter …) folgen mit Projekten und Publikationen – siehe Kompass-Taxonomie.</p></div>`;
+  finAll();
   const th = [...all].sort((p, q) => q.s[i] - p.s[i]);
   $('#thg').innerHTML = th.map((t, r) => {
     const v = t.s[i], fh = orgs.map((o) => ({ o, v: series({ org: o.id, thema: t.id })[i] })).filter((d) => d.v > 0).sort((p, q) => q.v - p.v);
