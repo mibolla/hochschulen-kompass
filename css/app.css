@@ -345,3 +345,5 @@ table.omx { border-spacing: 2px; }
 .omx th.fh { padding-right: 10px; } .omx th.fh a { gap: 10px; font-size: .84rem; }
 .omx th.fh img.signet { width: 64px; height: 32px; }
 .omx td.stt { min-width: 130px; padding-left: 8px; }
+.omx td .uc { padding: 0 4px; line-height: 1.15; border-radius: 3px; margin: 1px; }
+.omx td .uc.mix { border-width: 1px; }
