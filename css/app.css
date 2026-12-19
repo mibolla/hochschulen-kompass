@@ -461,3 +461,8 @@ table.omx { border-spacing: 2px; }
 .tip:has(.lt) { width: 440px !important; max-width: 440px !important; }
 .lt .lt-hd, .lt .lt-r { grid-template-columns: 112px 66px 1fr 36px 50px; } .lt .lt-hd { white-space: nowrap; }
 .lt .lt-k { display: inline-block; height: 10px; border-left: 2px solid var(--ink); vertical-align: -1px; margin: 0 2px 0 4px; }
+
+/* landing map: Trägerkantone + affiliated schools */
+.hk-kt { transition: fill .25s; } #hmap .hk-kt.tr { fill: #ffe6d2; stroke: #f3b98d; }
+.hk-links line.aff { stroke-dasharray: 3 3; opacity: .55; stroke-width: 1.2; }
+#hmap.dim .hk-p.on.aff .hk-dot { fill: #fff; stroke: var(--accent); stroke-width: 2; } #hmap.dim .hk-p.on.aff .hk-halo { opacity: .25; }

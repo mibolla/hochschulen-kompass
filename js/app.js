@@ -262,7 +262,7 @@ function pageHome() {
         <input id="q" type="search" placeholder="Hochschule oder Fachbereich, z. B. HSLU, Soziale Arbeit …" autocomplete="off" aria-label="Suche"><div class="results" id="res" hidden></div></div>
       <div class="hchips">${[['#/hochschulen', 'Hochschulen'], ['#/themen', 'Fachbereiche'], ['#/projekte', 'Projekte'], ['#/organisation', 'Organisation'], ['#/daten', 'Daten & Methodik']].map(([h, l]) => `<a href="${h}">${l} →</a>`).join('')}</div>
     </div><div class="h2o-r"><div id="hmap" class="hmap"></div><div id="hfh" class="hfh"></div>
-      <p class="hcap">Logo: Campus hervorheben · ziehen zum Verschieben, Doppelklick ordnet neu · Punkt: Einheiten am Standort · Karte: <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a></p></div></div></section>
+      <p class="hcap">Logo: Campus und Trägerkantone (hell) hervorheben, gestrichelt = affiliierte Schule (z. B. FFHS bei SUPSI) · ziehen zum Verschieben, Doppelklick ordnet neu · Punktfläche: Studierende am Standort (geschätzt: BFS-Zahlen je FH und Fachbereich, auf die Einheiten und ihre Standorte verteilt<span id="hunpl"></span>) · Karte: <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a></p></div></div></section>
     <section class="wrap hkpi" id="hkpi">
       ${[[tot, 0, '', `Studierende ${sy(y)}`, 'Bachelor, Master, Diplom', '#/hochschulen'], [wb, 0, '', 'in der Weiterbildung', 'MAS, DAS, CAS u. a.', '#/hochschulen'],
         [fr * 100, 0, ' %', 'Frauenanteil', 'im Grundstudium', '#/themen'], [nAr, 0, '', 'Bundesprojekte mit FH', 'ARAMIS, Start seit 2000', '#/projekte'],
@@ -305,21 +305,42 @@ function pageHome() {
 function homeMap() {
   const el = $('#hmap'); if (!el || !GEO) return;
   const g = GEO, orgs = currentOrgs(), P = {}, F = {};
+  // affiliated schools (e.g. FFHS under SUPSI, source: supsi.ch «Dipartimenti e scuole affiliate») are shown as secondary sites:
+  // own dot style, dashed link, and they do not pull the FH's logo (anchor = campuses of its own units, each unit weight 1 spread over its sites)
+  const AFF = (u) => /affili/i.test(u.typ || ''), A = {};
   ORG.einheiten.filter((u) => !u.hist).forEach((u) => (u.standorte || []).forEach((sname) => { const o = GEO.orte[sname]; if (!o || !orgs.some((x) => x.id === u.fh)) return;
-    const p = (P[o.name] ??= { ...o, fh: new Set(), units: [] }); p.fh.add(u.fh); p.units.push(u); (F[u.fh] ??= new Set()).add(o.name); }));
-  const places = Object.values(P), mxU = Math.max(...places.map((p) => p.units.length));
+    const p = (P[o.name] ??= { ...o, fh: new Set(), units: [], own: new Set() }); p.fh.add(u.fh); p.units.push(u); if (!AFF(u)) p.own.add(u.fh); (F[u.fh] ??= new Set()).add(o.name);
+    p.w = (p.w || 0) + 1 / u.standorte.length; }));
+  Object.values(P).forEach((p) => p.fh.forEach((f) => { if (!p.own.has(f)) (A[f] ??= new Set()).add(p.name); }));
+  const isAff = (f, nm) => !!A[f]?.has(nm);
+  // Trägerkantone from org_struktur.csv («traeger»): «Kanton Bern» or «Kantone AG, BL, …» → canton codes; private/Bund → none
+  const KTN = { Zürich: 'ZH', Bern: 'BE', Luzern: 'LU', Graubünden: 'GR', Tessin: 'TI', Aargau: 'AG', 'St. Gallen': 'SG', Wallis: 'VS', Waadt: 'VD', Freiburg: 'FR' };
+  const traeger = (f) => { const t = ORG.struktur?.[f]?.traeger || ''; if (!/^(Kanton|Konkordat)/.test(t)) return [];
+    const one = t.match(/^Kanton (\S[^(]*?)\s*$/); return one ? [KTN[one[1]]].filter(Boolean) : (t.match(/\b[A-Z]{2}\b/g) || []).filter((k) => KT_NR.includes(k)); };
+  // students per site (estimate, K-STU): BFS counts students per FH × Fachbereich, not per campus → each FH's students in a
+  // Fachbereich are split evenly over its units in that Fachbereich (all its mapped units if none), each unit's share evenly over its sites
+  const yS = lastYear(), iS = yi(yS);
+  // units without a known site keep their share off the map (no redistribution onto other campuses) → UNPL lists the FH affected
+  const UNPL = [];
+  Object.keys(F).forEach((f) => { const us = ORG.einheiten.filter((u) => !u.hist && u.fh === f && u.typ !== 'Domaine'); let tot = 0, placed = 0;
+    META.themen.forEach((t) => { const v = series({ org: f, thema: t.id })[iS]; if (!v) return; tot += v; let tu = us.filter((u) => (u.fb || []).includes(t.id)); if (!tu.length) tu = us;
+      tu.forEach((u) => { const kids = new Set(us.filter((c) => c.parent === u.id && (c.fb || []).includes(t.id)).flatMap((c) => c.standorte || [])); const sites = (u.standorte || []).filter((n) => GEO.orte[n] && !kids.has(n)); if (sites.length) placed += v / tu.length; sites.forEach((n) => { const p = P[GEO.orte[n].name]; p.stu = (p.stu || 0) + v / tu.length / sites.length; (p.sf ??= {})[f] = (p.sf[f] || 0) + v / tu.length / sites.length; }); }); });
+    if (tot && placed / tot < 0.9) UNPL.push(`${orgById(f).kurz} ${pct(placed / tot, 0)}`); });
+  const places = Object.values(P), mxS = Math.max(...places.map((p) => p.stu || 0), 1);
+  const rr = (p, a, b) => (a + b * Math.sqrt((p.stu || 0) / mxS)).toFixed(1); // area ∝ students
   const VX = -8, VY = -8, VW = g.breite + 16, VH = g.hoehe + 16;
   const onMap = orgs.filter((o) => F[o.id]), off = orgs.filter((o) => !F[o.id]);
   // anchor = centroid of the FH's campuses, weighted by units
-  const B = onMap.map((o) => { let sx = 0, sy = 0, n = 0; F[o.id].forEach((nm) => { const p = P[nm], w = p.units.filter((u) => u.fh === o.id).length; sx += p.x * w; sy += p.y * w; n += w; });
+  const B = onMap.map((o) => { let sx = 0, sy = 0, n = 0; F[o.id].forEach((nm) => { if (isAff(o.id, nm) && F[o.id].size > A[o.id].size) return; const p = P[nm], w = p.units.filter((u) => u.fh === o.id).reduce((a, u) => a + 1 / u.standorte.length, 0); sx += p.x * w; sy += p.y * w; n += w; });
     return { o, ax: sx / n, ay: sy / n, x: sx / n, y: sy / n, fixed: false }; });
   el.innerHTML = `<svg viewBox="${VX} ${VY} ${VW} ${VH}" role="img" aria-label="Karte der FH-Standorte">
-    ${g.kantone.map((c) => `<path d="${c.d}" class="hk-kt"><title>${KT_NR[+c.id - 1]}</title></path>`).join('')}
+    ${g.kantone.map((c) => `<path d="${c.d}" class="hk-kt" data-kt="${KT_NR[+c.id - 1]}"><title>${KT_NR[+c.id - 1]}</title></path>`).join('')}
     ${(g.seen || []).map((c) => `<path d="${c.d}" class="hk-see"/>`).join('')}
     <g class="hk-links"></g><g class="hk-leads"></g>
-    ${places.sort((a, b) => b.units.length - a.units.length).map((p, k) => `<g class="hk-p" data-k="${k}" data-name="${esc(p.name)}" data-fh="${[...p.fh].join(' ')}" data-tip="${esc(`<b>${esc(p.name)}</b> (${p.kt})<br>${[...p.fh].map((f) => `<b>${esc(orgById(f).kurz)}</b>: ${p.units.filter((u) => u.fh === f).map((u) => esc(u.kurz || u.name)).slice(0, 6).join(', ')}`).join('<br>')}`)}">
-      <circle cx="${p.x}" cy="${p.y}" r="${(9 + 14 * Math.sqrt(p.units.length / mxU)).toFixed(1)}" class="hk-halo"/><circle cx="${p.x}" cy="${p.y}" r="${(5 + 7 * Math.sqrt(p.units.length / mxU)).toFixed(1)}" class="hk-dot"/></g>`).join('')}
+    ${places.sort((a, b) => (b.stu || 0) - (a.stu || 0)).map((p, k) => `<g class="hk-p" data-k="${k}" data-name="${esc(p.name)}" data-fh="${[...p.fh].join(' ')}" data-tip="${esc(`<b>${esc(p.name)}</b> (${p.kt}) · ≈ ${fmt(Math.round((p.stu || 0) / 10) * 10)} Studierende ${sy(yS)}<br>${[...p.fh].map((f) => `<b>${esc(orgById(f).kurz)}</b>${p.sf?.[f] ? ` ≈ ${fmt(Math.round(p.sf[f] / 10) * 10)}` : ''}: ${p.units.filter((u) => u.fh === f).map((u) => esc(u.kurz || u.name)).slice(0, 6).join(', ')}`).join('<br>')}`)}">
+      <circle cx="${p.x}" cy="${p.y}" r="${rr(p, 6, 22)}" class="hk-halo"/><circle cx="${p.x}" cy="${p.y}" r="${rr(p, 3, 13)}" class="hk-dot"/></g>`).join('')}
   </svg><div class="hk-badges">${B.map((b, k) => `<a class="hk-b" href="#/org/${short(b.o.id)}" data-k="${k}" style="--d:${(k * 0.37) % 3}s" title="${esc(b.o.name)} – ziehen zum Verschieben"><span>${signetImg(b.o.id, 56) || `<b>${esc(b.o.kurz)}</b>`}</span></a>`).join('')}</div>`;
+  const un = $('#hunpl'); if (un) un.textContent = UNPL.length ? `; Standorte unvollständig erfasst, auf der Karte nur ein Teil der Studierenden: ${UNPL.join(', ')}` : '';
   const fhEl = $('#hfh');
   fhEl.innerHTML = off.length ? `<span class="hk-off-l">ohne Standortdaten:</span>${off.map((o) => `<a href="#/org/${short(o.id)}" title="${esc(o.name)}">${signetImg(o.id, 44) || `<b>${esc(o.kurz)}</b>`}</a>`).join('')}` : '';
   const svg = $('svg', el), leads = $('.hk-leads', svg), links = $('.hk-links', svg), bd = [...el.querySelectorAll('.hk-b')];
@@ -341,7 +362,9 @@ function homeMap() {
   const hl = (k) => { const b = k == null ? null : B[k]; el.classList.toggle('dim', !!b);
     el.querySelectorAll('.hk-p').forEach((n) => n.classList.toggle('on', !!b && n.dataset.fh.split(' ').includes(b.o.id)));
     bd.forEach((x, i) => x.classList.toggle('on', i === k));
-    links.innerHTML = b ? [...F[b.o.id]].map((nm) => `<line x1="${b.x.toFixed(1)}" y1="${b.y.toFixed(1)}" x2="${P[nm].x}" y2="${P[nm].y}"/>`).join('') : ''; };
+    links.innerHTML = b ? [...F[b.o.id]].map((nm) => `<line${isAff(b.o.id, nm) ? ' class="aff"' : ''} x1="${b.x.toFixed(1)}" y1="${b.y.toFixed(1)}" x2="${P[nm].x}" y2="${P[nm].y}"/>`).join('') : '';
+    el.querySelectorAll('.hk-p').forEach((n) => n.classList.toggle('aff', !!b && isAff(b.o.id, n.dataset.name)));
+    const tk = b ? traeger(b.o.id) : []; el.querySelectorAll('.hk-kt').forEach((n) => n.classList.toggle('tr', tk.includes(n.dataset.kt))); };
   bd.forEach((x, k) => { x.onmouseenter = () => !drag && hl(k); x.onmouseleave = () => !drag && hl(null); });
   el.querySelectorAll('.hk-p').forEach((n) => { n.onmouseenter = () => { const f = n.dataset.fh.split(' '); el.classList.add('dim'); n.classList.add('on'); bd.forEach((x, i) => x.classList.toggle('on', f.includes(B[i].o.id))); };
     n.onmouseleave = () => hl(null); n.onclick = () => { const f = n.dataset.fh.split(' '); if (f.length === 1) location.hash = `#/org/${short(f[0])}`; }; });
