@@ -262,7 +262,7 @@ function pageHome() {
       <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2"/></svg>
         <input id="q" type="search" placeholder="Hochschule oder Fachbereich, z. B. HSLU, Soziale Arbeit …" autocomplete="off" aria-label="Suche"><div class="results" id="res" hidden></div></div>
       ${homeHub()}
-    </div><div class="h2o-r"><div id="hmap" class="hmap"></div><div id="hfh" class="hfh"></div>
+    </div><div class="h2o-r"><div id="hmap" class="hmap"></div><div id="hktr" class="hktr" hidden></div><div id="hfh" class="hfh"></div>
       <p class="hcap">Logo: Campus und Trägerkantone (hell) hervorheben, gestrichelt = affiliierte Schule (z. B. FFHS bei SUPSI) · ziehen zum Verschieben, Doppelklick ordnet neu · Punktfläche: Studierende am Standort (geschätzt: BFS-Zahlen je FH und Fachbereich, auf die Einheiten und ihre Standorte verteilt<span id="hunpl"></span>) · Karte: <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a></p></div></div></section>
     <section class="wrap hkpi" id="hkpi">
       ${[[tot, 0, '', `Studierende ${sy(y)}`, 'Bachelor, Master, Diplom', '#/hochschulen'], [wb, 0, '', 'in der Weiterbildung', 'MAS, DAS, CAS u. a.', '#/hochschulen'],
@@ -368,7 +368,9 @@ function homeMap() {
     bd.forEach((x, i) => x.classList.toggle('on', i === k));
     links.innerHTML = b ? [...F[b.o.id]].map((nm) => `<line${isAff(b.o.id, nm) ? ' class="aff"' : ''} x1="${b.x.toFixed(1)}" y1="${b.y.toFixed(1)}" x2="${P[nm].x}" y2="${P[nm].y}"/>`).join('') : '';
     el.querySelectorAll('.hk-p').forEach((n) => n.classList.toggle('aff', !!b && isAff(b.o.id, n.dataset.name)));
-    const tk = b ? traeger(b.o.id) : []; el.querySelectorAll('.hk-kt').forEach((n) => n.classList.toggle('tr', tk.includes(n.dataset.kt))); };
+    const tk = b ? traeger(b.o.id) : []; el.querySelectorAll('.hk-kt').forEach((n) => n.classList.toggle('tr', tk.includes(n.dataset.kt)));
+    const tb = b && FIN?.berichte?.traeger?.[b.o.id], box = $('#hktr');
+    if (box) { box.hidden = !b; if (b) box.innerHTML = tb ? `<b>${esc(b.o.kurz)} · Trägerkantone ${tb.jahr}</b> ${tb.items.map((x) => `<span>${esc(x.kt)} ${mio(x.chf, 1)}</span>`).join('')}<em>laut Jahresrechnung</em>` : `<b>${esc(b.o.kurz)}</b> <span>${tk.length ? `Trägerkantone: ${tk.join(', ')}` : esc(ORG.struktur?.[b.o.id]?.traeger || '')}</span>`; } };
   bd.forEach((x, k) => { x.onmouseenter = () => !drag && hl(k); x.onmouseleave = () => !drag && hl(null); });
   el.querySelectorAll('.hk-p').forEach((n) => { n.onmouseenter = () => { const f = n.dataset.fh.split(' '); el.classList.add('dim'); n.classList.add('on'); bd.forEach((x, i) => x.classList.toggle('on', f.includes(B[i].o.id))); };
     n.onmouseleave = () => hl(null); n.onclick = () => { const f = n.dataset.fh.split(' '); if (f.length === 1) location.hash = `#/org/${short(f[0])}`; }; });
@@ -539,7 +541,8 @@ function pageOrg(id) {
       <div class="tile"><div class="v">${pct(w[lastI] / s[lastI], 0)}</div><div class="l">Frauenanteil</div><div class="d">Grundstudium ${sy(STU.jahre[lastI])}</div></div>
       <div class="tile"><div class="v">${fmt(wb[lastI])}</div><div class="l">in der Weiterbildung</div><div class="d">${sy(STU.jahre[lastI])}</div></div></div>
       <p class="srcline" style="border:0;margin:0 0 14px">${STU_SRC} · <a href="#" id="ti">ⓘ Methode</a></p>${logoSrc(o)}
-      <div class="grid2"><div id="c1"></div><div id="c2"></div></div><div id="c5"></div><div class="grid2"><div id="c3"></div><div id="c3b"></div></div><div id="c4"></div></div>`;
+      <div class="grid2"><div id="c1"></div><div id="c2"></div></div><div id="c5"></div><div class="grid2"><div id="c3"></div><div id="c3b"></div></div><div id="c4"></div><div id="c6"></div></div>`;
+  finReports(null, $('#c6'), o.id);
   $('#ti').onclick = (e) => { e.preventDefault(); info(['K-STU-01', 'K-STU-05'], ['bfs-shis-studierende']); };
   const yrs = STU.jahre, cut = (a) => a.map((v, i) => (i < first || i > lastI ? null : v));
   const predSer = pred.map((p) => { const v = series({ org: p.id, stufen: GRUND }), sib = p.nachfolger.filter((n) => n !== o.id).map((n) => orgById(n)?.kurz || n);
@@ -848,6 +851,29 @@ const FIN_FH = [ // Trägerschaft, Mechanismus, Gebühren je FH (Recherche, Stan
 ];
 const FHV_TARIF = [['Musik, Film, Theater, Kunst', 29800], ['Land-/Forstw., Chemie, Life Sciences', 29100], ['Technik und IT', 24300], ['Architektur, Bau, Planung', 21900], ['Design', 20900], ['Gesundheit', 16200], ['Soziale Arbeit, Psychologie, Linguistik', 12800], ['Wirtschaft und Dienstleistungen', 11300]];
 
+// FH annual reports (data/manual/fh_finanzberichte_ertrag.csv): contributions per Träger canton, and the BFS ↔ report check
+const KT_COL = ['#0f5e57', '#2f7d74', '#4fa39a', '#7cbdb4', '#a9d5cf', '#cfe8e4'];
+const repLink = (u, p) => (u ? `${u}${p ? `#page=${p}` : ''}` : '');
+const KL = { identisch: ['✓', 'übereinstimmend', 'ok'], rundung: ['≈', 'Rundung/Periodisierung (≤ 3 %)', 'ok'], erklaert: ['ⓘ', 'Abweichung erklärt (Abgrenzung)', 'ex'], offen: ['?', 'offen', 'op'] };
+function finReports(elKt, elChk, only) {
+  const B = FIN?.berichte; if (!B?.traeger) return;
+  const REP = 'Quelle: Jahresrechnungen und Jahresberichte der Fachhochschulen (Seite je Wert verlinkt) · Vergleich mit <a href="' + FQ_SRC + '" target="_blank" rel="noopener">BFS, Finanzen der FH nach Finanzierungsquelle</a>';
+  if (elKt) { const rows = Object.entries(B.traeger).map(([id, t]) => ({ id, ...t, tot: t.items.reduce((a, x) => a + x.chf, 0) })).sort((a, b) => b.tot - a.tot), mx = rows[0]?.tot || 1;
+    card(elKt, { title: 'Wie viel zahlen die einzelnen Trägerkantone?', sub: 'Beiträge laut Jahresrechnung der Hochschule, Mio. CHF · die Abgrenzung unterscheidet sich je Hochschule (Zeile beachten) · OST: keine Jahresrechnung publiziert', src: ['fh-berichte'], srcline: REP,
+      draw: (b) => { b.innerHTML = `<div class="fi-kt">${rows.map((r) => `<div class="fk-r"><a class="hl-n" href="#/org/${short(r.id)}">${signetImg(r.id, 52) || esc(orgById(r.id)?.kurz)}</a>
+        <span class="fk-b" style="width:${Math.max(8, 100 * r.tot / mx).toFixed(1)}%">${r.items.map((x, k) => `<a href="${repLink(x.url, x.seite)}" target="_blank" rel="noopener" style="flex:${x.chf};background:${KT_COL[Math.min(k, KT_COL.length - 1)]};color:${k > 3 ? '#1b2a3a' : '#fff'}" data-tip="${esc(`<b>${esc(orgById(r.id)?.kurz)} · ${esc(x.kt)}</b><br>${mio(x.chf, 1)} CHF (${pct(x.chf / r.tot, 0)}) · ${r.jahr}<br><span class=tmuted>${esc(r.was)}<br>Jahresrechnung${x.seite ? `, S. ${x.seite}` : ''} – Klick öffnet den Bericht</span>`)}">${x.chf / mx > 0.05 ? esc(x.kt.replace(' (Arc)', '')) : ''}</a>`).join('')}</span>
+        <b class="fk-t">${mio(r.tot, 0)}</b><span class="fk-w">${r.jahr} · ${esc(r.was)}</span></div>`).join('')}</div>`; },
+      table: () => tableHtml(['Hochschule', 'Jahr', 'Kanton', 'CHF', 'Abgrenzung', 'Seite'], rows.flatMap((r) => r.items.map((x) => [orgById(r.id)?.kurz, r.jahr, x.kt, x.chf, r.was, x.seite || '']))) }); }
+  if (elChk) { const C = B.abgleich.filter((c) => !only || c.org === only); if (!C.length) return;
+    const th = [...new Set(B.abgleich.map((c) => c.thema))], orgs = [...new Set(C.map((c) => c.org))].sort((a, b) => fundRow(b, 2025).total - fundRow(a, 2025).total);
+    const n = (k) => C.filter((c) => c.klasse === k).length;
+    const cell = (c) => { const k = KL[c.klasse]; return `<a class="kb ${k[2]}" href="${repLink(c.url, c.seite)}" target="_blank" rel="noopener" data-tip="${esc(`<b>${esc(orgById(c.org)?.kurz)} · ${esc(c.thema)} · ${c.jahr}</b><br>BFS ${mio(c.bfs, 1)} · Jahresrechnung ${mio(c.bericht, 1)} · ${c.diff == null ? '' : `${c.diff >= 0 ? '+' : ''}${fmt(100 * c.diff, 1)} %`}<br><b>${k[1]}</b>${c.text ? `: ${esc(c.text)}` : ''}<br><span class=tmuted>Klick öffnet den Bericht${c.seite ? `, S. ${c.seite}` : ''}</span>`)}">${k[0]}</a>`; };
+    card(elChk, { title: only ? 'Stimmen Bundesstatistik und Jahresrechnung überein?' : 'Stimmen Bundesstatistik und Jahresrechnungen überein?', sub: `${C.length} Vergleiche BFS ↔ Jahresrechnung: ${n('identisch') + n('rundung')} übereinstimmend, ${n('erklaert')} erklärt durch Abgrenzung (z. B. Pädagogische Hochschule, Infrastruktur), ${n('offen')} offen · Maus über ein Zeichen: Beträge und Begründung`, src: ['fh-berichte', 'bfs-shis-finanzen'], srcline: REP,
+      draw: (b) => { b.innerHTML = `<div class="hl-leg">${Object.entries(KL).filter(([k], i, a) => a.findIndex((x) => x[1][2] === KL[k][2] && x[1][0] === KL[k][0]) === i).map(([, k]) => `<span><span class="kb ${k[2]}">${k[0]}</span>${k[1]}</span>`).join('')}</div>
+        <table class="fchk"><thead><tr><th></th>${th.map((t) => `<th>${esc(t)}</th>`).join('')}</tr></thead><tbody>${orgs.map((o) => `<tr><th>${signetImg(o, 48) || esc(orgById(o)?.kurz)}</th>${th.map((t) => { const c = C.find((x) => x.org === o && x.thema === t); return `<td>${c ? cell(c) : '<span class="kb na">–</span>'}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`; },
+      table: () => tableHtml(['Hochschule', 'Thema', 'Jahr', 'BFS CHF', 'Jahresrechnung CHF', 'Differenz %', 'Einordnung', 'Begründung', 'Seite'], C.map((c) => [orgById(c.org)?.kurz, c.thema, c.jahr, c.bfs, c.bericht, c.diff == null ? '' : fmt(100 * c.diff, 1), KL[c.klasse][1], c.text, c.seite || ''])) }); }
+}
+
 function pageFinance() {
   const Q = FIN.quellen; if (!Q?.jahre) return notFound();
   const fy = Q.jahre.at(-1), ref = fundRow('', fy), T = ref.total, L = FIN.leistungen, TH = [...new Set(Object.keys(FIN.werte).map((k) => k.split('|')[1]))];
@@ -861,7 +887,7 @@ function pageFinance() {
         <div class="tile"><div class="v">${pct(bu / T, 0)}</div><div class="l">Bund</div><div class="d">Grundbeiträge ${pct(ref.g.bund / T, 0)} · Forschungsförderung ${pct(ref.g.foerderung / T, 0)}</div></div>
         <div class="tile"><div class="v">${pct(ref.g.gebuehren / T, 0)}</div><div class="l">Studierende</div><div class="d">Studien- und Weiterbildungsgebühren</div></div>
         <div class="tile"><div class="v">${pct(ref.g.dritte / T, 0)}</div><div class="l">Dritte</div><div class="d">Aufträge, Private, übrige Erträge</div></div></div>
-      <div id="fi-flow"></div><div id="fi-rules"></div><div id="fi-bund"></div><div id="fi-mix"></div><div id="fi-ts"></div><div class="grid2"><div id="fi-tarif"></div><div id="fi-geb"></div></div></div>`;
+      <div id="fi-flow"></div><div id="fi-rules"></div><div id="fi-bund"></div><div id="fi-mix"></div><div id="fi-kt"></div><div id="fi-ts"></div><div id="fi-chk"></div><div class="grid2"><div id="fi-tarif"></div><div id="fi-geb"></div></div></div>`;
 
   // ① flow, interactive: FH × Fachbereich. Six funder groups (K-FIN-05) exist per FH only and are not linked to activities;
   // the revenue table (K-FIN-04) links three funders (Kantone, Bund, Dritte) to the four activities, also per Fachbereich.
@@ -963,6 +989,7 @@ function pageFinance() {
   // clicking an FH row in ④ selects it in ⑤
   $('#fi-mix').querySelectorAll('.fi-mb[data-tip]').forEach((m, k) => { m.style.cursor = 'pointer'; m.onclick = () => { $('#fi-ts').querySelector(`.fi-sel button[data-o="${fhs[k].o.id}"]`)?.click(); $('#fi-ts').scrollIntoView({ behavior: 'smooth', block: 'start' }); }; });
 
+  finReports($('#fi-kt'), $('#fi-chk'), null);
   // ⑥ FHV tariffs and fees
   card($('#fi-tarif'), { title: 'FHV-Pauschale pro Studierende und Jahr', sub: 'Studienjahr 2025/26 · CHF · der Wohnsitzkanton zahlt der FH', srcline: 'Quelle: <a href="https://edudoc.ch/record/238091/files/FHV-Tarife_Studienjahre_2025-26_2026-27_d.pdf" target="_blank" rel="noopener">EDK, FHV-Tarife 2025/26–2026/27</a> (Beschluss 25.10.2024)',
     draw: (b) => { b.innerHTML = `<div class="fi-bars">${FHV_TARIF.map(([l, v]) => `<div><span>${esc(l)}</span><i><u style="width:${(100 * v / 30000).toFixed(1)}%;background:${GCOL.fhv}"></u></i><b>${fmt(v)}</b></div>`).join('')}</div>`; } });
@@ -1053,7 +1080,7 @@ async function pageOrgStructure() {
     draw: (b) => {
       b.innerHTML = `<div class="omx-wrap"><table class="omx"><thead><tr><th class="fh">Hochschule</th>${cols.map((c) => `<th title="${esc(fbLabel(c))}"><div class="mxh"><span>${esc(shortTheme(fbLabel(c)).replace('Lehrkräfteausbildung (PH)', 'Lehrkräfte (PH)'))}</span>${fbIcon(c, 18, 'mx')}</div></th>`).join('')}<th class="stt">Aufbau</th></tr></thead><tbody>
         ${fhs.map((f) => { const me = f.o.id === mine;
-          return `<tr class="${me ? 'me' : ''}"><th class="fh" data-tip="${esc(orgTip(f.o, 0, 0))}"><a href="#/org/${short(f.o.id)}">${signetImg(f.o.id, 64)}<span>${esc(f.o.kurz)}</span></a></th>${cols.map((c) => {
+          return `<tr class="${me ? 'me' : ''}"><th class="fh" data-tip="${esc(orgTip(f.o, 0, 0))}"><a href="#/org/${short(f.o.id)}" aria-label="${esc(f.o.kurz)}">${signetImg(f.o.id, 64) || `<span>${esc(f.o.kurz)}</span>`}</a></th>${cols.map((c) => {
             const us = f.us.filter((u) => u.fb.includes(c)), v = series({ org: f.o.id, thema: c, stufen: GRUND })[i] || 0, a = shade(v, f.tot);
             const tipStud = c === 'lehrkraefteausbildung' ? '' : `<br>${fmt(v)} Studierende ${sy(y)} (${pct(f.tot ? v / f.tot : null, 0)} der FH)`;
             return `<td style="--a:${a.toFixed(2)}" data-tip="${esc(cellTip(f, c, us, i))}">${((chip) => us.length >= 4 ? `<div class="uc-r">${us.slice(0, Math.floor(us.length / 2)).map(chip).join('')}</div><div class="uc-r">${us.slice(Math.floor(us.length / 2)).map(chip).join('')}</div>` : us.map(chip).join(''))((u) => `<span class="uc ${u.fb.length > 1 ? 'mix' : ''}">${esc(abbr(u.kurz))}</span>`)}</td>`; }).join('')}
