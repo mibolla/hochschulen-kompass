@@ -625,7 +625,7 @@ function betHtml(b) {
   const ord = (r) => (r.startsWith('Wissenschaft') ? 0 : r.startsWith('Forschung') ? 1 : r.startsWith('Umsetzung') ? 2 : 3);
   return `<h3>Beteiligte laut ARAMIS</h3><div class="pbet">${Object.entries(g).sort((a, c) => ord(a[0]) - ord(c[0])).map(([r, xs]) => `<div class="pb-g"><span class="pb-r">${esc(r)} <span class="muted">(${xs.length})</span></span>${xs.map((x) => `<div class="pb-i"><b>${esc(x.o || '–')}</b>${x.e ? ` · ${esc(x.e)}` : ''}${x.ort ? ` <span class="muted">(${esc(x.ort)})</span>` : ''}${x.p ? `<br><span class="muted">${esc(x.p)}</span>` : ''}</div>`).join('')}</div>`).join('')}</div>`;
 }
-const DEPR = { 'R-DEP-01': 'Kontaktadresse nennt das Departement bzw. die Schule', 'R-DEP-02': 'Institut gehört laut Hochschule zu diesem Departement', 'R-DEP-03': 'Fachgebiet des Instituts passt nur zu diesem Departement', 'R-DEP-04': 'über das verknüpfte FH-Projekt der Hochschule' };
+const DEPR = { 'R-DEP-01': 'Kontaktadresse nennt das Departement bzw. die Schule', 'R-DEP-02': 'Institut gehört laut Hochschule zu diesem Departement', 'R-DEP-03': 'Fachgebiet des Instituts passt nur zu diesem Departement', 'R-DEP-04': 'über das verknüpfte FH-Projekt der Hochschule', 'R-DEP-05': 'Titel oder Zusammenfassung nennt das Departement', 'R-DEP-06': 'früherer Schul-, Campus- oder Institutsname, von Hand zugeordnet' };
 function depHtml(dep, x) {
   if (!dep) return `<span class="muted">nicht zuordenbar${x?.k_einheit ? ` (Kontaktadresse: ${esc(x.k_einheit)})` : ''}</span>`;
   const [, name, rule, c, ein] = dep, [bl, cl] = cBand(c);
