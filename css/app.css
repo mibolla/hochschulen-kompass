@@ -333,3 +333,6 @@ svg.fbi-c { color: var(--brand); }
 .dd-o span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .dd-o i { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--brand) var(--w), #e8edf1 var(--w)); }
 .dd-o small { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; } .dd-o:hover { background: #f1f4f7; } .dd-o.on { background: #eaf1f8; font-weight: 600; }
 .seg.seg-s { font-size: .82rem; width: fit-content; } .seg.seg-s button { padding: 5px 10px; }
+.pjmap-top { display: flex; justify-content: flex-end; margin: -6px 0 6px; }
+table.ttb { border-collapse: collapse; margin-top: 6px; font-size: .74rem; } .ttb th { font-weight: 500; opacity: .7; text-align: left; padding: 1px 6px 1px 0; } .ttb td { padding: 1px 6px 1px 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ttb td:first-child { position: relative; padding-right: 70px; } .ttb td i { position: absolute; right: 4px; top: 5px; height: 6px; border-radius: 3px; background: #8fb6dd; }
