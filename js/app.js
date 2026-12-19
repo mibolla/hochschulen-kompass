@@ -517,7 +517,7 @@ function pageOrgs() {
     const sp = !old && own.length > 1 ? `<div class="spk">${spark(own, o.id === mine ? 'var(--accent)' : 'var(--brand)')}<small>${STU.jahre[f]}–${y}</small></div>` : '';
     const tip = orgTip(o, RK.indexOf(o.id) + 1, RK.length);
     return `<a class="orgcard ${o.id === mine ? 'me' : ''} ${old ? 'old' : ''}" href="#/org/${short(o.id)}"${tip ? ` data-tip="${esc(tip)}"` : ''}>${logo(o)}<div><b>${esc(o.name)}</b>
-      <span>${old ? `bis ${esc(o.bis)} · ${fmt(v)} Studierende` : v ? `${fmt(v)} Studierende ${sy(Y)}` : `${sy(Y)} noch nicht einzeln ausgewiesen${o.von ? ` (ab ${esc(o.von)})` : ''}`}</span>${sp}</div></a>`; };
+      <div class="oc-r"><span>${old ? `bis ${esc(o.bis)} · ${fmt(v)} Stud.` : v ? `<b class="oc-n">${fmt(v)}</b> Stud. ${sy(Y)}` : `${sy(Y)} noch nicht einzeln ausgewiesen${o.von ? ` (ab ${esc(o.von)})` : ''}`}</span>${sp}</div></div></a>`; };
   main.innerHTML = band('<a href="#/">Start</a> › Hochschulen', 'Hochschulen', 'Die Fachhochschulen der Schweiz', 'Alle Hochschulen, die das BFS als Fachhochschule führt – mit Studierenden im Grundstudium (Bachelor, Master, Diplom) und ihrer Entwicklung seit 2000. Maus über eine Hochschule zeigt Verlauf, Zusammensetzung, Fachbereiche und Erlöse.')
     + `<div class="wrap page"><div class="orgs" id="orgs-cur">${currentOrgs().map((o) => ocard(o, false)).join('')}</div>
       <h2 style="margin:30px 0 6px;font-size:1.2rem">Frühere Hochschulen und Verbünde</h2><p class="small muted" style="margin-bottom:12px">Aufgeteilt oder in Nachfolgern aufgegangen – ihre Zahlen bleiben für die Zeitreihen erhalten.</p>
