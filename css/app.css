@@ -476,3 +476,19 @@ table.omx { border-spacing: 2px; }
 .hl-b { display: flex; align-items: center; gap: 8px; } .hl-b b { font: 600 .82rem var(--fd); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .hl-s { display: flex; gap: 2px; height: 24px; min-width: 6px; } .hl-s i { display: flex; align-items: center; justify-content: center; color: #fff; font: 600 .7rem var(--fd); font-style: normal; overflow: hidden; }
 .hl-s i:first-child { border-radius: 5px 0 0 5px; } .hl-s i:last-child { border-radius: 0 5px 5px 0; }
+
+/* Fachbereich tiles v2: lean */
+.themes .theme.t2 { padding: 12px 14px 12px; gap: 6px; }
+.theme.t2 h3 { display: flex; align-items: center; gap: 8px; min-height: 0; margin: 0; font-size: .92rem; } .theme.t2 h3 span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.theme.t2 .ttop { display: flex; align-items: flex-end; gap: 10px; } .theme.t2 .ttop > div { flex: 1; min-width: 0; }
+.theme.t2 .v { font-size: 1.3rem; line-height: 1.15; } .theme.t2 .d { font-size: .74rem; white-space: nowrap; }
+.theme.t2 svg.tsp2 { width: 92px; height: 32px; flex: none; margin: 0; }
+.theme.t2 .tks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: #f5f7fa; border-radius: 8px; padding: 5px 6px; }
+.theme.t2 .tk { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; } .theme.t2 .tk span { font-size: .64rem; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+.theme.t2 .tk b { font: 700 1rem var(--fd); } .theme.t2 .tk em { font-style: normal; font-size: .66rem; color: var(--muted); white-space: nowrap; }
+.theme.t2 .tk.fr b { color: #c2560c; }
+.theme.t2 .tk em i { font-style: normal; font-size: .55rem; } .theme.t2 .tk em i.up { color: #2f8a57; } .theme.t2 .tk em i.dn { color: #c2410c; } .theme.t2 .tk em i.eq { color: #9aa5b1; }
+.theme.t2 .tfin span { display: block; font-size: .66rem; color: var(--muted); margin-bottom: 2px; }
+.theme.t2 .tfb { display: flex; gap: 1px; height: 13px; border-radius: 4px; overflow: hidden; } .theme.t2 .tfb i { display: flex; align-items: center; justify-content: center; color: #fff; font: 600 .6rem var(--fd); font-style: normal; overflow: hidden; }
+.themes-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .74rem; color: var(--muted); margin: 0 0 10px; } .themes-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.themes { grid-template-columns: repeat(4, minmax(0, 1fr)); } @media (max-width: 1000px) { .themes { grid-template-columns: repeat(2, minmax(0, 1fr)); } } @media (max-width: 560px) { .themes { grid-template-columns: minmax(0, 1fr); } } .themes .theme.t2 { min-width: 0; } .theme.t2 .d { overflow: hidden; text-overflow: ellipsis; }

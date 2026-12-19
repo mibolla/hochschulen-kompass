@@ -660,7 +660,7 @@ function pageThemes() {
   const dlt = (t, k) => { const b = i - k; return b >= 0 && t.s[b] ? t.s[i] / t.s[b] - 1 : null; };
   const sg = (c) => (c == null ? '–' : `${c >= 0 ? '+' : ''}${pct(c, 0)}`);
   main.innerHTML = band('<a href="#/">Start</a> › Fachbereiche', 'Themen', 'Fachbereiche im Vergleich', `Die zwölf Fachbereiche der Fachhochschulen nach BFS, Studierende ${sy(y)}. Maus über eine Kachel zeigt Verlauf, Zusammensetzung und die grössten Hochschulen. Klick öffnet das Barometer.`)
-    + `<div class="wrap page"><div class="themes" id="thg"></div>
+    + `<div class="wrap page"><p class="themes-leg">Je Kachel: Studierende ${sy(y)} und vor 10 Jahren (▲▼) · Balken unten = Erlöse nach Leistung: ${FIN.leistungen.map((l) => `<span><i style="background:${LCOL[l.id]}"></i>${esc(l.label)}</span>`).join('')}</p><div class="themes" id="thg"></div>
       <p class="srcline" style="margin-top:18px">${STU_SRC} · Grundstudium (Bachelor, Master, Diplom) · Veränderung gegenüber zehn Jahren davor · <a href="#/daten">ⓘ Methode</a></p>
       <h2 style="margin-top:34px">Erlöse nach Leistung – alle Fachbereiche</h2><p class="muted small" style="margin:-4px 0 12px">Lehre, Forschung, Weiterbildung und Dienstleistungen, summiert über alle Fachbereiche – Betriebserlöse aller Geldgeber gemäss BFS-Finanzstatistik.</p>
       <div id="ftall"></div><div id="fcall"></div>
@@ -688,14 +688,22 @@ function pageThemes() {
       <div class="tv-t">Entwicklung seit ${sy(STU.jahre[first])}</div>${area}
       <div class="tv-g"><div><div class="tv-t">Veränderung</div>${chg}</div><div><div class="tv-t">Zusammensetzung</div>${split('Frauen', wsh, 'Männer', '#e8701a', '#9db4ca')}${split('Bachelor', 1 - msh, 'Master', '#1f5fa8', '#7fb0e0')}</div></div>
       <div class="tv-t">Grösste Hochschulen</div>${top}${fh.length > 5 ? `<div class="tv-more">+ ${fh.length - 5} weitere</div>` : ''}</div>`;
-    const W = 240, H = 40, mx = Math.max(...t.s, 1), X = (k) => W * k / (STU.jahre.length - 1), Yv = (x) => H - 3 - (H - 6) * x / mx;
+    // lean tile: number + sparkline, then today vs. 10 years ago (share, women, FH count), then revenue split by Leistung
+    const W = 120, H = 34, mx = Math.max(...t.s, 1), X = (k) => W * k / (STU.jahre.length - 1), Yv = (x) => H - 2 - (H - 6) * x / mx;
     const pts = t.s.map((x, k) => (k < first ? null : `${X(k).toFixed(1)},${Yv(x).toFixed(1)}`)).filter(Boolean).join(' ');
-    const sp = `<svg class="tsp" viewBox="0 0 ${W} ${H + 12}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="var(--brand)" stroke-width="1.8" vector-effect="non-scaling-stroke"/><circle cx="${X(i)}" cy="${Yv(v)}" r="3" fill="var(--brand)"/>
-      <text x="${X(first)}" y="${H + 11}" font-size="9" fill="var(--muted)">${STU.jahre[first]}</text><text x="${W}" y="${H + 11}" font-size="9" fill="var(--muted)" text-anchor="end">${y}</text></svg>`;
-    const c = dlt(t, 10);
-    return `<a class="theme" href="#/thema/${t.id}" data-tip="${esc(tipHtml)}"><h3>${fbIcon(t.id, 22, 'lead')}${esc(t.label)}</h3><div class="v">${fmt(v)}</div>
-      <div class="d">Studierende ${sy(y)}${c == null ? '' : ' · <b class="' + (c >= 0 ? 'up' : 'dn') + '">' + sg(c) + '</b> in 10 J.'}</div>
-      <div class="tmeta"><span title="Anteil an allen FH-Studierenden">Anteil ${pct(v / tot, 0)}</span><span>${pct(v ? t.w[i] / v : null, 0)} Frauen</span><span>${fh.length} FH</span></div>${sp}</a>`;
+    const sp = `<svg class="tsp2" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="M${X(first)},${H} L${pts.replaceAll(' ', ' L')} L${X(i)},${H}Z" fill="rgba(31,95,168,.10)"/><polyline points="${pts}" fill="none" stroke="var(--brand)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
+    const c = dlt(t, 10), j = i - 10, yj = STU.jahre[j];
+    const sh = v / tot, shj = j >= 0 && t.s[j] ? t.s[j] / series()[j] : null;
+    const wj = j >= 0 && t.s[j] ? t.w[j] / t.s[j] : null, nfj = j >= 0 ? orgs.filter((o) => series({ org: o.id, thema: t.id })[j] > 0).length : null;
+    const arr = (now, then, eps) => (then == null ? '' : now - then > eps ? '<i class="up">▲</i>' : then - now > eps ? '<i class="dn">▼</i>' : '<i class="eq">▶</i>');
+    const kpi = (lab, now, then, a, cls = '') => `<div class="tk ${cls}"><span>${lab}</span><b>${now}</b><em>${then == null ? '' : `${a} ${yj}: ${then}`}</em></div>`;
+    const fy = FIN.jahre.at(-1), fl = FIN.leistungen.map((l) => ({ ...l, v: orgs.reduce((a2, o) => a2 + finVal(o.id, t.id, l.id, fy), 0) })), ft = fl.reduce((a2, l) => a2 + l.v, 0);
+    const fin = ft ? `<div class="tfin"><span>Erlöse ${fy} · ${mio(ft, 0)} CHF</span><div class="tfb">${fl.map((l) => (l.v > 0 ? `<i style="flex:${l.v / ft};background:${LCOL[l.id]}" title="${esc(l.label)} ${pct(l.v / ft, 0)}">${l.v / ft >= 0.14 ? pct(l.v / ft, 0) : ''}</i>` : '')).join('')}</div></div>`
+      : `<div class="tfin"><span>Erlöse: keine Finanzdaten (nicht in der BFS-Finanzstatistik)</span></div>`;
+    return `<a class="theme t2" href="#/thema/${t.id}" data-tip="${esc(tipHtml)}"><h3>${fbIcon(t.id, 20, 'lead')}<span>${esc(t.label)}</span></h3>
+      <div class="ttop"><div><div class="v">${fmt(v)}</div><div class="d">Studierende${c == null ? '' : ' · <b class="' + (c >= 0 ? 'up' : 'dn') + '">' + sg(c) + '</b> in 10 J.'}</div></div>${sp}</div>
+      <div class="tks">${kpi('Anteil', pct(sh, 0), shj == null ? null : pct(shj, 0), arr(sh, shj, 0.005))}${kpi('Frauen', pct(wsh, 0), wj == null ? null : pct(wj, 0), arr(wsh, wj, 0.005), 'fr')}${kpi('Hochschulen', fh.length, nfj, arr(fh.length, nfj, 0))}</div>
+      ${fin}</a>`;
   }).join('');
 }
 
