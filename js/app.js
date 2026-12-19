@@ -124,6 +124,26 @@ const FB_ICON = {
   'nicht-zuteilbar': '<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>',
 };
 const ICON_ATTR = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
+// project topics (Innosuisse areas / ARAMIS Bereiche): same line style as FB_ICON (V-09)
+const TH_ICON_SVG = {
+  gear: '<path d="M15 4.2a4.6 4.6 0 0 0-5.6 6L3.6 16a2.1 2.1 0 0 0 3 3l5.8-5.8a4.6 4.6 0 0 0 6-5.6l-2.8 2.8-2.6-.6-.6-2.6z"/>',
+  atom: '<circle cx="12" cy="12" r="1.6"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8" transform="rotate(120 12 12)"/>',
+  dna: '<path d="M7 2.5c0 6 10 7 10 13s-10 0-10 6M17 2.5c0 6-10 7-10 13s10 0 10 6"/><path d="M8.5 6h7M8.5 18h7M10 12h4"/>',
+  mgmt: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20.5h8"/><path d="M6.5 12.5l3.2-3.2 2.6 2.2 4.7-4.5"/>',
+  bolt: '<path d="M13.5 2.5 5 13.5h6l-1 8 8.5-11h-6z"/>',
+  nano: '<path d="M12 3.5l4.3 2.5v5L12 13.5 7.7 11V6z"/><path d="M7.7 11 3.4 13.5v5L7.7 21l4.3-2.5v-5M16.3 11l4.3 2.5v5L16.3 21 12 18.5"/>',
+  globe: '<circle cx="12" cy="12" r="9.2"/><path d="M2.8 12h18.4M12 2.8c2.6 2.6 3.8 5.8 3.8 9.2s-1.2 6.6-3.8 9.2c-2.6-2.6-3.8-5.8-3.8-9.2s1.2-6.6 3.8-9.2z"/>',
+  sun: '<circle cx="12" cy="9" r="3.4"/><path d="M12 2v1.6M5.5 4.5l1.1 1.1M18.5 4.5l-1.1 1.1M3 9h1.6M19.4 9H21"/><path d="M4 21l2-6h12l2 6zM9.3 15l-.7 6M14.7 15l.7 6M5 18h14"/>',
+  thermo: '<path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 9v8"/><path d="M17.5 5.5h3M17.5 9h3"/>',
+  media: '<rect x="2.5" y="4.5" width="19" height="13" rx="2"/><path d="M10 8.5v5l4.3-2.5z"/><path d="M8 21h8"/>',
+  road: '<path d="M8.5 3 4 21M15.5 3 20 21"/><path d="M12 4v2.5M12 10v3M12 16.5V20"/>',
+};
+const TH_ICON = { 'Ingenieurwissenschaften': 'gear', 'Engineering': 'gear', 'Enabling Sciences': 'atom', 'Life Sciences': 'dna', 'Sozialwissenschaften & Management': 'mgmt',
+  'ICT': 'technik-it', 'SoftNet': 'technik-it', 'Energie & Umwelt': 'bolt', 'Nano & Mikro': 'nano', 'Pflanzenbau und pflanzliche Produkte': 'land-forstwirtschaft',
+  'Obstbau, Weinbau und Gartenbau': 'land-forstwirtschaft', 'Agrarökologie': 'land-forstwirtschaft', 'COST-Aktionen': 'globe', 'Photovoltaik': 'sun', 'Wärmepumpen und Kältetechnik': 'thermo',
+  'Medienforschung': 'media', 'Berufsbildungsforschung': 'lehrkraefteausbildung', 'ASTRA': 'road', 'VSS': 'road', 'SVI': 'road', 'ohne Angabe': 'nicht-zuteilbar', 'Andere': 'nicht-zuteilbar',
+  'bereichsübergreifend': 'nicht-zuteilbar' };
+const thIcon = (label, size = 18, cls = '') => { const k = TH_ICON[label], body = k && (TH_ICON_SVG[k] || FB_ICON[k]); return body ? `<svg class="fbi ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" ${ICON_ATTR} aria-hidden="true">${body}</svg>` : ''; };
 // HTML icon (inline svg) and SVG-in-chart icon (nested svg at x,y)
 const fbIcon = (id, size = 18, cls = '') => (FB_ICON[id] ? `<svg class="fbi ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" ${ICON_ATTR} aria-hidden="true">${FB_ICON[id]}</svg>` : '');
 const fbIconSvg = (id, x, y, size = 18) => (FB_ICON[id] ? `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 24 24" ${ICON_ATTR} class="fbi-c">${FB_ICON[id]}</svg>` : '');
@@ -854,7 +874,7 @@ async function pageProjects() {
       draw: (b) => {
         b.innerHTML = `<div class="fbars ${sel != null ? 'has-sel' : ''}">${rows.map(([i, v]) => `<button type="button" class="fb-row ${sel === i ? 'on' : ''}" data-i="${i}"
             data-tip="${esc(`<b>${esc(name(k, i))}</b><br>${fmtM(v)} ${unitL()} · ${pct(v / total, 0)}<br><span class=tmuted>Klick filtert alle Ansichten</span>`)}">
-            <span class="fb-l">${signet && orgById(W.org[i])?.signet ? signetImg(W.org[i], 36) : ''}<span>${esc(name(k, i))}</span></span>
+            <span class="fb-l">${signet && orgById(W.org[i])?.signet ? signetImg(W.org[i], 36) : ''}${k === 'th' ? thIcon(W.th[i], 16, 'fbl') : ''}<span>${esc(name(k, i))}</span></span>
             <span class="fb-t"><i style="width:${(100 * v / max).toFixed(1)}%"></i></span><span class="fb-v">${fmtM(v)}</span></button>`).join('')}
           ${rest.length ? `<p class="small muted">+ ${rest.length} weitere mit zusammen ${fmtM(rest.reduce((s, r) => s + r[1], 0))} ${unitL()} – in der Tabelle</p>` : ''}</div>`;
         b.querySelectorAll('.fb-row').forEach((r) => (r.onclick = () => set(k, +r.dataset.i)));
@@ -897,7 +917,7 @@ async function pageProjects() {
     card(el, { title: 'Projektlandschaft: welche Hochschule in welchem Thema?', sub: `${ul} je Hochschule und Thema (10 grösste Themen) · dunkler = mehr · Maus darüber: Aufteilung nach Projektgrösse · Klick filtert beides`, kz: ['K-PRJ-07'], src: ['aramis'], srcline: PSRC,
       draw: (b) => {
         b.innerHTML = `<div class="pjmap-top"><span class="seg" role="group" aria-label="Messgrösse"><button type="button" data-lm="n" aria-pressed="${lm === 'n'}">Anzahl Projekte</button><button type="button" data-lm="chf" aria-pressed="${lm === 'chf'}">Volumen CHF</button></span></div>
-          <div class="omx-wrap"><table class="pjmap"><thead><tr><th></th>${ths.map((t) => `<th title="${esc(W.th[t])}"><span>${esc(W.th[t])}</span></th>`).join('')}</tr></thead><tbody>
+          <div class="omx-wrap"><table class="pjmap"><thead><tr><th></th>${ths.map((t) => `<th title="${esc(W.th[t])}"><div class="mxh"><span>${esc(W.th[t])}</span>${thIcon(W.th[t], 18, 'mx')}</div></th>`).join('')}</tr></thead><tbody>
           ${os.map((o) => `<tr><th class="fh"><span>${esc(name('org', o))}</span>${signetImg(W.org[o], 48)}</th>${ths.map((t) => { const v = cell.get(`${o}|${t}`) || 0, a = v ? 0.08 + 0.92 * Math.sqrt(v / mx) : 0;
             return `<td style="--a:${a.toFixed(2)}" class="${a > 0.55 ? 'dk' : ''} ${F.org === o && F.th === t ? 'on' : ''}" data-o="${o}" data-t="${t}" ${v ? `data-tip="${esc(tip(o, t))}"` : ''}>${v ? f1(v) : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
         b.querySelectorAll('[data-lm]').forEach((x) => (x.onclick = () => { LM = x.dataset.lm; landscape(el); }));

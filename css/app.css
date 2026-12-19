@@ -431,3 +431,6 @@ table.omx { border-spacing: 2px; }
 .ttv .tv-fb { height: 10px; background: #eef1f4; border-radius: 3px; } .ttv .tv-fb i { display: block; height: 100%; background: linear-gradient(90deg, #5b91cf, #1f5fa8); border-radius: 3px; }
 .ttv .tv-fh b { text-align: right; font-variant-numeric: tabular-nums; } .ttv .tv-fh em { font-style: normal; color: var(--muted); text-align: right; } .ttv .tv-more { font-size: .7rem; color: var(--muted); margin-top: 2px; }
 .tip:has(.ttv) { width: 370px; max-width: 370px; } .ttv .tv-spl span { white-space: nowrap; } .ttv .tv-g { grid-template-columns: 1fr 1.1fr; }
+.pjmap thead th .mxh { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%; } .pjmap thead th svg.fbi.mx { color: var(--ink); flex: none; } .pjmap thead th span { max-height: 96px; }
+.fb-l svg.fbi.fbl { color: var(--brand); flex: none; margin-right: 6px; vertical-align: -3px; }
+.pjmap thead th { height: 150px; } .pjmap thead th span { max-height: 122px; }
