@@ -10,7 +10,8 @@ const GRUND = ['diplom', 'bachelor', 'master'];
 const STUFEN = { grund: { l: 'Bachelor, Master, Diplom', s: GRUND }, bachelor: { l: 'Bachelor', s: ['bachelor'] }, master: { l: 'Master', s: ['master'] }, wb: { l: 'Weiterbildung', s: ['weiterbildung'] } };
 
 let META, STU, AR, FIN; const ARP = {};
-const store = { get mine() { return localStorage.getItem('hk-mine') || ''; }, set mine(v) { localStorage.setItem('hk-mine', v); } };
+const store = { get mine() { return ''; }, set mine(v) {} }; // «Meine FH» removed from the UI (header redesign); highlighting stays off
+try { localStorage.removeItem('hk-mine'); } catch (e) { /* ignore */ }
 
 // ---------- data access
 const orgById = (id) => META.orgs.find((o) => o.id === id);
@@ -260,7 +261,7 @@ function pageHome() {
       <p class="lead">Studierende, Fachbereiche, Forschungsprojekte, Finanzen und Organisation aller Fachhochschulen – vergleichbar über Hochschulen, Themen, Regionen und Jahre. Jede Zahl mit Quelle und Berechnung.</p>
       <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2"/></svg>
         <input id="q" type="search" placeholder="Hochschule oder Fachbereich, z. B. HSLU, Soziale Arbeit …" autocomplete="off" aria-label="Suche"><div class="results" id="res" hidden></div></div>
-      <div class="hchips">${[['#/hochschulen', 'Hochschulen'], ['#/themen', 'Fachbereiche'], ['#/projekte', 'Projekte'], ['#/organisation', 'Organisation'], ['#/daten', 'Daten & Methodik']].map(([h, l]) => `<a href="${h}">${l} →</a>`).join('')}</div>
+      ${homeHub()}
     </div><div class="h2o-r"><div id="hmap" class="hmap"></div><div id="hfh" class="hfh"></div>
       <p class="hcap">Logo: Campus und Trägerkantone (hell) hervorheben, gestrichelt = affiliierte Schule (z. B. FFHS bei SUPSI) · ziehen zum Verschieben, Doppelklick ordnet neu · Punktfläche: Studierende am Standort (geschätzt: BFS-Zahlen je FH und Fachbereich, auf die Einheiten und ihre Standorte verteilt<span id="hunpl"></span>) · Karte: <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a></p></div></div></section>
     <section class="wrap hkpi" id="hkpi">
@@ -1296,9 +1297,55 @@ async function pageProjects() {
   draw();
 }
 
+// ---------- pictogram navigation (header + start page), hover = brief visual explanation
+const PI = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const NAV = [
+  { id: '', href: '#/', l: 'Start', c: '#1b2a3a', ic: PI('<path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>'), d: 'Alles auf einen Blick: Karte der Standorte, Wachstum seit 2000, Fachbereiche und Finanzen.' },
+  { id: 'hochschulen', href: '#/hochschulen', l: 'Hochschulen', c: '#1f5fa8', ic: PI('<path d="M3 9.5 12 4l9 5.5"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 20h18"/>'), d: 'Steckbrief jeder Fachhochschule: Studierende, Entwicklung, Fachbereiche, Erlöse.' },
+  { id: 'themen', href: '#/themen', l: 'Fachbereiche', c: '#2f8a57', ic: PI('<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>'), d: 'Die zwölf Fachbereiche im Vergleich – heute und vor zehn Jahren.' },
+  { id: 'projekte', href: '#/projekte', l: 'Projekte', c: '#e8701a', ic: PI('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>'), d: 'Forschungsprojekte mit Bundesförderung laut ARAMIS: Themen, Grössen, Partner.' },
+  { id: 'finanzierung', href: '#/finanzierung', l: 'Finanzierung', c: '#0f5e57', ic: PI('<ellipse cx="9" cy="7" rx="5.5" ry="2.5"/><path d="M3.5 7v4c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5V7"/><path d="M9.5 15.4c.9 1.3 3.1 2.1 5.5 2.1 3 0 5.5-1.1 5.5-2.5v-4c0-1.2-1.8-2.2-4.3-2.4"/><path d="M3.5 11v4c0 1.4 2.5 2.5 5.5 2.5"/>'), d: 'Wer die Fachhochschulen bezahlt – und wofür das Geld eingesetzt wird.' },
+  { id: 'organisation', href: '#/organisation', l: 'Organisation', c: '#8a63c7', ic: PI('<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>'), d: 'Wie die Hochschulen aufgebaut sind: Departemente, Schulen, Standorte.' },
+];
+function navPop(n) {
+  // small visual per section, computed from the loaded data
+  const y = lastYear(), i = yi(y), bar = (v, mx, c) => `<i style="width:${(100 * v / mx).toFixed(1)}%;background:${c}"></i>`;
+  let v = '';
+  if (n.id === '') { const nAr = Object.values(AR.org).reduce((a, o) => a + o.n.reduce((s2, x) => s2 + x, 0), 0), fin = FIN?.quellen?.jahre ? fundRow('', FIN.quellen.jahre.at(-1)).total : 0;
+    v = `<div class="pp-k">${[[fmt(series()[i]), 'Studierende'], [currentOrgs().length, 'Hochschulen'], [fmt(nAr), 'Projekte'], [fin ? `${fmt(fin / 1e9, 2)} Mrd.` : '–', 'CHF Erlöse']].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>`; }
+  if (n.id === 'hochschulen') { const r = currentOrgs().map((o) => ({ o, v: series({ org: o.id })[i] })).filter((d) => d.v).sort((a, b) => b.v - a.v).slice(0, 5);
+    v = `<div class="pp-b">${r.map((d) => `<div><span>${signetImg(d.o.id, 36) || esc(d.o.kurz)}</span><u>${bar(d.v, r[0].v, n.c)}</u><b>${fmt(d.v)}</b></div>`).join('')}</div><p class="pp-n">Studierende ${sy(y)} · ${currentOrgs().length} Hochschulen</p>`; }
+  if (n.id === 'themen') { const t = META.themen.filter((x) => x.id !== 'nicht-zuteilbar').map((x) => ({ x, v: series({ thema: x.id })[i] })).sort((a, b) => b.v - a.v);
+    v = `<div class="pp-ic">${t.map((d) => `<span title="${esc(d.x.label)}" style="--s:${(0.45 + 0.55 * Math.sqrt(d.v / t[0].v)).toFixed(2)}">${fbIcon(d.x.id, 18)}</span>`).join('')}</div><p class="pp-n">Grösster: ${esc(t[0].x.label)} (${fmt(t[0].v)})</p>`; }
+  if (n.id === 'projekte') { const yrs = AR.jahre || [], tot = yrs.map((_, k) => Object.values(AR.org).reduce((a, o) => a + (o.n[k] || 0), 0)), mx = Math.max(...tot, 1);
+    v = `<div class="pp-sp">${tot.map((x) => `<i style="height:${(100 * x / mx).toFixed(0)}%;background:${n.c}"></i>`).join('')}</div><p class="pp-n">${fmt(tot.reduce((a, x) => a + x, 0))} Projekte nach Startjahr ${yrs[0] || ''}–${yrs.at(-1) || ''} · Quelle ARAMIS</p>`; }
+  if (n.id === 'finanzierung' && FIN?.quellen?.jahre) { const fy = FIN.quellen.jahre.at(-1), r = fundRow('', fy);
+    v = `<div class="pp-st">${FIN.quellen.gruppen.map((g) => `<i style="flex:${r.g[g.id]};background:${GCOL[g.id]}" title="${esc(g.label)}"></i>`).join('')}</div><div class="pp-lg">${FIN.quellen.gruppen.map((g) => `<span><i style="background:${GCOL[g.id]}"></i>${esc(g.label)} ${pct(r.g[g.id] / r.total, 0)}</span>`).join('')}</div><p class="pp-n">${fmt(r.total / 1e9, 2)} Mrd. CHF ${fy}</p>`; }
+  if (n.id === 'organisation') { v = `<div class="pp-mx">${Array.from({ length: 36 }, (_, k) => `<i style="opacity:${[1, .35, .7, .15, .55, .9][(k * 7) % 6]}"></i>`).join('')}</div><p class="pp-n">Matrix Hochschule × Fachbereich: welche Einheit ist wofür zuständig</p>`; }
+  return `<div class="pp"><div class="pp-h"><span class="pn-ic" style="--c:${n.c}">${n.ic}</span><b>${esc(n.l)}</b></div><p>${esc(n.d)}</p>${v}</div>`;
+}
+function homeHub() {
+  // how the perspectives fit together, for non-experts: the Hochschule in the middle, four perspectives around it, each linked by a verb
+  const N = Object.fromEntries(NAV.map((n) => [n.id, n]));
+  const node = (id, pos, sub) => { const n = N[id]; return `<a class="hp hp-${pos}" href="${n.href}" style="--c:${n.c}"><span class="hp-ic">${n.ic}</span><span class="hp-t">${esc(n.l)}</span><small>${sub}</small><span class="pn-pop">${navPop(n)}</span></a>`; };
+  const nAr = Object.values(AR.org).reduce((a, o) => a + o.n.reduce((s2, x) => s2 + x, 0), 0), fin = FIN?.quellen?.jahre ? fundRow('', FIN.quellen.jahre.at(-1)).total : 0;
+  return `<div class="hhub" aria-label="So hängen die Perspektiven zusammen">
+    <svg class="hh-l" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 50 L17 16 M50 50 L83 16 M50 50 L17 84 M50 50 L83 84"/></svg>
+    <span class="hh-v hh-v1">lehrt in</span><span class="hh-v hh-v2">forscht in</span><span class="hh-v hh-v3">gliedert sich in</span><span class="hh-v hh-v4">wird bezahlt von</span>
+    ${node('themen', 'tl', '12 Fachbereiche')}${node('projekte', 'tr', `${fmt(nAr)} Projekte`)}
+    ${node('hochschulen', 'c', `${currentOrgs().length} Fachhochschulen`)}
+    ${node('organisation', 'bl', 'Departemente und Schulen')}${node('finanzierung', 'br', fin ? `${fmt(fin / 1e9, 2)} Mrd. CHF` : 'Geldgeber')}
+  </div><p class="hh-cap">Jede Fachhochschule <b>lehrt</b> in Fachbereichen, <b>forscht</b> in Projekten, <b>gliedert sich</b> in Einheiten und <b>wird bezahlt</b> von Kantonen, Bund und Dritten. Maus über ein Symbol erklärt die Perspektive.</p>`;
+}
+function buildNav() {
+  $('#pnav').innerHTML = NAV.map((n) => `<a class="pn" href="${n.href}" data-id="${n.id}" style="--c:${n.c}"><span class="pn-ic">${n.ic}</span><span class="pn-t">${esc(n.l)}</span><span class="pn-pop">${navPop(n)}</span></a>`).join('');
+}
+
 function route() {
   const [, p, a] = (location.hash || '#/').replace(/^#\//, '/').split('/');
-  document.querySelectorAll('.topnav a').forEach((x) => x.classList.toggle('on', x.getAttribute('href') === `#/${p === 'org' ? 'hochschulen' : p === 'thema' ? 'themen' : p}`));
+  const cur = p === 'org' ? 'hochschulen' : p === 'thema' ? 'themen' : p || '';
+  document.querySelectorAll('.pnav .pn').forEach((x) => x.classList.toggle('on', x.dataset.id === cur));
+  document.documentElement.dataset.page = cur || 'start';
   tip.hidden = true;
   ({ '': pageHome, hochschulen: pageOrgs, org: () => pageOrg(a), organisation: pageOrgStructure, projekte: pageProjects, themen: pageThemes, thema: () => pageTheme(a), finanzierung: pageFinance, daten: pageData }[p || ''] || notFound)();
   main.focus({ preventScroll: true }); window.scrollTo(0, 0);
@@ -1307,9 +1354,6 @@ function route() {
 (async function init() {
   [META, STU, AR, FIN] = await Promise.all(['meta', 'studierende', 'aramis', 'finanzen'].map((f) => fetch(`data/${f}.json`).then((r) => (r.ok ? r.json() : null))));
   $('#built').textContent = META.built.slice(0, 10).split('-').reverse().join('.');
-  const sel = $('#mine');
-  sel.innerHTML = '<option value="">–</option>' + currentOrgs().map((o) => `<option value="${o.id}">${esc(o.kurz)}</option>`).join('');
-  sel.value = store.mine; sel.parentElement.classList.toggle('set', !!store.mine);
-  sel.onchange = () => { store.mine = sel.value; sel.parentElement.classList.toggle('set', !!sel.value); route(); };
+  buildNav();
   addEventListener('hashchange', route); route();
 })();
