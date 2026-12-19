@@ -84,11 +84,33 @@ const ticksFor = (max, integer = false) => { let st = step(max); if (integer) st
 const nice = (max) => { const e = 10 ** Math.floor(Math.log10(max || 1)), f = max / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e; };
 const widthOf = (el, d = 620) => Math.max(420, Math.min(1100, el.clientWidth || d));
 const showYear = (i, n) => i % 5 === 0 || (i === n - 1 && (n - 1) % 5 > 2);
+// ---------- Fachbereich icons: own line set, 24×24 grid, stroke 1.8, round joins, currentColor (one look for all 12 BFS Fachbereiche)
+const FB_ICON = {
+  'architektur-bau-planung': '<path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M9.5 21v-5.5h5V21"/>',
+  'technik-it': '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx=".8"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/>',
+  'chemie-life-sciences': '<path d="M9 3h6M10 3v6.2L5.2 17.6A2.3 2.3 0 0 0 7.2 21h9.6a2.3 2.3 0 0 0 2-3.4L14 9.2V3"/><path d="M7.4 14.5h9.2"/>',
+  'land-forstwirtschaft': '<path d="M12 21v-9"/><path d="M12 12c0-4.4 3.1-7.5 7.5-7.5 0 4.4-3.1 7.5-7.5 7.5z"/><path d="M12 15.5c0-3.3-2.5-5.8-6.2-5.8 0 3.3 2.5 5.8 6.2 5.8z"/>',
+  'wirtschaft-dienstleistungen': '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8.5 7V5.2A2.2 2.2 0 0 1 10.7 3h2.6a2.2 2.2 0 0 1 2.2 2.2V7M3 13h18"/>',
+  design: '<path d="M12 2.5 18 9l-6 12.5L6 9z"/><path d="M12 2.5v7"/><circle cx="12" cy="11.3" r="1.7"/>',
+  sport: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5l3.2-3.2M10 2.5h4M12 2.5V6M18.5 6.5l1.5-1.5"/>',
+  'musik-theater-kuenste': '<path d="M9 18V5.5L20 3.5v12.5"/><circle cx="6.2" cy="18" r="2.8"/><circle cx="17.2" cy="16" r="2.8"/>',
+  'angewandte-linguistik': '<path d="M4 4h10a2 2 0 0 1 2 2v5.5a2 2 0 0 1-2 2H9l-4 3.2v-3.2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M18.5 8.5H20a2 2 0 0 1 2 2V16a2 2 0 0 1-2 2h-1v3l-3.5-3H12"/>',
+  'soziale-arbeit': '<circle cx="9" cy="8" r="3.2"/><path d="M2.8 20.5c0-3.5 2.8-6.3 6.2-6.3s6.2 2.8 6.2 6.3"/><circle cx="17.2" cy="9" r="2.5"/><path d="M16.4 14.3c2.8.1 4.8 2.6 4.8 5.6"/>',
+  'angewandte-psychologie': '<path d="M15 21v-3h2.2a2 2 0 0 0 2-2v-2.6l1.6-.6-1.6-3.2A7.4 7.4 0 1 0 7.6 15.6V21"/><path d="M10.2 9.4a2.2 2.2 0 1 1 3 2c-.8.4-1.2.9-1.2 1.8"/>',
+  gesundheit: '<path d="M12 20.5s-7.5-4.6-9.2-9.6A4.7 4.7 0 0 1 12 7.3a4.7 4.7 0 0 1 9.2 3.6c-1.7 5-9.2 9.6-9.2 9.6z"/><path d="M6.5 12.5h3l1.4-2.4 2.2 4.6 1.4-2.2h3"/>',
+  lehrkraefteausbildung: '<path d="M2.5 5h6A3.5 3.5 0 0 1 12 8.5v12a2.7 2.7 0 0 0-2.7-2.7H2.5z"/><path d="M21.5 5h-6A3.5 3.5 0 0 0 12 8.5v12a2.7 2.7 0 0 1 2.7-2.7h6.8z"/>',
+  'nicht-zuteilbar': '<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>',
+};
+const ICON_ATTR = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
+// HTML icon (inline svg) and SVG-in-chart icon (nested svg at x,y)
+const fbIcon = (id, size = 18, cls = '') => (FB_ICON[id] ? `<svg class="fbi ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" ${ICON_ATTR} aria-hidden="true">${FB_ICON[id]}</svg>` : '');
+const fbIconSvg = (id, x, y, size = 18) => (FB_ICON[id] ? `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 24 24" ${ICON_ATTR} class="fbi-c">${FB_ICON[id]}</svg>` : '');
+
 // signet (uniform 2:1 crop of the official logo) for an org id – inside SVG charts or as HTML
 const signetSvg = (id, x, y, w = 40) => { const o = orgById(id); return o?.signet ? `<image href="${esc(o.signet.datei)}" x="${x}" y="${y}" width="${w}" height="${w / 2}" preserveAspectRatio="xMidYMid meet"><title>Signet ${esc(o.kurz)} (Ausschnitt des offiziellen Logos)</title></image>` : ''; };
 const signetImg = (id, w = 40) => { const o = orgById(id); return o?.signet ? `<img class="signet" src="${esc(o.signet.datei)}" width="${w}" height="${w / 2}" alt="" title="Signet ${esc(o.kurz)}">` : ''; };
 function barsH(el, items, { unit = '', valueFmt = fmt } = {}) {
-  const sig = items.some((d) => orgById(d.id)?.signet), sw = sig ? 48 : 0;
+  const sig = items.some((d) => orgById(d.id)?.signet), ico = !sig && items.some((d) => FB_ICON[d.id]), sw = sig ? 48 : ico ? 26 : 0;
   const mine = store.mine, max = Math.max(...items.map((d) => d.value), 1), rowH = 26, lw = 120 + sw, W = widthOf(el, 600), H = items.length * rowH + 4;
   const anyMe = items.some((d) => d.id === mine);
   el.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Balkendiagramm">${items.map((d, i) => {
@@ -96,7 +118,7 @@ function barsH(el, items, { unit = '', valueFmt = fmt } = {}) {
     const fill = anyMe ? (me ? 'var(--accent)' : 'var(--grey-mark)') : 'var(--brand)';
     return `<g data-tip="${esc(d.label)}: ${valueFmt(d.value)} ${esc(unit)}${d.extra ? ' · ' + esc(d.extra) : ''}" ${d.href ? `onclick="location.hash='${d.href}'" style="cursor:pointer"` : ''}>
       <rect x="0" y="${y - 2}" width="${W}" height="${rowH}" fill="transparent"/>
-      <text x="${lw - 8 - sw}" y="${y + 14}" text-anchor="end" class="${me ? 'lbm' : 'lb'}">${esc(d.label)}</text>${sig ? signetSvg(d.id, lw - sw, y + 1) : ''}
+      <text x="${lw - 8 - sw}" y="${y + 14}" text-anchor="end" class="${me ? 'lbm' : 'lb'}">${esc(d.label)}</text>${sig ? signetSvg(d.id, lw - sw, y + 1) : ico ? fbIconSvg(d.id, lw - sw, y + 1, 18) : ''}
       <rect x="${lw}" y="${y + 3}" width="${w}" height="${rowH - 10}" rx="3" fill="${fill}"/>
       <text x="${lw + w + 6}" y="${y + 14}" class="${me ? 'lbm' : 'lb'} num">${valueFmt(d.value)}</text></g>`;
   }).join('')}</svg>`;
@@ -374,7 +396,7 @@ function pageThemes() {
   const th = META.themen.filter((t) => t.id !== 'nicht-zuteilbar').map((t) => ({ ...t, s: series({ thema: t.id }) })).sort((a, b2) => b2.s[i] - a.s[i]);
   main.innerHTML = band('<a href="#/">Start</a> › Fachbereiche', 'Themen', 'Fachbereiche im Vergleich', 'Die zwölf Fachbereiche der Fachhochschulen nach BFS. Wählen Sie einen Fachbereich für das Barometer: alle Hochschulen nebeneinander, Ihre Hochschule hervorgehoben.')
     + `<div class="wrap page"><div class="themes">${th.map((t) => { const c = t.s[b] ? t.s[i] / t.s[b] - 1 : null;
-      return `<a class="theme" href="#/thema/${t.id}"><h3>${esc(t.label)}</h3><div class="v">${fmt(t.s[i])}</div><div class="d">Studierende ${sy(y)} · ${c == null ? '' : (c >= 0 ? '+' : '') + pct(c, 0) + ' seit ' + sy(2015)}</div>${spark(t.s)}</a>`; }).join('')}</div>
+      return `<a class="theme" href="#/thema/${t.id}"><h3>${fbIcon(t.id, 22, 'lead')}${esc(t.label)}</h3><div class="v">${fmt(t.s[i])}</div><div class="d">Studierende ${sy(y)} · ${c == null ? '' : (c >= 0 ? '+' : '') + pct(c, 0) + ' seit ' + sy(2015)}</div>${spark(t.s)}</a>`; }).join('')}</div>
       <p class="srcline" style="margin-top:18px">${STU_SRC} · Grundstudium · <a href="#/daten">ⓘ Methode</a></p>
       <p class="note">Weitere Themen (Energie, Digitalisierung und KI, Gesundheit und Alter …) folgen mit Projekten und Publikationen – siehe Kompass-Taxonomie.</p></div>`;
 }
@@ -382,7 +404,7 @@ function pageThemes() {
 function pageTheme(id) {
   const t = META.themen.find((x) => x.id === id); if (!t) return notFound();
   const st = { y: lastYear(), stufe: 'grund' };
-  main.innerHTML = band(`<a href="#/">Start</a> › <a href="#/themen">Fachbereiche</a> › ${esc(t.label)}`, 'Barometer Fachbereich', esc(t.label), 'Alle Fachhochschulen im gleichen Fachbereich nebeneinander. Wählen Sie oben rechts «Meine FH», um Ihre Hochschule hervorzuheben.')
+  main.innerHTML = band(`<a href="#/">Start</a> › <a href="#/themen">Fachbereiche</a> › ${esc(t.label)}`, 'Barometer Fachbereich', `<span class="titlerow">${fbIcon(t.id, 40, 'title')}<span>${esc(t.label)}</span></span>`, 'Alle Fachhochschulen im gleichen Fachbereich nebeneinander. Wählen Sie oben rechts «Meine FH», um Ihre Hochschule hervorzuheben.')
     + `<div class="wrap page"><div class="controls"><label>Studienjahr <select id="yr">${STU.jahre.slice().reverse().map((y) => `<option value="${y}">${sy(y)}</option>`).join('')}</select></label>
       <span class="seg" role="group" aria-label="Studienstufe">${Object.entries(STUFEN).map(([k, v]) => `<button type="button" data-s="${k}" aria-pressed="${k === 'grund'}">${v.l}</button>`).join('')}</span></div>
       <div id="tiles"></div><div class="grid2"><div id="c1"></div><div id="c2"></div></div>
@@ -445,6 +467,8 @@ function pageData() {
       <div class="grid2" style="margin-top:8px"><div><b class="small">Verarbeitung</b><ol>${s.schritte.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>
       <div><b class="small">Grenzen</b><ul>${s.grenzen.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></div></div>`).join('')}
       <div class="src"><h3>Kennzahlen</h3>${Object.entries(META.kennzahlen).filter(([k]) => /K-(STU-0[1235]|PRJ-06)/.test(k)).map(([k, x]) => `<div class="kz"><b>${esc(k)} · ${esc(x.name)}</b><p class="small">${esc(x.berechnung)}</p>${x.einschraenkungen ? `<p class="small muted">Grenzen: ${esc(x.einschraenkungen)}</p>` : ''}</div>`).join('')}</div>
+      <div class="src"><h3>Symbole der Fachbereiche</h3><p class="small">Eigenes Liniensymbol-Set (24 × 24, Strichstärke 1.8, Hochschulen-Kompass), frei von Rechten Dritter. Ein Symbol je BFS-Fachbereich, überall gleich verwendet.</p>
+        <ul class="icon-sheet">${META.themen.map((t) => `<li>${fbIcon(t.id, 26)}<span>${esc(t.label)}</span></li>`).join('')}</ul></div>
       ${META.orgs.some((o) => o.logo) ? `<div class="src"><h3>Logos</h3><p class="small">Offizielle Logos der Hochschulen, unverändert von deren Websites übernommen und nur zur Identifikation verwendet. Die Logos sind Marken der jeweiligen Hochschule.</p>
         <ul>${META.orgs.filter((o) => o.logo).map((o) => `<li>${esc(o.kurz)}: <a href="${esc(o.logo.quelle)}" target="_blank" rel="noopener">${esc(o.logo.quelle)}</a> (abgerufen ${esc(o.logo.abruf)})</li>`).join('')}</ul>
         <p class="small">In Diagrammen erscheinen <b>Signets</b>: Ausschnitte der offiziellen Logos in einem einheitlichen Rahmen (Seitenverhältnis 2 : 1), Farben und Formen unverändert, nur zugeschnitten – damit die Hochschulen auch in kleinen Grössen erkennbar sind.</p>
@@ -489,7 +513,7 @@ async function pageOrgStructure() {
     title: 'Welche Einheit deckt welchen Fachbereich ab?', sub: `Zeilen: Fachhochschulen nach Grösse · Spalten: Fachbereiche nach Grösse · Feld: zuständige Einheit(en), Farbe = Anteil der Studierenden der FH in diesem Fachbereich ${sy(y)}`,
     kz: ['K-ORG-01'], src: ['fh-organisation', 'bfs-shis-studierende'], srcline: ORG_SRC,
     draw: (b) => {
-      b.innerHTML = `<div class="omx-wrap"><table class="omx"><thead><tr><th class="fh">Hochschule</th>${cols.map((c) => `<th title="${esc(fbLabel(c))}"><span>${esc(shortTheme(fbLabel(c)).replace('Lehrkräfteausbildung (PH)', 'Lehrkräfte (PH)'))}</span></th>`).join('')}<th class="stt">Aufbau</th></tr></thead><tbody>
+      b.innerHTML = `<div class="omx-wrap"><table class="omx"><thead><tr><th class="fh">Hochschule</th>${cols.map((c) => `<th title="${esc(fbLabel(c))}">${fbIcon(c, 18, 'mx')}<span>${esc(shortTheme(fbLabel(c)).replace('Lehrkräfteausbildung (PH)', 'Lehrkräfte (PH)'))}</span></th>`).join('')}<th class="stt">Aufbau</th></tr></thead><tbody>
         ${fhs.map((f) => { const me = f.o.id === mine;
           return `<tr class="${me ? 'me' : ''}"><th class="fh"><a href="#/org/${short(f.o.id)}">${signetImg(f.o.id, 36)}<span>${esc(f.o.kurz)}</span></a></th>${cols.map((c) => {
             const us = f.us.filter((u) => u.fb.includes(c)), v = series({ org: f.o.id, thema: c, stufen: GRUND })[i] || 0, a = shade(v, f.tot);
@@ -510,7 +534,7 @@ async function orgChart(el, o) {
   const cur = ORG.einheiten.filter((u) => u.fh === o.id && !u.hist), hist = ORG.einheiten.filter((u) => u.fh === o.id && u.hist);
   const lvl1 = cur.filter((u) => u.parent === o.id && (o.id !== 'org:hesso' || u.hierarchie === 'domaine'));
   const box = (u) => `<div class="ou ${u.fb.length > 1 ? 'mix' : ''}" data-tip="${esc(unitTip(u, o))}"><b>${esc(u.name)}</b>
-     <div class="fbs">${u.fb.map((f) => `<span>${esc(fbLabel(f))}</span>`).join('')}</div>
+     <div class="fbs">${u.fb.map((f) => `<span>${fbIcon(f, 13)}${esc(fbLabel(f))}</span>`).join('')}</div>
      <div class="small muted">${[u.institute ? `${u.institute} Institute` : '', u.standorte.join(', ')].filter(Boolean).map(esc).join(' · ')}</div>
      ${cur.filter((c) => c.parent === u.id).map((c) => `<div class="small sub">↳ ${esc(c.name)}</div>`).join('')}</div>`;
   const schools = o.id === 'org:hesso' ? cur.filter((u) => u.hierarchie === 'ecole') : [];
