@@ -720,3 +720,6 @@ table.omx { border-spacing: 2px; }
 #drawer .srcline { font-size: .72rem; }
 .pb-fh { display: inline-flex; gap: 5px; align-items: center; color: inherit; text-decoration: none; } .pb-fh:hover b { text-decoration: underline; } .pb-fh img { height: 16px; width: auto; }
 .pb-ty { font-size: .64rem; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.ysw { margin-left: auto; display: inline-flex !important; align-items: center; gap: 2px; font: 600 .8rem var(--fd); color: var(--ink); }
+.ysw button { border: 0; background: none; color: var(--muted); font-size: 1rem; line-height: 1; padding: 0 5px; cursor: pointer; border-radius: 4px; }
+.ysw button:hover:not(:disabled) { background: #eef1f4; color: var(--ink); } .ysw button:disabled { opacity: .25; cursor: default; }
