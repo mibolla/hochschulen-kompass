@@ -239,9 +239,16 @@ function pageOrg(id) {
       <div class="grid2"><div id="c1"></div><div id="c2"></div></div><div id="c5"></div><div class="grid2"><div id="c3"></div><div id="c3b"></div></div><div id="c4"></div></div>`;
   $('#ti').onclick = (e) => { e.preventDefault(); info(['K-STU-01', 'K-STU-05'], ['bfs-shis-studierende']); };
   const yrs = STU.jahre, cut = (a) => a.map((v, i) => (i < first || i > lastI ? null : v));
+  const predSer = pred.map((p) => { const v = series({ org: p.id, stufen: GRUND }), sib = p.nachfolger.filter((n) => n !== o.id).map((n) => orgById(n)?.kurz || n);
+    const vals = v.map((x, i) => (i < first && x > 0 ? x : null));
+    return { label: `${p.kurz} (Vorgänger${sib.length ? ', inkl. ' + sib.join(', ') : ''})`, values: vals,
+      note: `Bis ${esc(p.bis)} weist das BFS nur die ${esc(p.name || p.kurz)} als Ganzes aus${sib.length ? ` – zusammen mit ${esc(sib.join(' und '))}` : ''}; die ${esc(o.kurz)} erscheint erst ab ${esc(o.von)} einzeln. Die gestrichelte Linie zeigt deshalb den Vorgänger, nicht die ${esc(o.kurz)} allein.` }; }).filter((p) => p.values.some((x) => x != null));
   card($('#c1'), { title: `Wie haben sich die Studierenden der ${o.kurz} entwickelt?`, sub: 'Wintersemester, seit 2000', kz: ['K-STU-01', 'K-STU-05'], src: ['bfs-shis-studierende'], srcline: STU_SRC,
-    draw: (b) => line(b, yrs, [{ label: 'Grundstudium', values: cut(s), color: 'var(--brand)', strong: true }, { label: 'Weiterbildung', values: cut(wb), color: 'var(--faint)' }], { unit: 'Studierende' }),
-    table: () => tableHtml(['Studienjahr', 'Grundstudium', 'davon Frauen', 'Weiterbildung'], yrs.map((yy, k) => [sy(yy), s[k], w[k], wb[k]]).filter((_, k) => k >= first && k <= lastI)) });
+    // BFS reports a merged predecessor until the split (ZFH → ZHAW, ZHdK, HWZ in 2023/24; FHO → OST, FHGR in 2020/21): show it dashed, clearly labelled
+    draw: (b) => { line(b, yrs, [...predSer.map((p) => ({ label: p.label, values: p.values, color: 'var(--grey-mark, #9aa5ae)', dash: true })),
+      { label: 'Grundstudium', values: cut(s), color: 'var(--brand)', strong: true }, { label: 'Weiterbildung', values: cut(wb), color: 'var(--faint)' }], { unit: 'Studierende' });
+      if (predSer.length) b.insertAdjacentHTML('beforeend', `<p class="note small">${predSer.map((p) => p.note).join(' ')}</p>`); },
+    table: () => tableHtml(['Studienjahr', 'Grundstudium', 'davon Frauen', 'Weiterbildung', ...predSer.map((p) => p.label)], yrs.map((yy, k) => [sy(yy), k >= first ? s[k] : '', k >= first ? w[k] : '', k >= first ? wb[k] : '', ...predSer.map((p) => p.values[k] ?? '')]).filter((r, k) => k <= lastI && r.slice(1).some((v) => v !== ''))) });
   const fb = META.themen.map((t) => ({ id: t.id, label: t.label, value: series({ org: o.id, thema: t.id })[lastI] })).filter((d) => d.value > 0).sort((a, b) => b.value - a.value);
   const tot = fb.reduce((a, d) => a + d.value, 0);
   card($('#c2'), { title: 'In welchen Fachbereichen studieren sie?', sub: `Grundstudium ${sy(STU.jahre[lastI])}, Anteil an der Hochschule`, kz: ['K-STU-01', 'K-STU-02'], src: ['bfs-shis-studierende'], srcline: STU_SRC,
@@ -522,11 +529,136 @@ async function orgChart(el, o) {
   });
 }
 
+// ---------- project landscape (UC-FO-02): all FH projects in ARAMIS, linked filters, lean visuals
+let PRJ = null;
+async function pageProjects() {
+  main.innerHTML = band('<a href="#/">Start</a> › Projekte', 'Projekte', 'Welche Forschungsprojekte machen die Fachhochschulen?',
+    'Alle Projekte mit FH-Beteiligung in ARAMIS, der Forschungsdatenbank des Bundes. Jedes Diagramm ist auch ein Filter: Klick auf einen Balken grenzt alle anderen Ansichten ein.')
+    + `<div class="wrap page"><div class="pj-bar" id="pjbar"></div><div id="pjtiles"></div>
+      <div id="pjyear"></div>
+      <div class="grid2"><div id="pjorg"></div><div id="pjins"></div></div>
+      <div class="grid2"><div id="pjth"></div><div id="pjsz"></div></div>
+      <div id="pjmap"></div><div id="pjlist"></div>
+      <p class="note">Projektpartner (Firmen, weitere Hochschulen) fehlen noch: Der offene ARAMIS-Export enthält keine Beteiligten, und nur ein Projekt ist zwei Fachhochschulen zugeordnet. Die Partner werden über den ARAMIS-Webservice ergänzt.</p></div>`;
+  PRJ ??= await fetch('data/projekte.json').then((r) => r.json());
+  const W = PRJ.werte, Z = PRJ.zeilen, I = Object.fromEntries(PRJ.felder.map((f, i) => [f, i]));
+  const F = { org: null, ag: null, ins: null, fb: null, th: null, sz: null, y0: null, y1: null, q: '', lauf: null };
+  let M = 'n', lastY = null;
+  const KEYS = ['org', 'ag', 'ins', 'fb', 'th', 'sz'];
+  const LAB = { org: 'Hochschule', ag: 'Geldgeber', ins: 'Instrument', fb: 'Innosuisse-Förderbereich', th: 'Thema', sz: 'Bewilligt CHF' };
+  const name = (k, i) => (k === 'org' ? (orgById(W.org[i])?.kurz || W.org[i]) : W[k][i] || 'ohne Angabe');
+  const pass = (z, skip) => KEYS.every((k) => skip === k || F[k] == null || z[I[k]] === F[k])
+    && (skip === 'y' || F.y0 == null || (z[I.jahr] >= F.y0 && z[I.jahr] <= F.y1))
+    && (F.lauf == null || z[I.laufend] === F.lauf) && (!F.q || `${z[I.titel]} ${z[I.nr]}`.toLowerCase().includes(F.q));
+  const val = (z) => (M === 'n' ? 1 : z[I.chf] || 0);
+  const fmtM = (v) => (M === 'n' ? fmt(v) : v >= 1e6 ? `${fmt(v / 1e6, v >= 1e8 ? 0 : 1)} Mio.` : fmt(v));
+  const agg = (k, skip = k) => { const a = new Map(); Z.forEach((z) => { if (pass(z, skip)) a.set(z[I[k]], (a.get(z[I[k]]) || 0) + val(z)); }); return a; };
+  const unitL = () => (M === 'n' ? 'Projekte' : 'CHF bewilligt');
+  const PSRC = `Quelle: <a href="https://www.aramis.admin.ch" target="_blank" rel="noopener">ARAMIS – www.aramis.admin.ch</a>, Full Export ${esc(PRJ.stand.split('-').reverse().join('.'))} · FH-Zuordnung über Kontaktadresse · ab 2023 untererfasst`;
+  const set = (k, v) => { F[k] = F[k] === v ? null : v; draw(); };
+
+  function bars(el, k, title, sub, { order = null, limit = 0, signet = false } = {}) {
+    const a = agg(k); let rows = [...a.entries()].filter(([, v]) => v > 0);
+    rows.sort((x, y) => (order ? order.indexOf(W[k][x[0]]) - order.indexOf(W[k][y[0]]) : y[1] - x[1]));
+    const total = rows.reduce((s, r) => s + r[1], 0), max = Math.max(1, ...rows.map((r) => r[1]));
+    let rest = [];
+    if (limit && rows.length > limit) { rest = rows.slice(limit); rows = rows.slice(0, limit); }
+    const sel = F[k];
+    card(el, { title, sub: `${sub} · ${unitL()}`, kz: ['K-PRJ-07'], src: ['aramis'], srcline: PSRC,
+      draw: (b) => {
+        b.innerHTML = `<div class="fbars ${sel != null ? 'has-sel' : ''}">${rows.map(([i, v]) => `<button type="button" class="fb-row ${sel === i ? 'on' : ''}" data-i="${i}"
+            data-tip="${esc(`<b>${esc(name(k, i))}</b><br>${fmtM(v)} ${unitL()} · ${pct(v / total, 0)}<br><span class=tmuted>Klick filtert alle Ansichten</span>`)}">
+            <span class="fb-l">${signet && orgById(W.org[i])?.signet ? signetImg(W.org[i], 36) : ''}<span>${esc(name(k, i))}</span></span>
+            <span class="fb-t"><i style="width:${(100 * v / max).toFixed(1)}%"></i></span><span class="fb-v">${fmtM(v)}</span></button>`).join('')}
+          ${rest.length ? `<p class="small muted">+ ${rest.length} weitere mit zusammen ${fmtM(rest.reduce((s, r) => s + r[1], 0))} ${unitL()} – in der Tabelle</p>` : ''}</div>`;
+        b.querySelectorAll('.fb-row').forEach((r) => (r.onclick = () => set(k, +r.dataset.i)));
+      },
+      table: () => tableHtml([LAB[k], unitL(), 'Anteil %'], [...a.entries()].sort((x, y) => y[1] - x[1]).map(([i, v]) => [name(k, i), v, fmt(100 * v / total, 1)])) });
+  }
+
+  function years(el) {
+    const ys = [...new Set(Z.map((z) => z[I.jahr]))].sort((a, b) => a - b).filter((y) => y >= 2000);
+    const c = Object.fromEntries(ys.map((y) => [y, 0])); Z.forEach((z) => { if (pass(z, 'y') && z[I.jahr] in c) c[z[I.jahr]] += val(z); });
+    const mx = Math.max(1, ...Object.values(c)), tk = ticksFor(mx), top = tk.at(-1);
+    card(el, { title: 'Wann starteten die Projekte?', sub: `${unitL()} nach Startjahr · Klick = Jahr, Shift+Klick = Zeitraum · schraffiert: ab 2023 untererfasst`, kz: ['K-PRJ-07'], src: ['aramis'], srcline: PSRC,
+      draw: (b) => {
+        b.innerHTML = `<div class="ycols">${ys.map((y) => { const on = F.y0 == null || (y >= F.y0 && y <= F.y1);
+          return `<button type="button" data-y="${y}" class="${on ? '' : 'off'} ${y >= 2023 ? 'hatch' : ''}" data-tip="${esc(`<b>${y}</b>: ${fmtM(c[y])} ${unitL()}`)}"><i style="height:${(100 * c[y] / top).toFixed(1)}%"></i>${y % 5 === 0 ? `<span>${y}</span>` : ''}</button>`; }).join('')}
+          <div class="ygrid">${tk.slice(1).map((t) => `<em style="bottom:${(100 * t / top).toFixed(1)}%">${fmtM(t)}</em>`).join('')}</div></div>`;
+        b.querySelector('.ycols').onclick = (e) => { const bt = e.target.closest('button[data-y]'); if (!bt) return; const y = +bt.dataset.y;
+          if (e.shiftKey && lastY != null) { F.y0 = Math.min(lastY, y); F.y1 = Math.max(lastY, y); } else if (F.y0 === y && F.y1 === y) { F.y0 = F.y1 = null; } else { F.y0 = F.y1 = y; lastY = y; }
+          draw(); };
+      },
+      table: () => tableHtml(['Startjahr', unitL()], ys.map((y) => [y, c[y]])) });
+  }
+
+  function landscape(el) {
+    // Hochschule × Thema heatmap (top themes under current filters)
+    const cell = new Map(), tt = new Map(), to = new Map();
+    Z.forEach((z) => { if (!pass(z, 'th') || !pass(z, 'org')) return; const k = `${z[I.org]}|${z[I.th]}`, v = val(z); cell.set(k, (cell.get(k) || 0) + v); tt.set(z[I.th], (tt.get(z[I.th]) || 0) + v); to.set(z[I.org], (to.get(z[I.org]) || 0) + v); });
+    const ths = [...tt.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10).map((x) => x[0]), os = [...to.entries()].sort((a, b) => b[1] - a[1]).map((x) => x[0]);
+    const mx = Math.max(1, ...cell.values());
+    card(el, { title: 'Projektlandschaft: welche Hochschule in welchem Thema?', sub: `${unitL()} je Hochschule und Thema (10 grösste Themen) · dunkler = mehr · Klick auf ein Feld filtert beides`, kz: ['K-PRJ-07'], src: ['aramis'], srcline: PSRC,
+      draw: (b) => {
+        b.innerHTML = `<div class="omx-wrap"><table class="pjmap"><thead><tr><th></th>${ths.map((t) => `<th title="${esc(W.th[t])}"><span>${esc(W.th[t])}</span></th>`).join('')}</tr></thead><tbody>
+          ${os.map((o) => `<tr><th class="fh">${signetImg(W.org[o], 36)}<span>${esc(name('org', o))}</span></th>${ths.map((t) => { const v = cell.get(`${o}|${t}`) || 0, a = v ? 0.08 + 0.92 * Math.sqrt(v / mx) : 0;
+            return `<td style="--a:${a.toFixed(2)}" class="${a > 0.55 ? 'dk' : ''} ${F.org === o && F.th === t ? 'on' : ''}" data-o="${o}" data-t="${t}" data-tip="${esc(`<b>${esc(name('org', o))} · ${esc(W.th[t])}</b><br>${fmtM(v)} ${unitL()}`)}">${v ? fmtM(v) : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
+        b.querySelectorAll('td[data-o]').forEach((td) => (td.onclick = () => { const o = +td.dataset.o, t = +td.dataset.t; const same = F.org === o && F.th === t; F.org = same ? null : o; F.th = same ? null : t; draw(); }));
+      } });
+  }
+
+  function list(el) {
+    const f = Z.filter((z) => pass(z)); let shown = 0;
+    card(el, { title: 'Die Projekte', sub: `${fmt(f.length)} Projekte der aktuellen Auswahl, neueste zuerst · Klick öffnet Details`, kz: ['K-PRJ-06'], src: ['aramis'], srcline: PSRC,
+      draw: (b) => {
+        b.innerHTML = `<div class="pf-top"><input type="search" placeholder="In Titeln und Nummern suchen …" value="${esc(F.q)}" aria-label="Projekte durchsuchen"></div><ul class="plist pscroll"></ul>`;
+        const ul = $('.plist', b), inp = $('input', b);
+        const item = (z, i) => `<li tabindex="0" role="button" data-i="${i}" data-tip="${esc(`<b>${esc(z[I.titel])}</b><br><span class=tmuted>${esc(z[I.nr])} · ${esc(name('org', z[I.org]))}</span><br>${dat(z[I.start])} – ${dat(z[I.ende])} · ${z[I.chf] ? 'CHF ' + fmt(z[I.chf]) : 'Betrag nicht angegeben'}<br>${esc(W.ins[z[I.ins]])}${W.fb[z[I.fb]] ? ' · ' + esc(W.fb[z[I.fb]]) : ''} · ${esc(W.th[z[I.th]])}<br><span class=tmuted>Klicken für Details</span>`)}">
+          <div class="pt"><b>${signetImg(W.org[z[I.org]], 32)} ${esc(z[I.titel] || '(ohne Titel)')}</b>${arLink({ nr: z[I.nr] })}</div>
+          <span>${esc(z[I.nr])} · ${esc(W.ins[z[I.ins]])} · ${dat(z[I.start])} – ${dat(z[I.ende])} · ${chf(z[I.chf])}${z[I.laufend] ? ' · laufend' : ''}</span></li>`;
+        const more = () => { if (shown >= f.length) return; ul.insertAdjacentHTML('beforeend', f.slice(shown, shown + 40).map((z, j) => item(z, shown + j)).join('')); shown = Math.min(f.length, shown + 40); };
+        ul.innerHTML = f.length ? '' : '<li class="muted">Keine Projekte für diese Auswahl</li>'; more();
+        ul.onscroll = () => { if (ul.scrollTop + ul.clientHeight > ul.scrollHeight - 200) more(); };
+        let tm; inp.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { F.q = inp.value.toLowerCase(); draw(); $('#pjlist input')?.focus(); }, 250); };
+        const pick = async (e) => { const li = e.target.closest('li[data-i]'); if (!li || e.target.closest('a')) return; const z = f[+li.dataset.i], oid = W.org[z[I.org]], k = short(oid);
+          ARP[k] ??= await (await fetch(`data/aramis/${k}.json`)).json(); const p = ARP[k].find((x) => x.nr === z[I.nr]); if (p) openProject(orgById(oid), p, li); };
+        ul.onclick = pick; ul.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(e); } };
+      },
+      table: () => tableHtml(['Nr.', 'Titel', 'Hochschule', 'Start', 'CHF', 'Instrument', 'Thema'], f.map((z) => [z[I.nr], z[I.titel], name('org', z[I.org]), z[I.start], z[I.chf] ?? '', W.ins[z[I.ins]], W.th[z[I.th]]])) });
+  }
+
+  function draw() {
+    const f = Z.filter((z) => pass(z)), sum = f.reduce((s, z) => s + (z[I.chf] || 0), 0), withC = f.filter((z) => z[I.chf]).map((z) => z[I.chf]).sort((a, b) => a - b);
+    const med = withC.length ? withC[Math.floor(withC.length / 2)] : null, lauf = f.filter((z) => z[I.laufend]).length;
+    const act = [...KEYS.filter((k) => F[k] != null).map((k) => [k, `${LAB[k]}: ${name(k, F[k])}`]), ...(F.y0 != null ? [['y', `Start ${F.y0 === F.y1 ? F.y0 : `${F.y0}–${F.y1}`}`]] : []),
+      ...(F.lauf != null ? [['lauf', 'nur laufende']] : []), ...(F.q ? [['q', `Suche «${F.q}»`]] : [])];
+    $('#pjbar').innerHTML = `<span class="seg" role="group" aria-label="Messgrösse"><button type="button" data-m="n" aria-pressed="${M === 'n'}">Anzahl Projekte</button><button type="button" data-m="chf" aria-pressed="${M === 'chf'}">Bewilligte CHF</button></span>
+      <span class="pj-act">${act.length ? act.map(([k, l]) => `<button type="button" class="chipf on" data-k="${k}">${esc(l)} ×</button>`).join('') + '<button type="button" class="pf-reset" data-k="all">alle Filter löschen</button>' : '<span class="small muted">Kein Filter aktiv – Klick auf Balken, Jahre oder Felder filtert.</span>'}</span>`;
+    $('#pjbar').querySelectorAll('[data-m]').forEach((x) => (x.onclick = () => { M = x.dataset.m; draw(); }));
+    $('#pjbar').querySelectorAll('[data-k]').forEach((x) => (x.onclick = () => { const k = x.dataset.k;
+      if (k === 'all') { Object.keys(F).forEach((y) => (F[y] = y === 'q' ? '' : null)); } else if (k === 'y') { F.y0 = F.y1 = null; } else if (k === 'q') F.q = ''; else F[k] = null; draw(); }));
+    $('#pjtiles').innerHTML = `<div class="tiles">
+      <div class="tile"><div class="v">${fmt(f.length)}</div><div class="l">Projekte</div><div class="d">seit 2000, mit FH-Beteiligung</div></div>
+      <div class="tile"><div class="v">${fmt(sum / 1e6, sum >= 1e8 ? 0 : 1)} Mio.</div><div class="l">bewilligte Gesamtkosten CHF</div><div class="d">ganzes Projekt, nicht nur Anteil der FH</div></div>
+      <div class="tile"><div class="v">${med ? fmt(med) : '–'}</div><div class="l">typisches Projekt (Median CHF)</div><div class="d">die Hälfte ist kleiner, die Hälfte grösser</div></div>
+      <button type="button" class="tile tbtn ${F.lauf ? 'on' : ''}" id="pjlauf"><div class="v">${fmt(lauf)}</div><div class="l">laufende Projekte</div><div class="d">${F.lauf ? 'Klick: wieder alle zeigen' : 'Klick: nur laufende zeigen'}</div></button></div>`;
+    $('#pjlauf').onclick = () => { F.lauf = F.lauf ? null : 1; draw(); };
+    years($('#pjyear'));
+    bars($('#pjorg'), 'org', 'Welche Hochschulen?', 'Projekte nach Hochschule', { signet: true });
+    bars($('#pjins'), 'ins', 'Wer fördert – mit welchem Instrument?', 'Innosuisse-Instrumente (aus der Projektnummer) und weitere Geldgeber', { limit: 9 });
+    bars($('#pjth'), 'th', 'Welche Themen?', 'Innosuisse-Förderbereich aus der Projektnummer, sonst ARAMIS-Bereich', { limit: 10 });
+    bars($('#pjsz'), 'sz', 'Wie gross sind die Projekte?', 'bewilligte Gesamtkosten', { order: ["< 20'000", "20'000–100'000", "100'000–300'000", "300'000–1 Mio.", '> 1 Mio.', 'ohne Betrag'] });
+    landscape($('#pjmap'));
+    list($('#pjlist'));
+  }
+  draw();
+}
+
 function route() {
   const [, p, a] = (location.hash || '#/').replace(/^#\//, '/').split('/');
   document.querySelectorAll('.topnav a').forEach((x) => x.classList.toggle('on', x.getAttribute('href') === `#/${p === 'org' ? 'hochschulen' : p === 'thema' ? 'themen' : p}`));
   tip.hidden = true;
-  ({ '': pageHome, hochschulen: pageOrgs, org: () => pageOrg(a), organisation: pageOrgStructure, themen: pageThemes, thema: () => pageTheme(a), daten: pageData }[p || ''] || notFound)();
+  ({ '': pageHome, hochschulen: pageOrgs, org: () => pageOrg(a), organisation: pageOrgStructure, projekte: pageProjects, themen: pageThemes, thema: () => pageTheme(a), daten: pageData }[p || ''] || notFound)();
   main.focus({ preventScroll: true }); window.scrollTo(0, 0);
 }
 
