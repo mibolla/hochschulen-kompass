@@ -699,3 +699,4 @@ table.omx { border-spacing: 2px; }
 .hp-tl { grid-column: 1; } .hp-tr { grid-column: 2; } .hp-bl { grid-column: 1; } .hp-br { grid-column: 2; }
 .hp-c { grid-column: 1 / 3 !important; justify-self: center !important; }
 .hcap-i { text-decoration: none; }
+.ptx{font-size:.82rem;margin:12px 0 2px;color:var(--muted,#667)}

@@ -618,10 +618,25 @@ const REPO = { zhaw: 'ZHAW digitalcollection', fhnw: 'FHNW IRF', supsi: 'SUPSI A
 const RULE = { 'R-ID-01': 'Projektnummer im Förderfeld', 'R-ID-02': 'Projektnummer im Text', 'R-TI-01': 'Titel fast gleich, gleiche FH und Laufzeit', 'R-TI-02': 'Titel ähnlich, gleiche Person, FH und Laufzeit',
   'R-TI-03': 'Titel ähnlich, gleiche FH und Laufzeit', 'R-TI-04': 'Titel entfernt ähnlich, gleiche Person', 'R-PRJ-02': 'gehört zum selben Projekt im Repositorium', 'R-PRJ-03': 'Publikation eines verknüpften FH-Projekts', 'R-MAN': 'von Hand geprüft' };
 const cBand = (c) => (c >= 0.85 ? ['sicher', 'ok'] : c >= 0.7 ? ['wahrscheinlich', 'ex'] : ['möglich', 'op']);
+const ROLE = { Kontaktperson: 'Forschungspartner (Hochschule)', 'Wissenschaftliche Leitung': 'Wissenschaftliche Leitung', Wirtschaftspartner: 'Umsetzungspartner (Wirtschaft)' };
 function betHtml(b) {
-  if (!b.length) return '';
-  const g = {}; b.forEach(([r, o, e, ort, p]) => (g[r || 'Beteiligt'] ??= []).push({ o, e, ort, p }));
-  return `<h3>Beteiligte laut ARAMIS</h3><div class="pbet">${Object.entries(g).map(([r, xs]) => `<div class="pb-g"><span class="pb-r">${esc(r)}</span>${xs.map((x) => `<div class="pb-i"><b>${esc(x.o || '–')}</b>${x.e ? ` · ${esc(x.e)}` : ''}${x.ort ? ` <span class="muted">(${esc(x.ort)})</span>` : ''}${x.p ? `<br><span class="muted">${esc(x.p)}</span>` : ''}</div>`).join('')}</div>`).join('')}</div>`;
+  if (!b.length) return '<h3>Beteiligte laut ARAMIS</h3><p class="small muted">Für dieses Projekt sind die Beteiligten noch nicht abgerufen (der Abruf aus ARAMIS läuft schrittweise).</p>';
+  const g = {}; b.forEach(([r, o, e, ort, p]) => (g[ROLE[r] || r || 'Beteiligt'] ??= []).push({ o, e, ort, p }));
+  const ord = (r) => (r.startsWith('Wissenschaft') ? 0 : r.startsWith('Forschung') ? 1 : r.startsWith('Umsetzung') ? 2 : 3);
+  return `<h3>Beteiligte laut ARAMIS</h3><div class="pbet">${Object.entries(g).sort((a, c) => ord(a[0]) - ord(c[0])).map(([r, xs]) => `<div class="pb-g"><span class="pb-r">${esc(r)} <span class="muted">(${xs.length})</span></span>${xs.map((x) => `<div class="pb-i"><b>${esc(x.o || '–')}</b>${x.e ? ` · ${esc(x.e)}` : ''}${x.ort ? ` <span class="muted">(${esc(x.ort)})</span>` : ''}${x.p ? `<br><span class="muted">${esc(x.p)}</span>` : ''}</div>`).join('')}</div>`).join('')}</div>`;
+}
+const DEPR = { 'R-DEP-01': 'Kontaktadresse nennt das Departement bzw. die Schule', 'R-DEP-02': 'Institut gehört laut Hochschule zu diesem Departement', 'R-DEP-03': 'Fachgebiet des Instituts passt nur zu diesem Departement', 'R-DEP-04': 'über das verknüpfte FH-Projekt der Hochschule' };
+function depHtml(dep, x) {
+  if (!dep) return `<span class="muted">nicht zuordenbar${x?.k_einheit ? ` (Kontaktadresse: ${esc(x.k_einheit)})` : ''}</span>`;
+  const [, name, rule, c, ein] = dep, [bl, cl] = cBand(c);
+  return `<span class="kb ${cl}" data-tip="${esc(`<b>Zuordnung ${bl}</b> · Konfidenz ${fmt(c, 2)}<br>${esc(DEPR[rule] || rule)}${ein ? `<br>Kontaktadresse: ${esc(ein)}` : ''}`)}">${c >= 0.85 ? '✓' : '≈'}</span> ${esc(name)}`;
+}
+function textHtml(x, title) {
+  const same = (t) => (t || '').trim().toLowerCase() === (title || '').trim().toLowerCase();
+  const T = (x.texte || []).filter(([, t]) => !same(t)), ab = T.filter(([k]) => k === 'Abstract' || k === 'Kurzbeschreibung').sort((a, b) => (a[0] === 'Abstract' ? -1 : 1));
+  const main = x.abstract || ab[0]?.[1] || '', more = T.filter(([k]) => !['Abstract', 'Kurzbeschreibung'].includes(k));
+  return (main ? main.split(/\n{2,}/).map((t) => `<p>${esc(t)}</p>`).join('') : '<p class="muted">In ARAMIS ist keine Zusammenfassung erfasst.</p>')
+    + more.map(([k, t]) => `<h4 class="ptx">${esc(k)}</h4><p class="small">${esc(t)}</p>`).join('');
 }
 function linksHtml(L) {
   if (!L.length) return '';
@@ -639,6 +654,7 @@ async function openProject(o, p, li) {
     ['ARAMIS-Bereich', esc(p.bereich || '–')], ['Fachgebiete', esc((p.fb || '–').split(';').map((x) => x.trim()).filter(Boolean).join(' · '))],
     ['Zuordnung zur Hochschule', `${esc(o.kurz)} über die Kontaktadresse («${esc(p.inst || '–')}») · Konfidenz ${p.konf === 'high' ? 'hoch' : 'mittel'}`]];
   const render = (x) => {
+    const F = x ? [...facts, ['Departement', depHtml(x.dep, x)]] : facts;
     const other = x ? [['DE', x.titel_de], ['EN', x.titel_en], ['FR', x.titel_fr], ['IT', x.titel_it]].filter(([, t]) => t && t !== p.titel) : [];
     body.innerHTML = `<p class="eyebrow">Projekt · ${esc(o.kurz)}</p><h2 id="drawer-h">${esc(p.titel || '(ohne Titel)')}</h2>
       ${other.length ? `<p class="small muted">${other.map(([l, t]) => `<span class="lang">${l}</span> ${esc(t)}`).join('<br>')}</p>` : ''}
@@ -646,9 +662,9 @@ async function openProject(o, p, li) {
       ${x && (x.k_org || x.k_name) ? `<div class="pkontakt"><div class="pk-l">${x.k_name ? 'Kontaktperson und Organisation laut ARAMIS' : 'Organisation laut ARAMIS'}</div>
         ${x.k_name ? `<div class="pk-n">${x.k_titel ? `<span class="muted">${esc(x.k_titel)}</span> ` : ''}${esc(x.k_name)}</div>` : ''}
         <div class="pk-o">${signetImg(o.id, 40)}<span><b>${esc(x.k_org || '–')}</b>${x.k_einheit ? `<br><span class="muted">${esc(x.k_einheit)}</span>` : ''}</span></div>${x.k_name ? '' : '<div class="small muted" style="margin-top:4px">Keine Kontaktperson veröffentlicht (ARAMIS nennt seit 2024 nur noch die Organisation).</div>'}</div>` : ''}
-      <dl class="facts">${facts.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
+      <dl class="facts">${F.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
+      <h3>Zusammenfassung</h3>${x ? textHtml(x, p.titel) : '<p class="muted">Lädt …</p>'}
       ${x ? betHtml(x.bet || []) + linksHtml(x.links || []) : ''}
-      <h3>Zusammenfassung</h3>${x ? (x.abstract ? x.abstract.split(/\n{2,}/).map((t) => `<p>${esc(t)}</p>`).join('') : '<p class="muted">In ARAMIS ist keine Zusammenfassung erfasst.</p>') : '<p class="muted">Lädt …</p>'}
       <p class="srcline">${AR_SRC} · Stand ${esc(META.quellen.aramis?.stand || '')} · bewilligte Gesamtkosten des Projekts, nicht der Anteil der Hochschule</p>`;
   };
   render(null); d.hidden = false; $('#drawer-bg').hidden = false; $('.dclose', d).focus({ preventScroll: true }); d.scrollTop = 0;
