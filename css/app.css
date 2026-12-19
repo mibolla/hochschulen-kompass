@@ -764,3 +764,20 @@ a .hk-kt { cursor: pointer; }
 .hz-r.tr .ktlab { font-weight: 700; } .hz-b { height: 12px; background: #f1f4f7; border-radius: 3px; overflow: hidden; } .hz-b i { display: block; height: 100%; background: #3182bd; border-radius: 3px; } .hz-r.tr .hz-b i { background: #08519c; }
 .ktlab { display: inline-flex; align-items: center; gap: 5px; } .ktlab .wap { height: 15px; width: auto; } .wap-aus { font-size: 13px; }
 .hz-scroll { overflow-x: auto; } .hz-msvg { width: 100%; min-width: 900px; height: auto; display: block; } .hz-row:hover text { fill: var(--brand); } .hz-col:hover text { fill: var(--brand); }
+/* home hub: animated connectors (wireHub) */
+.hhub .hh-l { overflow: visible; pointer-events: none; z-index: 0; }
+.hh-l .hh-ln { transition: opacity .25s; }
+.hh-l .hh-base { fill: none; stroke: color-mix(in srgb, var(--c) 30%, #e3e9ee); stroke-width: 3; stroke-dasharray: none; vector-effect: none; stroke-linecap: round; transition: stroke-width .25s; }
+.hh-l .hh-flow { fill: none; stroke: var(--c); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 1.5 11; vector-effect: none; opacity: .8; animation: hhflow 1.5s linear infinite; transition: stroke-width .25s, opacity .25s; }
+@keyframes hhflow { to { stroke-dashoffset: -12.5; } }
+.hh-l .hh-dot { fill: var(--c); filter: drop-shadow(0 0 5px var(--c)); }
+.hh-l .hh-start { fill: var(--c); } .hh-l .hh-end { fill: #fff; stroke: var(--c); stroke-width: 2.2; }
+.hhub[data-on] .hh-ln:not(.on) { opacity: .15; }
+.hh-l .hh-ln.on .hh-base { stroke-width: 5; } .hh-l .hh-ln.on .hh-flow { stroke-width: 3.4; opacity: 1; animation-duration: .6s; }
+.hhub .hh-v { transition: color .2s, border-color .2s, box-shadow .2s, opacity .2s; backdrop-filter: blur(4px); background: rgba(255,255,255,.92); }
+.hhub .hh-v.on { color: var(--c); border-color: var(--c); box-shadow: 0 4px 14px color-mix(in srgb, var(--c) 25%, transparent); }
+.hhub[data-on] .hh-v:not(.on) { opacity: .35; }
+.hhub .hp-c { animation: hhglow 3.2s ease-in-out infinite; }
+@keyframes hhglow { 0%, 100% { box-shadow: 0 6px 20px rgba(31,95,168,.16); } 50% { box-shadow: 0 6px 26px rgba(31,95,168,.32), 0 0 0 5px rgba(31,95,168,.07); } }
+@media (prefers-reduced-motion: reduce) { .hh-l .hh-flow, .hhub .hp-c { animation: none; } .hh-l .hh-dot { display: none; } }
+.hhub { row-gap: 46px; } @media (max-width: 700px) { .hhub { row-gap: 34px; } }
