@@ -781,3 +781,43 @@ a .hk-kt { cursor: pointer; }
 @keyframes hhglow { 0%, 100% { box-shadow: 0 6px 20px rgba(31,95,168,.16); } 50% { box-shadow: 0 6px 26px rgba(31,95,168,.32), 0 0 0 5px rgba(31,95,168,.07); } }
 @media (prefers-reduced-motion: reduce) { .hh-l .hh-flow, .hhub .hp-c { animation: none; } .hh-l .hh-dot { display: none; } }
 .hhub { row-gap: 46px; } @media (max-width: 700px) { .hhub { row-gap: 34px; } }
+/* home hub v2 (.hx): all header chapters around the Hochschule, animated */
+.hx { position: relative; margin-top: 16px; display: grid; grid-template-rows: auto auto auto; row-gap: 54px; }
+.hx-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; position: relative; z-index: 2; }
+.hx-mid { display: flex; justify-content: center; position: relative; z-index: 2; }
+.hx-n { display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; column-gap: 9px; align-items: center; padding: 8px 10px 8px 8px; border-radius: 14px; background: rgba(255,255,255,.96);
+  border: 1px solid var(--line); text-decoration: none; color: var(--ink); box-shadow: 0 2px 8px rgba(27,42,58,.06); transition: transform .25s, box-shadow .25s, border-color .25s, opacity .25s;
+  animation: hxin .55s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 90ms + 150ms); }
+.hx-n .hx-ic { grid-row: 1 / 3; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #fff; transition: transform .3s, box-shadow .3s; } .hx-n .hx-ic svg { width: 18px; height: 18px; }
+.hx-t { font: 600 .9rem var(--fd); line-height: 1.15; } .hx-n small { font-size: .7rem; color: var(--muted); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hx-c { width: min(250px, 60%); grid-template-columns: 46px 1fr; padding: 11px 14px 11px 11px; border: 2px solid var(--c); box-shadow: 0 8px 24px rgba(31,95,168,.18); }
+.hx-c .hx-ic { width: 46px; height: 46px; } .hx-c .hx-ic svg { width: 24px; height: 24px; } .hx-c .hx-t { font-size: 1.05rem; }
+.hx-n.on, .hx-n:hover, .hx-n:focus-visible { transform: translateY(-3px); border-color: var(--c); box-shadow: 0 10px 26px color-mix(in srgb, var(--c) 28%, transparent); }
+.hx-n.on .hx-ic { transform: scale(1.08); box-shadow: 0 0 0 6px color-mix(in srgb, var(--c) 18%, transparent); }
+.hx[data-on]:not([data-on="hochschulen"]) .hx-row .hx-n:not(.on) { opacity: .55; }
+@keyframes hxin { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
+.hx-l { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; }
+.hx-l .hx-base { fill: none; stroke: color-mix(in srgb, var(--c) 30%, #e3e9ee); stroke-width: 3; stroke-linecap: round; transition: stroke-width .3s, stroke .3s; }
+.hx-l .hx-ln.draw .hx-base { stroke-dasharray: 100; stroke-dashoffset: 100; animation: hxdraw .9s ease-out forwards; animation-delay: calc(var(--k) * 110ms + 200ms); }
+@keyframes hxdraw { to { stroke-dashoffset: 0; } }
+.hx-l .hx-flow { fill: none; stroke: var(--c); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 1.5 11; opacity: 0; animation: hxflow 1.5s linear infinite, hxfade .6s ease 1.2s forwards; }
+@keyframes hxflow { to { stroke-dashoffset: -12.5; } } @keyframes hxfade { to { opacity: .75; } }
+.hx-l .hx-dot { fill: var(--c); filter: drop-shadow(0 0 5px var(--c)); }
+.hx-l .hx-end { fill: #fff; stroke: var(--c); stroke-width: 2.2; }
+.hx-l .hx-ln { transition: opacity .3s; } .hx[data-on]:not([data-on="hochschulen"]) .hx-ln:not(.on) { opacity: .2; }
+.hx-l .hx-ln.on .hx-base { stroke-width: 5.5; stroke: color-mix(in srgb, var(--c) 45%, #e3e9ee); } .hx-l .hx-ln.on .hx-flow { stroke-width: 3.4; animation-duration: .6s, .6s; }
+.hx-l .hx-ln.on .hx-dot { filter: drop-shadow(0 0 8px var(--c)); }
+.hx-l .hx-ping { fill: none; stroke: #1f5fa8; stroke-width: 1.5; opacity: 0; transform-box: fill-box; transform-origin: center; animation: hxping 3.6s ease-out infinite 1.4s; } .hx-l .hx-ping.p2 { animation-delay: 3.2s; }
+@keyframes hxping { 0% { opacity: .35; transform: scale(1); } 100% { opacity: 0; transform: scale(3.2); } }
+.hx-v { position: absolute; z-index: 3; transform: translate(-50%, -50%); font: 600 .68rem var(--fd); color: var(--muted); background: rgba(255,255,255,.94); border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; white-space: nowrap;
+  backdrop-filter: blur(4px); transition: color .25s, border-color .25s, box-shadow .25s, opacity .25s; animation: hxfade2 .5s ease both 1s; }
+@keyframes hxfade2 { from { opacity: 0; } to { opacity: 1; } }
+.hx-v.on { color: var(--c); border-color: var(--c); box-shadow: 0 4px 14px color-mix(in srgb, var(--c) 25%, transparent); } .hx[data-on]:not([data-on="hochschulen"]) .hx-v:not(.on) { opacity: .3; }
+.hx-tease { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 10px 14px; border-radius: 14px; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--c, #1f5fa8); text-decoration: none; color: var(--ink); min-height: 62px; box-shadow: 0 4px 14px rgba(27,42,58,.05); transition: box-shadow .25s; }
+.hx-tease:hover { box-shadow: 0 8px 22px color-mix(in srgb, var(--c) 22%, transparent); }
+.hx-tease-ic { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #fff; } .hx-tease-ic svg { width: 16px; height: 16px; }
+.hx-tease-tx { flex: 1; font-size: .84rem; line-height: 1.35; } .hx-tease-tx b { display: block; font: 600 .9rem var(--fd); color: var(--c); }
+.hx-go { flex: none; font: 600 .82rem var(--fd); color: var(--c); white-space: nowrap; transition: transform .25s; } .hx-tease:hover .hx-go { transform: translateX(4px); }
+.hx-tease.in .hx-tease-tx, .hx-tease.in .hx-tease-ic { animation: hxtx .45s ease both; } @keyframes hxtx { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+@media (max-width: 640px) { .hx-row { gap: 6px; } .hx-n { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 8px 4px; } .hx-n .hx-ic { grid-row: auto; } .hx-n small { display: none; } .hx-c { grid-template-columns: 40px 1fr; justify-items: start; text-align: left; } .hx-v { font-size: .6rem; } }
+@media (prefers-reduced-motion: reduce) { .hx-n, .hx-v, .hx-l .hx-ln.draw .hx-base, .hx-l .hx-ping, .hx-tease.in .hx-tease-tx { animation: none !important; } .hx-l .hx-flow { animation: none; opacity: .75; } .hx-l .hx-ln.draw .hx-base { stroke-dashoffset: 0; } }

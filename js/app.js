@@ -263,7 +263,7 @@ function pageHome() {
       <div class="h2o-top"><p class="eyebrow">Offene Daten · ${currentOrgs().length} FH · seit 2000</p>
         <div class="search sm"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2"/></svg>
           <input id="q" type="search" placeholder="Suchen: HSLU, Design …" autocomplete="off" aria-label="Hochschule oder Fachbereich suchen"><div class="results" id="res" hidden></div></div></div>
-      <h1>Die Fachhochschulen der Schweiz in fünf Perspektiven</h1>
+      <h1>Die Fachhochschulen der Schweiz in sieben Perspektiven</h1>
       <p class="lead">Offene Daten seit 2000, vergleichbar über Hochschulen, Themen, Regionen und Jahre – jede Zahl mit Quelle.</p>
       ${homeHub()}
     </div><div class="h2o-r"><div id="hmap" class="hmap"></div><div id="hktr" class="hktr" hidden></div><div id="hfh" class="hfh"></div>
@@ -660,7 +660,7 @@ addEventListener('hashchange', () => document.querySelector('.bpop')?.remove());
 function betHtml(b) {
   if (!b.length) return '<h3>Beteiligte laut ARAMIS</h3><p class="small muted">Noch nicht abgerufen (der Abruf aus ARAMIS läuft schrittweise).</p>';
   const m = new Map();
-  b.forEach(([r, o, e, ort, p, id, typ]) => { const k = `${o}|${e}|${ort}|${p}`; const role = ROLE[r] || r || 'Beteiligt';
+  b.forEach(([r, o, e, ort0, p, id, typ, kt]) => { const ort = ort0 && kt && !ort0.includes(` ${kt}`) ? `${ort0} ${kt}` : ort0; const k = `${o}|${e}|${ort}|${p}`; const role = ROLE[r] || r || 'Beteiligt';
     if (!m.has(k)) m.set(k, { o, e, ort, p, id, typ, roles: [] }); if (!m.get(k).roles.includes(role)) m.get(k).roles.push(role); });
   const ord = (x) => Math.min(...x.roles.map((r) => (r.startsWith('Wissenschaft') ? 0 : r.startsWith('Forschung') ? 1 : r.startsWith('Umsetzung') ? 2 : 3)));
   const rows = [...m.values()].sort((x, y) => ord(x) - ord(y));
@@ -1507,40 +1507,69 @@ function navPop(n) {
   if (n.id === 'organisation') { v = `<div class="pp-mx">${Array.from({ length: 36 }, (_, k) => `<i style="opacity:${[1, .35, .7, .15, .55, .9][(k * 7) % 6]}"></i>`).join('')}</div><p class="pp-n">Matrix Hochschule × Fachbereich: welche Einheit ist wofür zuständig</p>`; }
   return `<div class="pp"><div class="pp-h"><span class="pn-ic" style="--c:${n.c}">${n.ic}</span><b>${esc(n.l)}</b></div><p>${esc(n.d)}</p>${v}</div>`;
 }
-// home hub: connectors measured from the real layout, animated flow from the Hochschule to each perspective, hover highlights one link
+// home hub (UC-HOME): the Hochschule in the centre, all perspectives of the header around it, each linked by a verb.
+// Connectors are measured from the real layout; they draw in on load, flow continuously, and a guided tour highlights one perspective after another.
+const HX = [ // id, row (t = top, b = bottom), verb, inward flow, teaser
+  ['nachwuchs', 't', 'zieht an', true, 'Woher kommen die Studierenden von morgen? Maturitäten, Lehre und Übergänge je Kanton – und was das BFS bis 2035 erwartet.'],
+  ['themen', 't', 'lehrt in', false, 'Zwölf Fachbereiche von Technik bis Gesundheit: Wo wächst die Nachfrage, welche Hochschule ist wo stark?'],
+  ['projekte', 't', 'forscht in', false, 'Tausende Bundesprojekte mit FH-Beteiligung seit 2000 – mit Geldgebern, Partnern und Ergebnissen.'],
+  ['organisation', 'b', 'gliedert sich in', false, 'Departemente, Schulen und Institute: Wie ist jede Fachhochschule aufgebaut?'],
+  ['finanzierung', 'b', 'wird bezahlt von', false, 'Kantone, Bund und Dritte: Wer bezahlt Lehre, Forschung und Weiterbildung – und wie viel?'],
+  ['partner', 'b', 'arbeitet mit', false, 'Firmen und Institutionen, mit denen die Fachhochschulen forschen und ihre Ergebnisse umsetzen.']];
+function homeHub() {
+  const N = Object.fromEntries(NAV.map((n) => [n.id, n]));
+  const nAr = Object.values(AR.org).reduce((a, o) => a + o.n.reduce((s2, x) => s2 + x, 0), 0), fin = FIN?.quellen?.jahre ? fundRow('', FIN.quellen.jahre.at(-1)).total : 0;
+  const SUB = { nachwuchs: 'Matura, Lehre, 2035', themen: '12 Fachbereiche', projekte: `${fmt(nAr)} Projekte`, organisation: 'Departemente, Schulen', finanzierung: fin ? `${fmt(fin / 1e9, 2)} Mrd. CHF` : 'Geldgeber', partner: 'Firmen, Institutionen' };
+  const node = (id, cls, sub, i) => { const n = N[id]; return `<a class="hx-n ${cls}" data-id="${id}" href="${n.href}" style="--c:${n.c};--i:${i}"><span class="hx-ic">${n.ic}</span><span class="hx-t">${esc(n.l)}</span><small>${sub}</small></a>`; };
+  const row = (r) => HX.map((h, i) => [h, i]).filter(([h]) => h[1] === r).map(([h, i]) => node(h[0], '', SUB[h[0]], i + 1)).join('');
+  return `<div class="hx" aria-label="So hängen die Perspektiven zusammen">
+    <svg class="hx-l" aria-hidden="true"></svg>
+    <div class="hx-row">${row('t')}</div>
+    <div class="hx-mid">${node('hochschulen', 'hx-c', `${currentOrgs().length} Fachhochschulen`, 0)}</div>
+    <div class="hx-row">${row('b')}</div>
+    ${HX.map((h) => `<span class="hx-v" data-to="${h[0]}">${h[2]}</span>`).join('')}
+  </div>
+  <a class="hx-tease" href="#/nachwuchs"><span class="hx-tease-ic"></span><span class="hx-tease-tx"><b></b><span></span></span><span class="hx-go">entdecken →</span></a>`;
+}
 function wireHub() {
-  const hub = $('.hhub'); if (!hub || hub.dataset.wired) return; hub.dataset.wired = 1;
-  const svg = $('.hh-l', hub), C = $('.hp-c', hub), L = [['tl', 1], ['tr', 2], ['bl', 3], ['br', 4]];
-  const draw = () => {
+  const hub = $('.hx'); if (!hub || hub.dataset.wired) return; hub.dataset.wired = 1;
+  const svg = $('.hx-l', hub), C = $('.hx-c', hub), tease = $('.hx-tease'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const draw = (first) => {
     if (!hub.isConnected) return;
     const R = hub.getBoundingClientRect(), box = (el) => { const r = el.getBoundingClientRect(); return { x: r.left - R.left, y: r.top - R.top, w: r.width, h: r.height, cx: r.left - R.left + r.width / 2, cy: r.top - R.top + r.height / 2 }; };
     const c = box(C); svg.setAttribute('viewBox', `0 0 ${R.width} ${R.height}`);
-    svg.innerHTML = L.map(([pos, n]) => { const nd = $(`.hp-${pos}`, hub); if (!nd) return ''; const b = box(nd), col = getComputedStyle(nd).getPropertyValue('--c').trim(), up = b.cy < c.cy, left = b.cx < c.cx;
-      const sx = c.cx + (left ? -1 : 1) * c.w * 0.24, sy = up ? c.y : c.y + c.h, ex = b.cx + (left ? 1 : -1) * b.w * 0.16, ey = up ? b.y + b.h : b.y, my = (sy + ey) / 2;
-      const d = `M${sx.toFixed(1)} ${sy.toFixed(1)} C${sx.toFixed(1)} ${my.toFixed(1)} ${ex.toFixed(1)} ${my.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
-      return `<g class="hh-ln" data-to="${nd.dataset.id}" style="--c:${col}"><path class="hh-base" d="${d}"/><path class="hh-flow" id="hhp${n}" d="${d}"/>
-        <circle class="hh-dot" r="3.6"><animateMotion dur="${(2.4 + n * 0.3).toFixed(1)}s" begin="${(n * 0.45).toFixed(2)}s" repeatCount="indefinite"><mpath href="#hhp${n}"/></animateMotion></circle>
-        <circle class="hh-start" cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="3.2"/><circle class="hh-end" cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="4.2"/></g>`; }).join('');
-    L.forEach(([pos, n]) => { const p = $(`#hhp${n}`, svg), v = $(`.hh-v${n}`, hub), nd = $(`.hp-${pos}`, hub); if (!p || !v) return;
-      const m = p.getPointAtLength(p.getTotalLength() * 0.5); Object.assign(v.style, { left: `${m.x}px`, top: `${m.y}px`, right: 'auto', bottom: 'auto', transform: 'translate(-50%, -50%)' });
-      v.dataset.to = nd.dataset.id; v.style.setProperty('--c', getComputedStyle(nd).getPropertyValue('--c').trim()); });
+    let g = `<circle class="hx-ping" cx="${c.cx}" cy="${c.cy}" r="${c.h / 2}"/><circle class="hx-ping p2" cx="${c.cx}" cy="${c.cy}" r="${c.h / 2}"/>`;
+    HX.forEach(([id, r, , inward], k) => { const nd = $(`.hx-n[data-id="${id}"]`, hub); if (!nd) return; const b = box(nd), up = r === 't', col = getComputedStyle(nd).getPropertyValue('--c').trim();
+      const off = Math.max(-1, Math.min(1, (b.cx - c.cx) / (R.width / 2))), sx = c.cx + off * c.w * 0.32, sy = up ? c.y : c.y + c.h, ex = b.cx, ey = up ? b.y + b.h : b.y, my = (sy + ey) / 2;
+      let d = `M${sx.toFixed(1)} ${sy.toFixed(1)} C${sx.toFixed(1)} ${my.toFixed(1)} ${ex.toFixed(1)} ${my.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+      const rev = `M${ex.toFixed(1)} ${ey.toFixed(1)} C${ex.toFixed(1)} ${my.toFixed(1)} ${sx.toFixed(1)} ${my.toFixed(1)} ${sx.toFixed(1)} ${sy.toFixed(1)}`;
+      if (inward) d = rev; // Nachwuchs flows into the Hochschule
+      g += `<g class="hx-ln${first ? ' draw' : ''}" data-to="${id}" style="--c:${col};--k:${k}"><path class="hx-base" d="${d}" pathLength="100"/><path class="hx-flow" id="hxp${k}" d="${d}"/>
+        ${still ? '' : `<circle class="hx-dot" r="3.6"><animateMotion dur="${(2.2 + (k % 3) * 0.35).toFixed(2)}s" begin="${(0.8 + k * 0.3).toFixed(2)}s" repeatCount="indefinite"><mpath href="#hxp${k}"/></animateMotion></circle>`}
+        <circle class="hx-end" cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="4"/></g>`; });
+    svg.innerHTML = g;
+    HX.forEach(([id], k) => { const p = $(`#hxp${k}`, svg), v = $(`.hx-v[data-to="${id}"]`, hub); if (!p || !v) return; const m = p.getPointAtLength(p.getTotalLength() * 0.5);
+      Object.assign(v.style, { left: `${m.x}px`, top: `${m.y}px` }); v.style.setProperty('--c', getComputedStyle($(`.hx-n[data-id="${id}"]`, hub)).getPropertyValue('--c').trim()); });
   };
-  const on = (id) => { if (id) hub.dataset.on = id; else delete hub.dataset.on; hub.querySelectorAll('[data-to]').forEach((x) => x.classList.toggle('on', !!id && (id === 'hochschulen' || x.dataset.to === id))); };
-  hub.querySelectorAll('.hp, .hh-v').forEach((x) => { x.addEventListener('mouseenter', () => on(x.dataset.id || x.dataset.to)); x.addEventListener('mouseleave', () => on(null)); x.addEventListener('focus', () => on(x.dataset.id)); x.addEventListener('blur', () => on(null)); });
-  draw(); requestAnimationFrame(draw); new ResizeObserver(draw).observe(hub);
-}
-function homeHub() {
-  // how the perspectives fit together, for non-experts: the Hochschule in the middle, four perspectives around it, each linked by a verb
-  const N = Object.fromEntries(NAV.map((n) => [n.id, n]));
-  const node = (id, pos, sub) => { const n = N[id]; return `<a class="hp hp-${pos}" data-id="${id}" href="${n.href}" style="--c:${n.c}"><span class="hp-ic">${n.ic}</span><span class="hp-t">${esc(n.l)}</span><small>${sub}</small><span class="pn-pop">${navPop(n)}</span></a>`; };
-  const nAr = Object.values(AR.org).reduce((a, o) => a + o.n.reduce((s2, x) => s2 + x, 0), 0), fin = FIN?.quellen?.jahre ? fundRow('', FIN.quellen.jahre.at(-1)).total : 0;
-  return `<div class="hhub" aria-label="So hängen die Perspektiven zusammen">
-    <svg class="hh-l" aria-hidden="true"></svg>
-    <span class="hh-v hh-v1">lehrt in</span><span class="hh-v hh-v2">forscht in</span><span class="hh-v hh-v3">gliedert sich in</span><span class="hh-v hh-v4">wird bezahlt von</span>
-    ${node('themen', 'tl', '12 Fachbereiche')}${node('projekte', 'tr', `${fmt(nAr)} Projekte`)}
-    ${node('hochschulen', 'c', `${currentOrgs().length} Fachhochschulen`)}
-    ${node('organisation', 'bl', 'Departemente und Schulen')}${node('finanzierung', 'br', fin ? `${fmt(fin / 1e9, 2)} Mrd. CHF` : 'Geldgeber')}
-  </div><p class="hh-cap">Jede Fachhochschule <b>lehrt</b> in Fachbereichen, <b>forscht</b> in Projekten, <b>gliedert sich</b> in Einheiten und <b>wird bezahlt</b> von Kantonen, Bund und Dritten. </p>`;
+  // highlight + teaser
+  const N = Object.fromEntries(NAV.map((n) => [n.id, n])), TZ = Object.fromEntries(HX.map((h) => [h[0], h[4]]));
+  const on = (id) => {
+    if (id) hub.dataset.on = id; else delete hub.dataset.on;
+    hub.querySelectorAll('[data-to], .hx-n[data-id]').forEach((x) => x.classList.toggle('on', !!id && (id === 'hochschulen' || (x.dataset.to || x.dataset.id) === id)));
+    const t = id && id !== 'hochschulen' ? id : null; if (!tease || !t) return;
+    tease.classList.remove('in'); void tease.offsetWidth;
+    tease.href = N[t].href; tease.style.setProperty('--c', N[t].c); $('.hx-tease-ic', tease).innerHTML = N[t].ic; $('b', tease).textContent = N[t].l; $('.hx-tease-tx span', tease).textContent = TZ[t]; tease.classList.add('in');
+  };
+  let k = 0, timer = null, paused = false;
+  const tour = () => { if (paused || !hub.isConnected) return; on(HX[k % HX.length][0]); k++; };
+  const start = () => { if (still) return; clearInterval(timer); timer = setInterval(() => { if (!hub.isConnected) { clearInterval(timer); return; } tour(); }, 3400); };
+  hub.querySelectorAll('.hx-n, .hx-v').forEach((x) => { const id = x.dataset.id || x.dataset.to;
+    x.addEventListener('mouseenter', () => { paused = true; on(id); }); x.addEventListener('focus', () => { paused = true; on(id); });
+    x.addEventListener('mouseleave', () => { paused = false; k = HX.findIndex((h) => h[0] === id) + 1; }); x.addEventListener('blur', () => { paused = false; }); });
+  tease?.addEventListener('mouseenter', () => { paused = true; }); tease?.addEventListener('mouseleave', () => { paused = false; });
+  draw(true); requestAnimationFrame(() => draw(true));
+  let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => draw(false), 60); }).observe(hub);
+  setTimeout(() => { on(HX[0][0]); k = 1; start(); }, still ? 0 : 1600);
 }
 function buildNav() {
   $('#pnav').innerHTML = NAV.map((n) => `<a class="pn" href="${n.href}" data-id="${n.id}" style="--c:${n.c}"><span class="pn-ic">${n.ic}</span><span class="pn-t">${esc(n.l)}</span><span class="pn-pop">${navPop(n)}</span></a>`).join('');
@@ -1664,7 +1693,7 @@ function route() {
   tip.hidden = true;
   if (p === 'nachwuchs' && NWI && main.querySelector('#nwroot .nw-in')) { NWI.go(a, b2); return; } // section jump inside the loaded page
   ({ '': pageHome, hochschulen: pageOrgs, org: () => pageOrg(a), organisation: pageOrgStructure, projekte: pageProjects, partner: () => pagePartner(a), nachwuchs: () => pageNachwuchs(a, b2), themen: pageThemes, thema: () => pageTheme(a), finanzierung: pageFinance, daten: pageData }[p || ''] || notFound)();
-  if ($('.hhub')) requestAnimationFrame(wireHub);
+  if ($('.hx')) requestAnimationFrame(wireHub);
   main.focus({ preventScroll: true }); window.scrollTo(0, 0);
 }
 
