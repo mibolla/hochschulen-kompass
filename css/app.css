@@ -821,3 +821,6 @@ a .hk-kt { cursor: pointer; }
 .hx-tease.in .hx-tease-tx, .hx-tease.in .hx-tease-ic { animation: hxtx .45s ease both; } @keyframes hxtx { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 @media (max-width: 640px) { .hx-row { gap: 6px; } .hx-n { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 8px 4px; } .hx-n .hx-ic { grid-row: auto; } .hx-n small { display: none; } .hx-c { grid-template-columns: 40px 1fr; justify-items: start; text-align: left; } .hx-v { font-size: .6rem; } }
 @media (prefers-reduced-motion: reduce) { .hx-n, .hx-v, .hx-l .hx-ln.draw .hx-base, .hx-l .hx-ping, .hx-tease.in .hx-tease-tx { animation: none !important; } .hx-l .hx-flow { animation: none; opacity: .75; } .hx-l .hx-ln.draw .hx-base { stroke-dashoffset: 0; } }
+/* participants: fixed columns role | logo | text, so names line up */
+.pbet2 li { display: grid; grid-template-columns: 96px 46px 1fr; column-gap: 8px; align-items: start; }
+.pbet2 .pb-tags { flex-wrap: wrap; row-gap: 3px; } .pbet2 .pb-lg { display: flex; align-items: center; min-height: 17px; } .pbet2 .pb-lg img { height: 16px; width: auto; max-width: 46px; object-fit: contain; }
