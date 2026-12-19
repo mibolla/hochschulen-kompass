@@ -638,11 +638,11 @@ function depHtml(dep, x) {
   const [, name, rule, c, ein] = dep, [bl, cl] = cBand(c);
   return `<span class="kb ${cl}" data-tip="${esc(`<b>Zuordnung ${bl}</b> · Konfidenz ${fmt(c, 2)}<br>${esc(DEPR[rule] || rule)}${ein ? `<br>Kontaktadresse: ${esc(ein)}` : ''}`)}">${c >= 0.85 ? '✓' : '≈'}</span> ${esc(name)}`;
 }
-function textHtml(x, title) {
+function textHtml(x, title, aid) {
   const same = (t) => (t || '').trim().toLowerCase() === (title || '').trim().toLowerCase();
   const T = (x.texte || []).filter(([, t]) => !same(t)), ab = T.filter(([k]) => k === 'Abstract' || k === 'Kurzbeschreibung').sort((a, b) => (a[0] === 'Abstract' ? -1 : 1));
-  const main = x.abstract || ab[0]?.[1] || '', more = T.filter(([k]) => !['Abstract', 'Kurzbeschreibung'].includes(k));
-  return (main ? main.split(/\n{2,}/).map((t) => `<p>${esc(t)}</p>`).join('') : '<p class="muted">In ARAMIS ist keine Zusammenfassung erfasst.</p>')
+  const main = (!same(x.abstract) && x.abstract) || ab[0]?.[1] || '', more = T.filter(([k]) => !['Abstract', 'Kurzbeschreibung'].includes(k));
+  return (main ? main.split(/\n{2,}/).map((t) => `<p>${esc(t)}</p>`).join('') : `<p class="small muted">${x.texte?.length || x.bet?.length ? 'In ARAMIS ist keine Zusammenfassung erfasst.' : 'Noch nicht abgerufen (der Abruf aus ARAMIS läuft schrittweise).'}${aid ? ` <a href="https://www.aramis.admin.ch/Texte/?ProjectID=${+aid}&Sprache=de-CH" target="_blank" rel="noopener">Texte in ARAMIS lesen ↗</a>` : ''}</p>`)
     + more.map(([k, t]) => k === 'Schlüsselwörter' ? `<p class="pkw">${t.split(/\s*[,;]\s*/).filter(Boolean).map((w) => `<span>${esc(w)}</span>`).join('')}</p>` : `<h4 class="ptx">${esc(k)}</h4><p class="small">${esc(t)}</p>`).join('');
 }
 function linksHtml(L) {
@@ -668,7 +668,7 @@ async function openProject(o, p, li) {
       <p class="pmeta"><span class="pm-nr">${esc(p.nr)}</span><span class="pm-c">${esc(p.geldgeber || '–')}</span><span class="pm-c ${p.status === 'In Bearbeitung' ? 'on' : ''}">${esc(p.status || '–')}</span>${arLink(p, 'In ARAMIS ↗')}</p>
       ${x && (x.k_org || x.k_name) ? `<div class="pkontakt2">${signetImg(o.id, 28)}<span><b>${esc(x.k_org || '–')}</b>${x.k_einheit ? ` · ${esc(x.k_einheit)}` : ''}${x.k_name ? `<br>${x.k_titel ? `${esc(x.k_titel)} ` : ''}${esc(x.k_name)}` : ''}</span><span class="pk-l2" data-tip="${x.k_name ? 'Kontaktperson und Organisation laut ARAMIS' : 'Organisation laut ARAMIS · seit 2024 nennt ARAMIS keine Kontaktperson mehr'}">Kontakt laut ARAMIS ⓘ</span></div>` : ''}
       <dl class="facts2">${F.map(([a, b, w]) => `<div class="${w || ''}"><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
-      <h3>Zusammenfassung</h3>${x ? textHtml(x, p.titel) : '<p class="muted">Lädt …</p>'}
+      <h3>Zusammenfassung</h3>${x ? textHtml(x, p.titel, p.aid) : '<p class="muted">Lädt …</p>'}
       ${x ? betHtml(x.bet || []) + linksHtml(x.links || []) : ''}
       <p class="srcline">${AR_SRC} · Stand ${esc(META.quellen.aramis?.stand || '')} · bewilligte Gesamtkosten des Projekts, nicht der Anteil der Hochschule</p>`;
   };
