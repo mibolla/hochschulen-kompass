@@ -445,3 +445,19 @@ table.omx { border-spacing: 2px; }
 .band .lead { font-size: .86rem; line-height: 1.45; margin: 0; max-width: 72ch; padding-bottom: 3px; }
 .band .titlerow { gap: 14px; } .band .logo.big { width: 104px; height: 52px; padding: 5px 8px; } .band .titlerow svg.fbi.title { width: 30px; height: 30px; }
 .band-g { grid-template-columns: minmax(0, auto) minmax(320px, 1fr); }
+
+/* Leistungen: visual FH tooltip */
+.tip:has(.ttv.lt) { width: 420px; max-width: 420px; }
+.lt .lt-h { display: flex; gap: 10px; align-items: center; } .lt .lt-h img.signet { width: 52px; height: 26px; } .lt .lt-h b { display: block; font-size: .9rem; line-height: 1.2; } .lt .lt-h span { font-size: .72rem; color: var(--muted); }
+.lt .lt-tot { margin-left: auto; text-align: right; } .lt .lt-tot b { font: 700 1.15rem var(--fd); white-space: nowrap; }
+.lt .lt-stack { display: flex; height: 22px; border-radius: 6px; overflow: hidden; gap: 2px; } .lt .lt-stack i { display: flex; align-items: center; justify-content: center; color: #fff; font: 600 .7rem var(--fd); font-style: normal; }
+.lt .lt-hd, .lt .lt-r { display: grid; grid-template-columns: 112px 58px 1fr 34px 46px 44px; gap: 6px; align-items: center; }
+.lt .lt-hd { font-size: .62rem; color: var(--muted); margin: 10px 0 2px; text-transform: uppercase; letter-spacing: .04em; } .lt .lt-hd span:nth-child(2), .lt .lt-hd span:nth-child(5) { text-align: right; }
+.lt .lt-r { font-size: .76rem; margin: 4px 0; } .lt .lt-n { display: flex; align-items: center; gap: 6px; } .lt .lt-n i { width: 9px; height: 9px; border-radius: 2px; flex: none; }
+.lt .lt-r b { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } .lt .lt-r em { font-style: normal; text-align: right; font-weight: 600; } .lt .lt-r small { font-size: .68rem; color: var(--muted); text-align: right; } .lt .lt-r small.up { color: #2f8a57; } .lt .lt-r small.dn { color: #c2410c; }
+.lt .lt-b { position: relative; height: 10px; background: #eef1f4; border-radius: 3px; } .lt .lt-b i { display: block; height: 100%; border-radius: 3px; } .lt .lt-b u { position: absolute; top: -3px; bottom: -3px; border-left: 2px solid var(--ink); }
+.sm h4 .lt-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: 0; }
+.sm-r.hl .sm-bg { fill: rgba(232,112,26,.10); }
+.tip:has(.lt) { width: 440px !important; max-width: 440px !important; }
+.lt .lt-hd, .lt .lt-r { grid-template-columns: 112px 66px 1fr 36px 50px; } .lt .lt-hd { white-space: nowrap; }
+.lt .lt-k { display: inline-block; height: 10px; border-left: 2px solid var(--ink); vertical-align: -1px; margin: 0 2px 0 4px; }

@@ -213,19 +213,33 @@ const logoSrc = (o) => (o.logo ? `<p class="logosrc">Logo: <a href="${esc(o.logo
 const FIN_SRC = 'Quelle: <a href="https://statistik.admin.ch/de/asset/36998501" target="_blank" rel="noopener">BFS, SHIS-FIN – Betriebserlöse nach Fachbereich, Leistung, Geldgeber und Hochschule</a> · alle Geldgeber · öffentliche FH';
 const finVal = (org, thema, lei, y) => { const k = FIN.jahre.indexOf(y), v = FIN.werte[`${org}|${thema}|${lei}`]; return k < 0 || !v ? 0 : v[k]; };
 const mio = (v, d = 1) => `${fmt(v / 1e6, d)} Mio.`;
-function smallMultiples(el, rows, leistungen) {
+const LCOL = { lehre: '#1f5fa8', forschung: '#e8701a', weiterbildung: '#2f8a57', dienstleistung: '#8a63c7' };
+function leistTip(r, rows, leistungen, ctx = '') {
+  const all = rows.reduce((a, x) => a + x.total, 0), avg = Object.fromEntries(leistungen.map((l) => [l.id, all ? rows.reduce((a, x) => a + x[l.id], 0) / all : 0]));
+  const seg = leistungen.map((l) => { const p = r.total ? r[l.id] / r.total : 0; return p > 0 ? `<i style="width:${(100 * p).toFixed(2)}%;background:${LCOL[l.id]}">${p >= 0.12 ? pct(p, 0) : ''}</i>` : ''; }).join('');
+  const lines = leistungen.map((l) => { const p = r.total ? r[l.id] / r.total : 0, d = p - avg[l.id];
+    return `<div class="lt-r"><span class="lt-n"><i style="background:${LCOL[l.id]}"></i>${esc(l.label)}</span><b>${r[l.id] ? mio(r[l.id]) : '–'}</b>
+      <div class="lt-b"><i style="width:${(100 * p).toFixed(1)}%;background:${LCOL[l.id]}"></i><u style="left:${(100 * avg[l.id]).toFixed(1)}%" title="Durchschnitt aller FH"></u></div>
+      <em>${pct(p, 0)}</em><small class="${Math.abs(d) < 0.02 ? '' : d > 0 ? 'up' : 'dn'}">${Math.abs(d) < 0.005 ? '±0' : (d > 0 ? '+' : '−') + Math.abs(100 * d).toFixed(0)} Pp.</small></div>`; }).join('');
+  return `<div class="ttv lt"><div class="lt-h">${signetImg(r.id, 52)}<div><b>${esc(orgById(r.id)?.name || r.label)}</b><span>${esc(ctx)}</span></div><div class="lt-tot"><b>${mio(r.total)}</b><span>CHF total</span></div></div>
+    <div class="tv-t">Verteilung auf die vier Leistungen</div><div class="lt-stack">${seg}</div>
+    <div class="lt-hd"><span></span><span>CHF</span><span>Anteil <u class="lt-k"></u> Ø aller FH</span><span></span><span>vs. Ø</span></div>${lines}</div>`;
+}
+function smallMultiples(el, rows, leistungen, ctx = '') {
   // one panel per activity, same FH order in every panel (by total), own scale per panel; values written next to each bar (V-09)
   const mine = store.mine, anyMe = rows.some((r) => r.id === mine), rowH = 22, lw = 50, W = 260, H = rows.length * rowH + 4;
+  const tips = rows.map((r) => leistTip(r, rows, leistungen, ctx));
   el.innerHTML = `<div class="sm4">${leistungen.map((l) => {
     const max = Math.max(...rows.map((r) => r[l.id]), 1), tot = rows.reduce((a, r) => a + r[l.id], 0);
-    return `<div class="sm"><h4>${esc(l.label)}</h4><p class="smv">${mio(tot)} CHF</p><svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(l.label)} nach Hochschule">${rows.map((r, i) => {
+    return `<div class="sm"><h4><i class="lt-dot" style="background:${LCOL[l.id]}"></i>${esc(l.label)}</h4><p class="smv">${mio(tot)} CHF</p><svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(l.label)} nach Hochschule">${rows.map((r, i) => {
       const w = Math.max(r[l.id] > 0 ? 1 : 0, (W - lw - 54) * r[l.id] / max), y = i * rowH + 2, me = r.id === mine;
-      const fill = anyMe ? (me ? 'var(--accent)' : 'var(--grey-mark)') : 'var(--brand)';
-      return `<g data-tip="${esc(r.label)} · ${esc(l.label)}: CHF ${fmt(r[l.id])} (${pct(tot ? r[l.id] / tot : null)} aller FH; ${pct(r.total ? r[l.id] / r.total : null)} der Erlöse der ${esc(r.label)} im Fachbereich)">
-        <rect x="0" y="${y}" width="${W}" height="${rowH}" fill="transparent"/>${orgById(r.id)?.signet ? signetSvg(r.id, 4, y + 2, 36) : `<text x="${lw - 6}" y="${y + 14}" text-anchor="end" class="${me ? 'lbm' : 'lb'}">${esc(r.label)}</text>`}${me ? `<rect x="1" y="${y + 1}" width="${lw - 8}" height="${rowH - 3}" rx="3" fill="none" stroke="var(--accent)" stroke-width="1.5"/>` : ''}
+      const fill = anyMe ? (me ? 'var(--accent)' : 'var(--grey-mark)') : LCOL[l.id];
+      return `<g class="sm-r" data-r="${i}" data-tip="${esc(tips[i])}">
+        <rect class="sm-bg" x="0" y="${y}" width="${W}" height="${rowH}" rx="4" fill="transparent"/>${orgById(r.id)?.signet ? signetSvg(r.id, 4, y + 2, 36) : `<text x="${lw - 6}" y="${y + 14}" text-anchor="end" class="${me ? 'lbm' : 'lb'}">${esc(r.label)}</text>`}${me ? `<rect x="1" y="${y + 1}" width="${lw - 8}" height="${rowH - 3}" rx="3" fill="none" stroke="var(--accent)" stroke-width="1.5"/>` : ''}
         <rect x="${lw}" y="${y + 4}" width="${w}" height="${rowH - 9}" rx="2" fill="${fill}"/>
         <text x="${lw + w + 4}" y="${y + 14}" class="${me ? 'lbm' : 'lb'} num">${r[l.id] ? fmt(r[l.id] / 1e6, 1) : '–'}</text></g>`; }).join('')}</svg></div>`; }).join('')}</div>
-    <p class="small muted" style="margin-top:6px">Werte in Mio. CHF. Jede Spalte hat ihren eigenen Massstab – Längen nur innerhalb einer Spalte vergleichen.</p>`;
+    <p class="small muted" style="margin-top:6px">Werte in Mio. CHF. Jede Spalte hat ihren eigenen Massstab – Längen nur innerhalb einer Spalte vergleichen. Maus über eine Hochschule: Verteilung auf die vier Leistungen.</p>`;
+  el.querySelectorAll('.sm-r').forEach((g) => { g.onmouseenter = () => el.querySelectorAll(`.sm-r[data-r="${g.dataset.r}"]`).forEach((x) => x.classList.add('hl')); g.onmouseleave = () => el.querySelectorAll('.sm-r.hl').forEach((x) => x.classList.remove('hl')); });
 }
 
 // ---------- pages
@@ -676,7 +690,7 @@ function pageTheme(id) {
     const noFin = META.orgs.filter((o) => !o.bis && series({ org: o.id, thema: id, stufen: GRUND })[yi(Math.min(st.y, lastYear()))] > 0 && !rows.some((r) => r.id === o.id)).map((o) => o.kurz);
     card($('#c3'), { title: `Wofür erzielen die Fachhochschulen in ${t.label} ihre Erlöse?`, sub: `Betriebserlöse ${fy} nach Leistung und Hochschule, alle Geldgeber${st.y > fy ? ` · neuestes Rechnungsjahr der Finanzstatistik` : ''}`,
       kz: ['K-FIN-04'], src: ['bfs-shis-finanzen'], srcline: FIN_SRC + (noFin.length ? ` · ohne ${esc(noFin.join(', '))} (nicht in der Finanzstatistik)` : ''),
-      draw: (b) => smallMultiples(b, rows, L),
+      draw: (b) => smallMultiples(b, rows, L, `${t.label} · Betriebserlöse ${fy}`),
       table: () => tableHtml(['Hochschule', ...L.map((l) => `${l.label} CHF`), 'Total CHF', 'Anteil Forschung %'], rows.map((r) => [r.label, ...L.map((l) => r[l.id]), r.total, fmt(100 * r.forschung / r.total, 1)]), (x) => me && x[0] === me.label) });
   };
   yearSwitch($('#yr'), STU.jahre, st.y, (y) => { st.y = y; draw(); drawFin(); });
