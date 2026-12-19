@@ -1269,8 +1269,12 @@ async function pagePartner(id) {
     card($('#pa-co'), { title: 'Mit welchen weiteren Partnern?', sub: 'Organisationen in denselben Projekten', src: ['aramis'], srcline: AR_SRC,
       draw: (b) => { b.innerHTML = coL.length ? `<ul class="pa-list sm">${coL.map(([x, n]) => `<li><a href="#/partner/${encodeURIComponent(x)}">${logo(byId[x], 20)}<span>${esc(byId[x].n)}</span><b>${n}</b></a></li>`).join('')}</ul>` : '<p class="muted small">Keine weiteren Partner in denselben Projekten.</p>'; },
       table: () => tableHtml(['Partner', 'gemeinsame Projekte'], coL.map(([x, n]) => [byId[x].n, n])) });
-    card($('#pa-pr'), { title: 'Projekte', sub: 'neueste zuerst · Titel öffnet das Projekt in ARAMIS', src: ['aramis'], srcline: AR_SRC,
-      draw: (b) => { b.innerHTML = `<ul class="pa-prl">${ps.map((q) => `<li><span class="pa-y">${q[4] || '–'}</span><span class="pa-fhs">${fhs(q[3])}</span><span>${q[1] ? `<a href="https://www.aramis.admin.ch/Grunddaten/?ProjectID=${+q[1]}&Sprache=de-CH" target="_blank" rel="noopener">${esc(q[2] || q[0])}</a>` : esc(q[2] || q[0])}<br><span class="small muted">${esc(q[0])} · ${esc(q[6] || '')}${q[5] ? ` · CHF ${fmt(q[5])}` : ''}</span></span></li>`).join('')}</ul>`; },
+    card($('#pa-pr'), { title: 'Projekte', sub: 'neueste zuerst · Klick auf den Titel öffnet die Projektdetails', src: ['aramis'], srcline: AR_SRC,
+      draw: (b) => { b.innerHTML = `<ul class="pa-prl">${ps.map((q, j) => `<li><span class="pa-y">${q[4] || '–'}</span><span class="pa-fhs">${fhs(q[3])}</span><span><button class="pa-open" data-j="${j}">${esc(q[2] || q[0])}</button><br><span class="small muted">${esc(q[0])} · ${esc(q[6] || '')}${q[5] ? ` · CHF ${fmt(q[5])}` : ''} · ${arLink({ nr: q[0], aid: q[1] })}</span></span></li>`).join('')}</ul>`;
+        b.querySelectorAll('.pa-open').forEach((x) => (x.onclick = async () => { // classic project panel on the side, like on the Projekte page
+          const q = ps[+x.dataset.j], fh = q[3].find((f) => orgById(f)); if (!fh) return;
+          const k = short(fh); ARP[k] ??= await (await fetch(`data/aramis/${k}.json`)).json();
+          const p = ARP[k].find((y) => y.nr === q[0]); if (p) openProject(orgById(fh), p, x.closest('li')); })); },
       table: () => tableHtml(['Jahr', 'Projekt', 'Nummer', 'FH', 'CHF'], ps.map((q) => [q[4], q[2], q[0], q[3].map((f) => orgById(f)?.kurz).join(', '), q[5]])) });
     return;
   }
