@@ -678,3 +678,4 @@ table.omx { border-spacing: 2px; }
 .h2o .lead { font-size: .95rem; margin: 0 0 6px; }
 .hhub { margin-top: 10px; }
 .h2o-top .eyebrow { white-space: nowrap; }
+.kb, .hl-leg span.kb { display: inline-flex; align-items: center; justify-content: center; gap: 0; line-height: 1; padding: 0; flex: none; text-align: center; }
