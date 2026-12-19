@@ -555,7 +555,7 @@ async function pageOrgStructure() {
     draw: (b) => {
       b.innerHTML = `<div class="omx-wrap"><table class="omx"><thead><tr><th class="fh">Hochschule</th>${cols.map((c) => `<th title="${esc(fbLabel(c))}"><div class="mxh"><span>${esc(shortTheme(fbLabel(c)).replace('Lehrkräfteausbildung (PH)', 'Lehrkräfte (PH)'))}</span>${fbIcon(c, 18, 'mx')}</div></th>`).join('')}<th class="stt">Aufbau</th></tr></thead><tbody>
         ${fhs.map((f) => { const me = f.o.id === mine;
-          return `<tr class="${me ? 'me' : ''}"><th class="fh"><a href="#/org/${short(f.o.id)}">${signetImg(f.o.id, 36)}<span>${esc(f.o.kurz)}</span></a></th>${cols.map((c) => {
+          return `<tr class="${me ? 'me' : ''}"><th class="fh"><a href="#/org/${short(f.o.id)}">${signetImg(f.o.id, 64)}<span>${esc(f.o.kurz)}</span></a></th>${cols.map((c) => {
             const us = f.us.filter((u) => u.fb.includes(c)), v = series({ org: f.o.id, thema: c, stufen: GRUND })[i] || 0, a = shade(v, f.tot);
             const tipStud = c === 'lehrkraefteausbildung' ? '' : `<br>${fmt(v)} Studierende ${sy(y)} (${pct(f.tot ? v / f.tot : null, 0)} der FH)`;
             return `<td style="--a:${a.toFixed(2)}" data-tip="${esc(`<b>${esc(f.o.kurz)} · ${esc(fbLabel(c))}</b>${tipStud}<br>${us.length ? us.map((u) => '→ ' + esc(u.name)).join('<br>') : '<span class=tmuted>keine Einheit zugeordnet</span>'}`)}">${us.map((u) => `<span class="uc ${u.fb.length > 1 ? 'mix' : ''}">${esc(abbr(u.kurz))}</span>`).join('')}</td>`; }).join('')}
