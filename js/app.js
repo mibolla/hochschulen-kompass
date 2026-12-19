@@ -791,7 +791,7 @@ function pageThemes() {
 function pageTheme(id) {
   const t = META.themen.find((x) => x.id === id); if (!t) return notFound();
   const st = { y: lastYear(), stufe: 'grund' };
-  main.innerHTML = band(`<a href="#/">Start</a> › <a href="#/themen">Fachbereiche</a> › ${esc(t.label)}`, 'Barometer Fachbereich', `<span class="titlerow">${fbIcon(t.id, 40, 'title')}<span>${esc(t.label)}</span></span>`, 'Alle Fachhochschulen im gleichen Fachbereich nebeneinander. Wählen Sie oben rechts «Meine FH», um Ihre Hochschule hervorzuheben.')
+  main.innerHTML = band(`<a href="#/">Start</a> › <a href="#/themen">Fachbereiche</a> › ${esc(t.label)}`, 'Barometer Fachbereich', `<span class="titlerow">${fbIcon(t.id, 40, 'title')}<span>${esc(t.label)}</span></span>`, 'Alle Fachhochschulen im gleichen Fachbereich nebeneinander.')
     + `<div class="wrap page"><div class="controls"><div id="yr" class="ysw-host"></div>
       <span class="seg" role="group" aria-label="Studienstufe">${Object.entries(STUFEN).map(([k, v]) => `<button type="button" data-s="${k}" aria-pressed="${k === 'grund'}">${v.l}</button>`).join('')}</span></div>
       <div id="tiles"></div><div class="grid2"><div id="c1"></div><div id="c2"></div></div>
@@ -806,8 +806,8 @@ function pageTheme(id) {
     const tot = rows.reduce((a, d) => a + d.value, 0), me = rows.find((d) => d.id === mine);
     $('#tiles').innerHTML = `<div class="tiles"><div class="tile"><div class="v">${fmt(tot)}</div><div class="l">Studierende ${sy(st.y)}</div><div class="d">${STUFEN[st.stufe].l}, alle FH</div></div>
       <div class="tile"><div class="v">${rows.length}</div><div class="l">Hochschulen mit Angebot</div><div class="d">mit Studierenden in diesem Fachbereich</div></div>
-      <div class="tile"><div class="v">${me ? pct(me.value / tot) : '–'}</div><div class="l">Marktanteil ${me ? esc(me.label) : 'meiner FH'}</div><div class="d">${me ? `${fmt(me.value)} Studierende` : 'oben «Meine FH» wählen'}</div></div>
-      <div class="tile"><div class="v">${me ? pct(me.share) : '–'}</div><div class="l">Anteil an ${me ? esc(me.label) : 'meiner FH'}</div><div class="d">Fachbereich an allen Studierenden der Hochschule</div></div></div>`;
+      <div class="tile"><div class="v">${rows[0] ? pct(rows[0].value / tot, 0) : '–'}</div><div class="l">Grösste: ${rows[0] ? esc(rows[0].label) : '–'}</div><div class="d">${rows[0] ? `${fmt(rows[0].value)} Studierende` : ''}</div></div>
+      <div class="tile"><div class="v">${tot ? pct(rows.reduce((x, d) => x + d.value * (d.w || 0), 0) / tot, 0) : '–'}</div><div class="l">Frauenanteil</div><div class="d">alle FH in diesem Fachbereich</div></div></div>`;
     $('#c1').innerHTML = ''; $('#c2').innerHTML = '';
     card($('#c1'), { title: `Wie viele Studierende hat ${t.label} an den Fachhochschulen?`, sub: `${STUFEN[st.stufe].l}, ${sy(st.y)} · Personen`, kz: ['K-STU-01', 'K-STU-03', 'K-STU-02'], src: ['bfs-shis-studierende'], srcline: STU_SRC,
       draw: (b) => barsH(b, rows.map((d) => ({ ...d, extra: `Marktanteil ${pct(d.value / tot)}` })), { unit: 'Studierende' }),
