@@ -468,8 +468,18 @@ const shortTheme = (l) => l.replace('Architektur, Bau- und Planungswesen', 'Arch
 const ARAMIS_SUCHE = 'https://www.aramis.admin.ch/Projektsuche/';
 const ARD = {};
 const dat = (d) => (d && d !== 'None' && d !== 'NaT' ? d.split('-').reverse().join('.') : '–');
-const arLink = (p, label = 'ARAMIS ↗') => `<a class="arlink" href="${ARAMIS_SUCHE}" target="_blank" rel="noopener" data-nr="${esc(p.nr)}" title="Öffnet die ARAMIS-Projektsuche; die Projektnummer ${esc(p.nr)} wird in die Zwischenablage kopiert">${label}</a>`;
-document.addEventListener('click', (e) => { const a = e.target.closest?.('a.arlink'); if (!a) return; e.stopPropagation(); navigator.clipboard?.writeText(a.dataset.nr).catch(() => {}); a.dataset.copied = '1'; setTimeout(() => delete a.dataset.copied, 2500); }, true);
+const arLink = (p, label = 'ARAMIS ↗') => `<a class="arlink" href="${ARAMIS_SUCHE}" target="_blank" rel="noopener" data-nr="${esc(p.nr)}" title="Öffnet das Projekt ${esc(p.nr)} in ARAMIS">${label}</a>`;
+// one ARAMIS search per click (form fields from the public search page, pipelines/aramis/fetch.py) → lands on the project page;
+// fallback: search page + project number in the clipboard
+let ARS = null; fetch('data/aramis_suche.json').then((r) => (r.ok ? r.json() : null)).then((v) => (ARS = v)).catch(() => {});
+document.addEventListener('click', (e) => { const a = e.target.closest?.('a.arlink'); if (!a) return; e.stopPropagation();
+  navigator.clipboard?.writeText(a.dataset.nr).catch(() => {});
+  const f = ARS; if (!f || e.metaKey || e.ctrlKey || e.shiftKey) return; // default link behaviour (search page)
+  e.preventDefault();
+  const form = document.createElement('form'); form.method = 'post'; form.action = f.action; form.target = '_blank'; form.acceptCharset = 'utf-8'; form.hidden = true;
+  const add = (n, v) => { const i = document.createElement('input'); i.type = 'hidden'; i.name = n; i.value = v; form.appendChild(i); };
+  Object.entries(f.felder).forEach(([n, v]) => add(n, v)); add(f.feld_nr, a.dataset.nr); add(f.button[0], f.button[1]);
+  document.body.appendChild(form); form.submit(); form.remove(); }, true);
 const pTip = (p) => `<b>${esc(p.titel || '(ohne Titel)')}</b><br><span class="tmuted">${esc(p.nr)} · ${esc(p.geldgeber || '')}</span><br>${dat(p.start)} – ${dat(p.ende)} · ${p.chf ? 'CHF ' + fmt(p.chf) : 'Betrag nicht angegeben'} · ${esc(p.status || '')}${p.fb ? `<br>${esc(p.fb.split(';')[0])}` : ''}${p.kurz ? `<br><span class="tabs">${esc(p.kurz)}</span>` : ''}<br><span class="tmuted">Klicken für Details</span>`;
 
 function drawer() {
@@ -497,7 +507,7 @@ async function openProject(o, p, li) {
     const other = x ? [['DE', x.titel_de], ['EN', x.titel_en], ['FR', x.titel_fr], ['IT', x.titel_it]].filter(([, t]) => t && t !== p.titel) : [];
     body.innerHTML = `<p class="eyebrow">Projekt · ${esc(o.kurz)}</p><h2 id="drawer-h">${esc(p.titel || '(ohne Titel)')}</h2>
       ${other.length ? `<p class="small muted">${other.map(([l, t]) => `<span class="lang">${l}</span> ${esc(t)}`).join('<br>')}</p>` : ''}
-      <p>${arLink(p, 'In ARAMIS öffnen ↗')} <span class="small muted">· Projektnummer wird kopiert, in der Suche einfügen</span></p>
+      <p>${arLink(p, 'In ARAMIS öffnen ↗')} <span class="small muted">· Projekt ${esc(p.nr)} auf www.aramis.admin.ch</span></p>
       ${x && (x.k_org || x.k_name) ? `<div class="pkontakt"><div class="pk-l">${x.k_name ? 'Kontaktperson und Organisation laut ARAMIS' : 'Organisation laut ARAMIS'}</div>
         ${x.k_name ? `<div class="pk-n">${x.k_titel ? `<span class="muted">${esc(x.k_titel)}</span> ` : ''}${esc(x.k_name)}</div>` : ''}
         <div class="pk-o">${signetImg(o.id, 40)}<span><b>${esc(x.k_org || '–')}</b>${x.k_einheit ? `<br><span class="muted">${esc(x.k_einheit)}</span>` : ''}</span></div>${x.k_name ? '' : '<div class="small muted" style="margin-top:4px">Keine Kontaktperson veröffentlicht (ARAMIS nennt seit 2024 nur noch die Organisation).</div>'}</div>` : ''}
