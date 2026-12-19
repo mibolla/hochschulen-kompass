@@ -347,3 +347,8 @@ table.omx { border-spacing: 2px; }
 .omx td.stt { min-width: 130px; padding-left: 8px; }
 .omx td .uc { padding: 0 4px; line-height: 1.15; border-radius: 3px; margin: 1px; }
 .omx td .uc.mix { border-width: 1px; }
+.omx .uc-g2 { display: inline-grid; grid-template-columns: auto auto; gap: 0; justify-items: stretch; } .omx .uc-g2 .uc { text-align: center; }
+.omx td.stt { min-width: 150px; }
+.omx td.stt { min-width: 120px; }
+.omx td { min-width: 44px; } .omx td.stt { min-width: 140px; }
+.omx td.stt { min-width: 128px; padding-left: 6px; }
