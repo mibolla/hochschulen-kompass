@@ -230,7 +230,7 @@ function smallMultiples(el, rows, leistungen) {
 
 // ---------- pages
 const main = $('#main');
-const band = (crumbs, eyebrow, title, lead = '') => `<div class="band"><div class="wrap"><p class="crumbs">${crumbs}</p><p class="eyebrow" style="margin-top:10px">${eyebrow}</p><h1>${title}</h1>${lead ? `<p class="lead">${lead}</p>` : ''}</div></div>`;
+const band = (crumbs, eyebrow, title, lead = '') => `<div class="band"><div class="wrap band-g"><div class="band-t"><p class="crumbs"><span>${crumbs}</span><span class="band-chip">${eyebrow}</span></p><h1>${title}</h1></div>${lead ? `<p class="lead">${lead}</p>` : ''}</div></div>`;
 const STU_SRC = `Quelle: <a href="${'https://opendata.swiss/de/dataset/studierende-an-den-fachhochschulen-ohne-ph-nach-jahr-fachbereich-studienstufe-geschlecht-und-ho3'}" target="_blank" rel="noopener">BFS, SHIS-studex</a> · FH ohne PH · Stand BFS 24.03.2026`;
 const AR_SRC = 'Quelle: <a href="https://www.aramis.admin.ch" target="_blank" rel="noopener">ARAMIS – www.aramis.admin.ch</a> · FH-Zuordnung über Kontaktadresse';
 

@@ -434,3 +434,14 @@ table.omx { border-spacing: 2px; }
 .pjmap thead th .mxh { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%; } .pjmap thead th svg.fbi.mx { color: var(--ink); flex: none; } .pjmap thead th span { max-height: 96px; }
 .fb-l svg.fbi.fbl { color: var(--brand); flex: none; margin-right: 6px; vertical-align: -3px; }
 .pjmap thead th { height: 150px; } .pjmap thead th span { max-height: 122px; }
+
+/* compact page header */
+.band { padding: 14px 0 14px; }
+.band-g { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 8px 36px; align-items: end; }
+@media (max-width: 900px) { .band-g { grid-template-columns: 1fr; } }
+.band .crumbs { font-size: .8rem; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; }
+.band-chip { font: 600 .66rem var(--fd); letter-spacing: .08em; text-transform: uppercase; color: var(--brand); background: #e9f1fa; border-radius: 999px; padding: 2px 9px; }
+.band h1 { font-size: clamp(1.4rem, 2.4vw, 1.85rem); margin: 4px 0 0; line-height: 1.15; }
+.band .lead { font-size: .86rem; line-height: 1.45; margin: 0; max-width: 72ch; padding-bottom: 3px; }
+.band .titlerow { gap: 14px; } .band .logo.big { width: 104px; height: 52px; padding: 5px 8px; } .band .titlerow svg.fbi.title { width: 30px; height: 30px; }
+.band-g { grid-template-columns: minmax(0, auto) minmax(320px, 1fr); }
