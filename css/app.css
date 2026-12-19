@@ -594,3 +594,4 @@ table.omx { border-spacing: 2px; }
 .brand:hover .brand-mark .needle, .brand:focus-visible .brand-mark .needle { animation: needle 1.6s cubic-bezier(.3,.7,.4,1) both; }
 @keyframes needle { 0% { transform: rotate(0); } 25% { transform: rotate(250deg); } 45% { transform: rotate(320deg); } 62% { transform: rotate(345deg); } 78% { transform: rotate(366deg); } 90% { transform: rotate(357deg); } 100% { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .brand:hover .brand-mark .needle { animation: none; } }
+.fi-all { border-top: 0; padding-top: 0; margin-top: 0; border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 2px; }

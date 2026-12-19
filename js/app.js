@@ -923,12 +923,13 @@ function pageFinance() {
   // ④ how the FH differ: funding mix + Träger/mechanism/fees
   const fhs = META.orgs.filter((o) => Q.werte && Object.keys(Q.werte).some((k) => k.startsWith(o.id + '|'))).map((o) => ({ o, fr: fundRow(o.id, fy) })).filter((d) => d.fr.total > 0).sort((a, b) => b.fr.total - a.fr.total);
   card($('#fi-mix'), { title: 'Wie sich die Hochschulen unterscheiden', sub: `Finanzierungsmix ${fy} je Hochschule (Anteile), Trägerschaft und Mechanismus · Maus über einen Balken: Beträge und Vergleich mit allen FH`, kz: ['K-FIN-05'], src: ['bfs-shis-finanzen'], srcline: SRC + ' · Träger und Mechanismus: Rechtsgrundlagen je FH (verlinkt)',
-    draw: (b) => { b.innerHTML = `<div class="hl-leg">${Q.gruppen.map((g) => `<span><i style="background:${GCOL[g.id]}"></i>${esc(g.label)}</span>`).join('')}<span class="hl-tot">Ø alle FH unten</span></div>
-      <div class="fi-mix">${fhs.map(({ o, fr }) => { const m = FIN_FH.find((x) => x[0] === o.id);
+    draw: (b) => { b.innerHTML = `<div class="hl-leg">${Q.gruppen.map((g) => `<span><i style="background:${GCOL[g.id]}"></i>${esc(g.label)}</span>`).join('')}<span class="hl-tot">Alle FH oben</span></div>
+      <div class="fi-mix"><div class="fi-mr fi-all"><span class="hl-n"><b>Alle FH</b></span><span class="fi-mb">${Q.gruppen.map((g) => { const p = ref.g[g.id] / T; return `<i style="flex:${p};background:${GCOL[g.id]}">${p >= 0.07 ? pct(p, 0) : ''}</i>`; }).join('')}</span><b class="fi-mt">${fmt(T / 1e9, 2)} Mrd.</b><span class="fi-mm"></span>
+        ${fhs.map(({ o, fr }) => { const m = FIN_FH.find((x) => x[0] === o.id);
         return `<div class="fi-mr"><a class="hl-n" href="#/org/${short(o.id)}">${signetImg(o.id, 52) || esc(o.kurz)}</a>
           <span class="fi-mb" data-tip="${esc(fundTip({ id: o.id, label: o.kurz }, fr, ref, `Finanzierung ${fy} nach Geldgeber`))}">${Q.gruppen.map((g) => { const p = fr.g[g.id] / fr.total; return p > 0 ? `<i style="flex:${p};background:${GCOL[g.id]}">${p >= 0.07 ? pct(p, 0) : ''}</i>` : ''; }).join('')}</span>
           <b class="fi-mt">${mio(fr.total, 0)}</b><span class="fi-mm">${m ? `<b>${esc(m[1])}</b> · ${esc(m[2])} <a href="${m[3]}" target="_blank" rel="noopener" title="Rechtsgrundlage">§</a>` : ''}</span></div>`; }).join('')}
-        <div class="fi-mr fi-all"><span class="hl-n"><b>Alle FH</b></span><span class="fi-mb">${Q.gruppen.map((g) => { const p = ref.g[g.id] / T; return `<i style="flex:${p};background:${GCOL[g.id]}">${p >= 0.07 ? pct(p, 0) : ''}</i>`; }).join('')}</span><b class="fi-mt">${fmt(T / 1e9, 2)} Mrd.</b><span class="fi-mm"></span></div></div>`; },
+</div></div>`; },
     table: () => tableHtml(['Hochschule', ...Q.gruppen.map((g) => `${g.label} CHF`), 'Total CHF'], fhs.map(({ o, fr }) => [o.kurz, ...Q.gruppen.map((g) => fr.g[g.id]), fr.total])) });
 
   // ⑤ development since 2006 (stacked area by group), all FH or one FH – same order as ④; predecessors (ZFH, FHO) shown for their years
