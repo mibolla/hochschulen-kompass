@@ -740,3 +740,4 @@ table.omx { border-spacing: 2px; }
 .pa-fhs img, .pa-fhs svg { height: 16px !important; width: auto !important; max-height: none; } .pa-br img, .pa-br svg { height: 22px !important; width: auto !important; max-width: 64px; }
 .pa-fhf img, .pa-fhf svg { height: 18px !important; width: auto !important; max-width: 70px; } .pa-prl .pa-fhs img { height: 18px !important; }
 .pa-open { all: unset; cursor: pointer; color: var(--link, #1f5fa8); font-weight: 600; } .pa-open:hover { text-decoration: underline; } .pa-open:focus-visible { outline: 2px solid #1f5fa8; outline-offset: 2px; }
+a.pb-pa { color: inherit; text-decoration: underline; text-decoration-color: #c9a0b1; text-underline-offset: 2px; } a.pb-pa:hover { color: #b5476b; }

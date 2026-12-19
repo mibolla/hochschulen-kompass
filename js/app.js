@@ -630,7 +630,7 @@ function betHtml(b) {
   const ord = (x) => Math.min(...x.roles.map((r) => (r.startsWith('Wissenschaft') ? 0 : r.startsWith('Forschung') ? 1 : r.startsWith('Umsetzung') ? 2 : 3)));
   const rows = [...m.values()].sort((x, y) => ord(x) - ord(y));
   return `<h3>Beteiligte laut ARAMIS <span class="small muted">(${rows.length})</span></h3><ul class="pbet2">${rows.map((x) => `<li><span class="pb-tags">${x.roles.map((r) => `<span class="pb-t ${ord({ roles: [r] }) === 2 ? 'u' : 'f'}" title="${esc(r)}">${esc(RSHORT[r] || r)}</span>`).join('')}</span>
-    <span>${x.typ === 'FH' && orgById(x.id) ? `<a class="pb-fh" href="#/org/${short(x.id)}">${signetImg(x.id, 18) || ''}<b>${esc(x.o)}</b></a>` : `<b>${esc(x.o || '–')}</b>`}${x.typ && x.typ !== 'FH' && x.typ !== 'Andere' ? ` <span class="pb-ty">${esc(x.typ === 'Firma' ? 'Firma · UID' : x.typ)}</span>` : ''}${x.e && x.e.length > 2 ? ` · ${esc(x.e)}` : ''}${x.ort ? ` <span class="muted">· ${esc(x.ort)}</span>` : ''}${x.p ? ` <span class="muted">· ${esc(x.p)}</span>` : ''}</span></li>`).join('')}</ul>`;
+    <span>${x.typ === 'FH' && orgById(x.id) ? `<a class="pb-fh" href="#/org/${short(x.id)}">${signetImg(x.id, 18) || ''}<b>${esc(x.o)}</b></a>` : x.id && x.typ !== 'FH' ? `<a class="pb-pa" href="#/partner/${encodeURIComponent(x.id)}" title="Partnerseite: alle Projekte mit FH"><b>${esc(x.o || '–')}</b></a>` : `<b>${esc(x.o || '–')}</b>`}${x.typ && x.typ !== 'FH' && x.typ !== 'Andere' ? ` <span class="pb-ty">${esc(x.typ === 'Firma' ? 'Firma · UID' : x.typ)}</span>` : ''}${x.e && x.e.length > 2 ? ` · ${esc(x.e)}` : ''}${x.ort ? ` <span class="muted">· ${esc(x.ort)}</span>` : ''}${x.p ? ` <span class="muted">· ${esc(x.p)}</span>` : ''}</span></li>`).join('')}</ul>`;
 }
 const DEPR = { 'R-DEP-01': 'Kontaktadresse nennt das Departement bzw. die Schule', 'R-DEP-02': 'Institut gehört laut Hochschule zu diesem Departement', 'R-DEP-03': 'Fachgebiet des Instituts passt nur zu diesem Departement', 'R-DEP-04': 'über das verknüpfte FH-Projekt der Hochschule', 'R-DEP-05': 'Titel oder Zusammenfassung nennt das Departement', 'R-DEP-06': 'früherer Schul-, Campus- oder Institutsname, von Hand zugeordnet' };
 function depHtml(dep, x) {
@@ -1278,9 +1278,10 @@ async function pagePartner(id) {
       table: () => tableHtml(['Jahr', 'Projekt', 'Nummer', 'FH', 'CHF'], ps.map((q) => [q[4], q[2], q[0], q[3].map((f) => orgById(f)?.kurz).join(', '), q[5]])) });
     return;
   }
+  const miss = id ? '<p class="note">Dieser Partner wird nicht namentlich aufgeführt (z. B. Einzelunternehmen, P-09) oder hat noch keine abgerufenen Projekte.</p>' : '';
   const F = { q: '', t: null, fh: null };
   const FHS = [...new Set(PR.flatMap((q) => q[3]))].filter((f) => orgById(f)).sort((a, b) => (orgById(a).kurz > orgById(b).kurz ? 1 : -1));
-  el.innerHTML = `<div class="pa-ctl"><label class="search sm"><input id="pa-q" type="search" placeholder="Partner suchen: Name oder UID …" aria-label="Partner suchen"></label>
+  el.innerHTML = miss + `<div class="pa-ctl"><label class="search sm"><input id="pa-q" type="search" placeholder="Partner suchen: Name oder UID …" aria-label="Partner suchen"></label>
     <span class="seg" id="pa-t"><button class="on" data-t="">Alle</button><button data-t="Firma">Firmen (UID)</button><button data-t="Hochschule/Forschung">Hochschulen/Forschung</button><button data-t="Andere">Andere</button></span></div>
     <div class="pa-fhf" id="pa-fh">${['', ...FHS].map((f) => `<button class="${f ? '' : 'on'}" data-f="${f}">${f ? signetImg(f, 20) || esc(orgById(f).kurz) : 'Alle FH'}</button>`).join('')}</div><div id="pa-l"></div>`;
   const draw = () => {
@@ -1289,7 +1290,8 @@ async function pagePartner(id) {
       && (!q || (o.n || '').toLowerCase().replace(/[-.\s]/g, '').includes(q) || (o.uid || '').toLowerCase().includes(q)));
     const n = (o) => (F.fh ? o.p.filter((i) => PR[i][3].includes(F.fh)).length : o.p.length);
     L.sort((a, b) => n(b) - n(a));
-    card($('#pa-l'), { title: F.fh ? `Partner der ${esc(orgById(F.fh).kurz)}` : 'Partner der Fachhochschulen', sub: `${fmt(L.length)} Organisationen · sortiert nach Anzahl Projekte mit FH · Klick öffnet den Partner`, src: ['aramis', 'uid-register'],
+    $('#pa-l').innerHTML = ''; // card() appends: clear the previous list first
+    card($('#pa-l'), { title: F.fh ? `Partner der ${orgById(F.fh).kurz}` : 'Partner der Fachhochschulen', sub: `${fmt(L.length)} Organisationen · sortiert nach Anzahl Projekte mit FH · Klick öffnet den Partner`, src: ['aramis', 'uid-register'],
       srcline: `${AR_SRC} · Firmen: <a href="https://www.uid.admin.ch" target="_blank" rel="noopener">UID-Register (BFS)</a> · Einzelunternehmen erscheinen nicht namentlich`,
       draw: (b) => { b.innerHTML = `<ul class="pa-list">${L.slice(0, 80).map((o) => { const fh = [...new Set(o.p.flatMap((i) => PR[i][3]))];
         return `<li><a href="#/partner/${encodeURIComponent(o.id)}">${logo(o)}<span><b>${esc(o.n)}</b><br><span class="small muted">${esc(TY[o.t] || o.t)}${o.ort ? ` · ${esc(o.ort)}${o.kt && !o.ort.endsWith(' ' + o.kt) ? ` ${esc(o.kt)}` : ''}` : ''}</span></span><span class="pa-fhs">${fhsPlain(fh.slice(0, 6))}</span><b class="pa-n">${n(o)}</b></a></li>`; }).join('')}</ul>${L.length > 80 ? `<p class="small muted">${fmt(L.length - 80)} weitere – Suche verwenden.</p>` : ''}`; },
