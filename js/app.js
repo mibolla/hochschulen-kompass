@@ -1592,7 +1592,19 @@ function traegerKt(id) { // canton codes of the sponsoring cantons (org_struktur
   return one ? [NW_KTN[one[1]]].filter(Boolean) : /^(Kanton|Konkordat)/.test(t) ? (t.match(/\b[A-Z]{2}\b/g) || []).filter((k) => KT_NR.includes(k)) : [];
 }
 const HBL = ['#deebf7', '#9ecae1', '#6baed6', '#3182bd', '#08519c'];
-function quint(vals) { const v = vals.filter((x) => x > 0).sort((a, b) => a - b); const q = (f) => v[Math.min(v.length - 1, Math.round(f * (v.length - 1)))]; const br = [0.2, 0.4, 0.6, 0.8].map(q);
+// class breaks by natural breaks (Jenks/Fisher): boundaries at the biggest gaps, so a single outlier (TI for SUPSI) gets its own class
+function jenks(v, k) {
+  const n = v.length; if (n <= k) return v.slice(0, -1);
+  const L = Array.from({ length: n + 1 }, () => new Array(k + 1).fill(0)), V = Array.from({ length: n + 1 }, () => new Array(k + 1).fill(Infinity));
+  for (let j = 1; j <= k; j++) { L[1][j] = 1; V[1][j] = 0; }
+  for (let l = 2; l <= n; l++) { let s1 = 0, s2 = 0, w = 0, va = 0;
+    for (let m = 1; m <= l; m++) { const i3 = l - m + 1, x = v[i3 - 1]; s2 += x * x; s1 += x; w++; va = s2 - (s1 * s1) / w; const i4 = i3 - 1;
+      if (i4) for (let j = 2; j <= k; j++) if (V[l][j] >= va + V[i4][j - 1]) { L[l][j] = i3; V[l][j] = va + V[i4][j - 1]; } }
+    L[l][1] = 1; V[l][1] = va; }
+  const br = []; let kk = n; for (let j = k; j >= 2; j--) { const id = L[kk][j] - 2; br.unshift(v[id]); kk = L[kk][j] - 1; }
+  return br;
+}
+function quint(vals) { const v = vals.filter((x) => x > 0).sort((a, b) => a - b); const br = jenks(v, Math.min(5, v.length));
   return { br, ed: [v[0], ...br, v.at(-1)], cls: (x) => (x > 0 ? br.filter((b) => x > b).length : -1) }; }
 // FH page: map + ranking + tiles
 function drawHerkunft(el, o) {
