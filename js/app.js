@@ -1238,6 +1238,65 @@ async function orgChart(el, o) {
 
 // ---------- project landscape (UC-FO-02): all FH projects in ARAMIS, linked filters, lean visuals
 let PRJ = null;
+// ---------- Partner (UC-PA-01): which organisations do research with the FH – per ARAMIS participants, companies identified by UID
+let PART;
+async function pagePartner(id) {
+  PART ??= await fetch('data/partner.json').then((r) => r.json());
+  const O = PART.orgs, PR = PART.projekte, byId = Object.fromEntries(O.map((o) => [o.id, o]));
+  const TY = { Firma: 'Firma · UID', 'Hochschule/Forschung': 'Hochschule / Forschung', Andere: 'Organisation' };
+  const ini = (o) => `<span class="pa-ini">${esc((o.n || '?').replace(/^[^A-Za-zÀ-ÿ]+/, '').slice(0, 2))}</span>`;
+  const logo = (o, h = 26) => (o.logo ? `<img class="pa-logo${o.logo_hell ? ' dark' : ''}" src="${o.logo}" alt="${esc(o.n)}" style="max-height:${h}px">` : ini(o));
+  const fhs = (ids) => ids.map((x) => (orgById(x) ? `<a href="#/org/${short(x)}" title="${esc(orgById(x).kurz)}">${signetImg(x, 18) || esc(orgById(x).kurz)}</a>` : '')).join('');
+  const fhsPlain = (ids) => ids.map((x) => (orgById(x) ? `<span title="${esc(orgById(x).kurz)}">${signetImg(x, 18) || esc(orgById(x).kurz)}</span>` : '')).join(''); // inside a row link: no nested links
+  const st = PART.stand;
+  main.innerHTML = band('<a href="#/">Start</a> › Partner', 'Partner', 'Mit wem forschen die Fachhochschulen?',
+    `Firmen, Hochschulen und weitere Organisationen in Projekten mit FH-Beteiligung, laut ARAMIS. Firmen sind über ihre UID im Handelsregister-Umfeld (UID-Register) eindeutig bestimmt. Stand: Beteiligte für ${fmt(st.projekte_mit_beteiligten)} von ${fmt(st.fh_projekte)} FH-Projekten abgerufen – der Abruf läuft.`)
+    + `<div class="wrap page"><div id="pa-main"></div></div>`;
+  const el = $('#pa-main');
+  if (id && byId[decodeURIComponent(id)]) {
+    const o = byId[decodeURIComponent(id)], ps = o.p.map((i) => PR[i]).sort((a, b) => (b[4] || 0) - (a[4] || 0));
+    const fhc = {}; ps.forEach((q) => q[3].forEach((f) => { fhc[f] = (fhc[f] || 0) + 1; }));
+    const co = {}; O.forEach((x) => { if (x.id !== o.id) { const n = x.p.filter((i) => o.p.includes(i)).length; if (n) co[x.id] = n; } });
+    const coL = Object.entries(co).sort((a, b) => b[1] - a[1]).slice(0, 15);
+    const sum = ps.reduce((a, q) => a + (q[5] || 0), 0);
+    el.innerHTML = `<p class="small"><a href="#/partner">← alle Partner</a></p>
+      <div class="pa-head">${logo(o, 56)}<div><h2>${esc(o.n)}</h2><p class="small muted">${esc(TY[o.t] || o.t)}${o.rf ? ` · ${esc(o.rf)}` : ''}${o.ort ? ` · Sitz ${esc(o.ort)}${o.kt && !o.ort.endsWith(' ' + o.kt) ? ` (${esc(o.kt)})` : ''}` : ''}${o.uid ? ` · <a href="https://www.uid.admin.ch/Detail.aspx?uid_id=${esc(o.uid)}" target="_blank" rel="noopener">${esc(o.uid.replace(/^CHE(\d{3})(\d{3})(\d{3})$/, 'CHE-$1.$2.$3'))} ↗</a>` : ''}${o.ma ? ` · <span data-tip="Mitarbeitende weltweit laut Wikidata${o.ma_j ? ` (${esc(o.ma_j)})` : ''}">${fmt(o.ma)} Mitarbeitende</span>` : ''}${o.web ? ` · <a href="${esc(o.web)}" target="_blank" rel="noopener">Website ↗</a>` : ''}</p></div></div>
+      <div class="tiles3"><div class="tile"><b>${ps.length}</b><span>Projekte mit FH</span></div><div class="tile"><b>${Object.keys(fhc).length}</b><span>Fachhochschulen</span></div><div class="tile"><b>${mio(sum, 1)}</b><span>bewilligt (Projekt total)</span></div></div>
+      <div class="grid2"><div id="pa-fh"></div><div id="pa-co"></div></div><div id="pa-pr"></div>`;
+    card($('#pa-fh'), { title: `Mit welchen Fachhochschulen?`, sub: 'Anzahl gemeinsamer Projekte', src: ['aramis'], srcline: AR_SRC,
+      draw: (b) => { const mx = Math.max(...Object.values(fhc)); b.innerHTML = `<div class="pa-bars">${Object.entries(fhc).sort((a, c) => c[1] - a[1]).map(([f, n]) => `<a class="pa-br" href="#/org/${short(f)}"><span>${signetImg(f, 22) || esc(orgById(f)?.kurz || f)}</span><i style="width:${(100 * n / mx).toFixed(1)}%"></i><b>${n}</b></a>`).join('')}</div>`; },
+      table: () => tableHtml(['Hochschule', 'Projekte'], Object.entries(fhc).map(([f, n]) => [orgById(f)?.kurz || f, n])) });
+    card($('#pa-co'), { title: 'Mit welchen weiteren Partnern?', sub: 'Organisationen in denselben Projekten', src: ['aramis'], srcline: AR_SRC,
+      draw: (b) => { b.innerHTML = coL.length ? `<ul class="pa-list sm">${coL.map(([x, n]) => `<li><a href="#/partner/${encodeURIComponent(x)}">${logo(byId[x], 20)}<span>${esc(byId[x].n)}</span><b>${n}</b></a></li>`).join('')}</ul>` : '<p class="muted small">Keine weiteren Partner in denselben Projekten.</p>'; },
+      table: () => tableHtml(['Partner', 'gemeinsame Projekte'], coL.map(([x, n]) => [byId[x].n, n])) });
+    card($('#pa-pr'), { title: 'Projekte', sub: 'neueste zuerst · Titel öffnet das Projekt in ARAMIS', src: ['aramis'], srcline: AR_SRC,
+      draw: (b) => { b.innerHTML = `<ul class="pa-prl">${ps.map((q) => `<li><span class="pa-y">${q[4] || '–'}</span><span class="pa-fhs">${fhs(q[3])}</span><span>${q[1] ? `<a href="https://www.aramis.admin.ch/Grunddaten/?ProjectID=${+q[1]}&Sprache=de-CH" target="_blank" rel="noopener">${esc(q[2] || q[0])}</a>` : esc(q[2] || q[0])}<br><span class="small muted">${esc(q[0])} · ${esc(q[6] || '')}${q[5] ? ` · CHF ${fmt(q[5])}` : ''}</span></span></li>`).join('')}</ul>`; },
+      table: () => tableHtml(['Jahr', 'Projekt', 'Nummer', 'FH', 'CHF'], ps.map((q) => [q[4], q[2], q[0], q[3].map((f) => orgById(f)?.kurz).join(', '), q[5]])) });
+    return;
+  }
+  const F = { q: '', t: null, fh: null };
+  const FHS = [...new Set(PR.flatMap((q) => q[3]))].filter((f) => orgById(f)).sort((a, b) => (orgById(a).kurz > orgById(b).kurz ? 1 : -1));
+  el.innerHTML = `<div class="pa-ctl"><label class="search sm"><input id="pa-q" type="search" placeholder="Partner suchen: Name oder UID …" aria-label="Partner suchen"></label>
+    <span class="seg" id="pa-t"><button class="on" data-t="">Alle</button><button data-t="Firma">Firmen (UID)</button><button data-t="Hochschule/Forschung">Hochschulen/Forschung</button><button data-t="Andere">Andere</button></span></div>
+    <div class="pa-fhf" id="pa-fh">${['', ...FHS].map((f) => `<button class="${f ? '' : 'on'}" data-f="${f}">${f ? signetImg(f, 20) || esc(orgById(f).kurz) : 'Alle FH'}</button>`).join('')}</div><div id="pa-l"></div>`;
+  const draw = () => {
+    const q = F.q.toLowerCase().replace(/[-.\s]/g, '');
+    const L = O.filter((o) => (!F.t || o.t === F.t) && (!F.fh || o.p.some((i) => PR[i][3].includes(F.fh)))
+      && (!q || (o.n || '').toLowerCase().replace(/[-.\s]/g, '').includes(q) || (o.uid || '').toLowerCase().includes(q)));
+    const n = (o) => (F.fh ? o.p.filter((i) => PR[i][3].includes(F.fh)).length : o.p.length);
+    L.sort((a, b) => n(b) - n(a));
+    card($('#pa-l'), { title: F.fh ? `Partner der ${esc(orgById(F.fh).kurz)}` : 'Partner der Fachhochschulen', sub: `${fmt(L.length)} Organisationen · sortiert nach Anzahl Projekte mit FH · Klick öffnet den Partner`, src: ['aramis', 'uid-register'],
+      srcline: `${AR_SRC} · Firmen: <a href="https://www.uid.admin.ch" target="_blank" rel="noopener">UID-Register (BFS)</a> · Einzelunternehmen erscheinen nicht namentlich`,
+      draw: (b) => { b.innerHTML = `<ul class="pa-list">${L.slice(0, 80).map((o) => { const fh = [...new Set(o.p.flatMap((i) => PR[i][3]))];
+        return `<li><a href="#/partner/${encodeURIComponent(o.id)}">${logo(o)}<span><b>${esc(o.n)}</b><br><span class="small muted">${esc(TY[o.t] || o.t)}${o.ort ? ` · ${esc(o.ort)}${o.kt && !o.ort.endsWith(' ' + o.kt) ? ` ${esc(o.kt)}` : ''}` : ''}</span></span><span class="pa-fhs">${fhsPlain(fh.slice(0, 6))}</span><b class="pa-n">${n(o)}</b></a></li>`; }).join('')}</ul>${L.length > 80 ? `<p class="small muted">${fmt(L.length - 80)} weitere – Suche verwenden.</p>` : ''}`; },
+      table: () => tableHtml(['Partner', 'Typ', 'UID', 'Sitz', 'Projekte mit FH'], L.map((o) => [o.n, TY[o.t] || o.t, o.uid || '', o.ort || '', n(o)])) });
+  };
+  $('#pa-q').oninput = (e) => { F.q = e.target.value; draw(); };
+  $('#pa-t').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; F.t = b.dataset.t || null; $('#pa-t').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); draw(); };
+  $('#pa-fh').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; F.fh = b.dataset.f || null; $('#pa-fh').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); draw(); };
+  draw();
+}
+
 async function pageProjects() {
   main.innerHTML = band('<a href="#/">Start</a> › Projekte', 'Projekte', 'Welche Forschungsprojekte machen die Fachhochschulen?',
     'Alle Projekte mit FH-Beteiligung in ARAMIS, der Forschungsdatenbank des Bundes. Jedes Diagramm ist auch ein Filter: Klick auf einen Balken grenzt alle anderen Ansichten ein.')
@@ -1246,7 +1305,7 @@ async function pageProjects() {
       <div class="grid2"><div id="pjorg"></div><div id="pjins"></div></div>
       <div class="grid2"><div id="pjth"></div><div id="pjag"></div></div>
       <div id="pjmap"></div><div id="pjlist"></div>
-      <p class="note">Projektpartner (Firmen, weitere Hochschulen) fehlen noch: Der offene ARAMIS-Export enthält keine Beteiligten, und nur ein Projekt ist zwei Fachhochschulen zugeordnet. Die Partner werden über den ARAMIS-Webservice ergänzt.</p></div>`;
+      <p class="note">Projektpartner (Firmen, weitere Hochschulen): siehe <a href="#/partner">Partner</a>. Die Beteiligten werden schrittweise von den ARAMIS-Projektseiten abgerufen.</p></div>`;
   PRJ ??= await fetch('data/projekte.json').then((r) => r.json());
   const W = PRJ.werte, Z = PRJ.zeilen, I = Object.fromEntries(PRJ.felder.map((f, i) => [f, i]));
   const F = { org: null, ag: null, ins: null, fb: null, th: null, sz: null, y0: null, y1: null, q: '', lauf: null };
@@ -1384,6 +1443,7 @@ const NAV = [
   { id: 'hochschulen', href: '#/hochschulen', l: 'Hochschulen', c: '#1f5fa8', ic: PI('<path d="M3 9.5 12 4l9 5.5"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 20h18"/>'), d: 'Steckbrief jeder Fachhochschule: Studierende, Entwicklung, Fachbereiche, Erlöse.' },
   { id: 'themen', href: '#/themen', l: 'Fachbereiche', c: '#2f8a57', ic: PI('<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>'), d: 'Die zwölf Fachbereiche im Vergleich – heute und vor zehn Jahren.' },
   { id: 'projekte', href: '#/projekte', l: 'Projekte', c: '#e8701a', ic: PI('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>'), d: 'Forschungsprojekte mit Bundesförderung laut ARAMIS: Themen, Grössen, Partner.' },
+  { id: 'partner', href: '#/partner', l: 'Partner', c: '#b5476b', ic: PI('<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 19c.5-3.2 2.8-5 5.5-5s5 1.8 5.5 5"/><path d="M13 14.4c.9-.3 1.9-.4 3-.4 2.7 0 5 1.8 5.5 5"/>'), d: 'Mit wem die FH forschen: Firmen (mit UID), Hochschulen und weitere Partner aus ARAMIS – je Partner Projekte, Fachhochschulen und weitere Partner.' },
   { id: 'finanzierung', href: '#/finanzierung', l: 'Finanzierung', c: '#0f5e57', ic: PI('<ellipse cx="9" cy="7" rx="5.5" ry="2.5"/><path d="M3.5 7v4c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5V7"/><path d="M9.5 15.4c.9 1.3 3.1 2.1 5.5 2.1 3 0 5.5-1.1 5.5-2.5v-4c0-1.2-1.8-2.2-4.3-2.4"/><path d="M3.5 11v4c0 1.4 2.5 2.5 5.5 2.5"/>'), d: 'Wer die Fachhochschulen bezahlt – und wofür das Geld eingesetzt wird.' },
   { id: 'organisation', href: '#/organisation', l: 'Organisation', c: '#8a63c7', ic: PI('<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>'), d: 'Wie die Hochschulen aufgebaut sind: Departemente, Schulen, Standorte.' },
 ];
@@ -1427,7 +1487,7 @@ function route() {
   document.querySelectorAll('.pnav .pn').forEach((x) => x.classList.toggle('on', x.dataset.id === cur));
   document.documentElement.dataset.page = cur || 'start';
   tip.hidden = true;
-  ({ '': pageHome, hochschulen: pageOrgs, org: () => pageOrg(a), organisation: pageOrgStructure, projekte: pageProjects, themen: pageThemes, thema: () => pageTheme(a), finanzierung: pageFinance, daten: pageData }[p || ''] || notFound)();
+  ({ '': pageHome, hochschulen: pageOrgs, org: () => pageOrg(a), organisation: pageOrgStructure, projekte: pageProjects, partner: () => pagePartner(a), themen: pageThemes, thema: () => pageTheme(a), finanzierung: pageFinance, daten: pageData }[p || ''] || notFound)();
   main.focus({ preventScroll: true }); window.scrollTo(0, 0);
 }
 
