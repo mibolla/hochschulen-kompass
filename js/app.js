@@ -265,7 +265,7 @@ function pageHome() {
       <p class="lead">Offene Daten seit 2000, vergleichbar über Hochschulen, Themen, Regionen und Jahre – jede Zahl mit Quelle.</p>
       ${homeHub()}
     </div><div class="h2o-r"><div id="hmap" class="hmap"></div><div id="hktr" class="hktr" hidden></div><div id="hfh" class="hfh"></div>
-      <p class="hcap">Logo: Campus und Trägerkantone (hell) hervorheben, gestrichelt = affiliierte Schule (z. B. FFHS bei SUPSI) · ziehen zum Verschieben, Doppelklick ordnet neu · Punktfläche: Studierende am Standort (geschätzt: BFS-Zahlen je FH und Fachbereich, auf die Einheiten und ihre Standorte verteilt<span id="hunpl"></span>) · Karte: <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a></p></div></div></section>
+      <p class="hcap"><b>Logo</b> zeigt Campus und Trägerkantone · <b>Punkte</b> = Studierende (geschätzt) · Karte: <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a> <a href="#/daten" class="hcap-i" data-tip="${esc('<b>So entsteht die Karte</b><br>Punktfläche: BFS-Studierende je FH und Fachbereich, auf die Einheiten und ihre Standorte verteilt (Schätzung).<br>Gestrichelt: affiliierte Schule, z. B. FFHS bei SUPSI.<br>Logos ziehen zum Verschieben, Doppelklick ordnet neu.')}">ⓘ</a></p></div></div></section>
     <section class="wrap hkpi" id="hkpi">
       ${[[tot, 0, '', `Studierende ${sy(y)}`, 'Bachelor, Master, Diplom', '#/hochschulen'], [wb, 0, '', 'in der Weiterbildung', 'MAS, DAS, CAS u. a.', '#/hochschulen'],
         [fr * 100, 0, ' %', 'Frauenanteil', 'im Grundstudium', '#/themen'], [nAr, 0, '', 'Bundesprojekte mit FH', 'ARAMIS, Start seit 2000', '#/projekte'],
@@ -346,7 +346,7 @@ function homeMap() {
     ${places.sort((a, b) => (b.stu || 0) - (a.stu || 0)).map((p, k) => `<g class="hk-p" data-k="${k}" data-name="${esc(p.name)}" data-fh="${[...p.fh].join(' ')}" data-tip="${esc(`<b>${esc(p.name)}</b> (${p.kt}) · ≈ ${fmt(Math.round((p.stu || 0) / 10) * 10)} Studierende ${sy(yS)}<br>${[...p.fh].map((f) => `<b>${esc(orgById(f).kurz)}</b>${p.sf?.[f] ? ` ≈ ${fmt(Math.round(p.sf[f] / 10) * 10)}` : ''}: ${p.units.filter((u) => u.fh === f).map((u) => esc(u.kurz || u.name)).slice(0, 6).join(', ')}`).join('<br>')}`)}">
       <circle cx="${p.x}" cy="${p.y}" r="${rr(p, 6, 22)}" class="hk-halo"/><circle cx="${p.x}" cy="${p.y}" r="${rr(p, 3, 13)}" class="hk-dot"/></g>`).join('')}
   </svg><div class="hk-badges">${B.map((b, k) => `<a class="hk-b" href="#/org/${short(b.o.id)}" data-k="${k}" style="--d:${(k * 0.37) % 3}s" title="${esc(b.o.name)} – ziehen zum Verschieben"><span>${signetImg(b.o.id, 56) || `<b>${esc(b.o.kurz)}</b>`}</span></a>`).join('')}</div>`;
-  const un = $('#hunpl'); if (un) un.textContent = UNPL.length ? `; Standorte unvollständig erfasst, auf der Karte nur ein Teil der Studierenden: ${UNPL.join(', ')}` : '';
+  const ci = document.querySelector('.hcap-i'); if (ci && UNPL.length) ci.dataset.tip += `<br>Standorte teils unvollständig, auf der Karte verortet: ${UNPL.join(', ')} der Studierenden.`;
   const fhEl = $('#hfh');
   fhEl.innerHTML = off.length ? `<span class="hk-off-l">ohne Standortdaten:</span>${off.map((o) => `<a href="#/org/${short(o.id)}" title="${esc(o.name)}">${signetImg(o.id, 44) || `<b>${esc(o.kurz)}</b>`}</a>`).join('')}` : '';
   const svg = $('svg', el), leads = $('.hk-leads', svg), links = $('.hk-links', svg), bd = [...el.querySelectorAll('.hk-b')];
