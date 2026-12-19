@@ -36,9 +36,9 @@ const pastOrgs = () => META.orgs.filter((o) => o.bis);
 const tip = $('#tip');
 function showTip(html, e) { tip.innerHTML = html; tip.hidden = false; const w = tip.offsetWidth; tip.style.left = `${Math.min(e.clientX + 14, innerWidth - w - 8)}px`; tip.style.top = `${e.clientY + 14}px`; }
 // touch / click: tap shows the hover info, tap elsewhere or scrolling hides it
-document.addEventListener('click', (e) => { const t = e.target.closest?.('[data-tip]'); if (t && matchMedia('(hover: none)').matches) showTip(t.dataset.tip, e); else if (!t) tip.hidden = true; });
+document.addEventListener('click', (e) => { const t = e.target.closest?.('[data-tip]'); if (t && !t.closest('.nw') && matchMedia('(hover: none)').matches) showTip(t.dataset.tip, e); else if (!t) tip.hidden = true; });
 addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
-document.addEventListener('mousemove', (e) => { const t = e.target.closest?.('[data-tip]'); if (t) showTip(t.dataset.tip, e); else if (!e.target.closest?.('.hover-zone')) tip.hidden = true; });
+document.addEventListener('mousemove', (e) => { const t = e.target.closest?.('[data-tip]'); if (t && !t.closest('.nw')) showTip(t.dataset.tip, e); else if (!e.target.closest?.('.hover-zone')) tip.hidden = true; });
 function info(kz = [], src = []) {
   const k = kz.map((id) => META.kennzahlen[id]).filter(Boolean);
   const s = src.map((id) => META.quellen[id]).filter(Boolean);
@@ -342,7 +342,7 @@ function homeMap() {
   const B = onMap.map((o) => { let sx = 0, sy = 0, n = 0; F[o.id].forEach((nm) => { if (isAff(o.id, nm) && F[o.id].size > A[o.id].size) return; const p = P[nm], w = p.units.filter((u) => u.fh === o.id).reduce((a, u) => a + 1 / u.standorte.length, 0); sx += p.x * w; sy += p.y * w; n += w; });
     return { o, ax: sx / n, ay: sy / n, x: sx / n, y: sy / n, fixed: false }; });
   el.innerHTML = `<svg viewBox="${VX} ${VY} ${VW} ${VH}" role="img" aria-label="Karte der FH-Standorte">
-    ${g.kantone.map((c) => `<path d="${c.d}" class="hk-kt" data-kt="${KT_NR[+c.id - 1]}"><title>${KT_NR[+c.id - 1]}</title></path>`).join('')}
+    ${g.kantone.map((c) => `<a href="#/nachwuchs/kantone/${KT_NR[+c.id - 1]}"><path d="${c.d}" class="hk-kt" data-kt="${KT_NR[+c.id - 1]}"><title>${KT_NR[+c.id - 1]} · Klick: Maturitäten und Lehre im Kanton (Nachwuchs)</title></path></a>`).join('')}
     ${(g.seen || []).map((c) => `<path d="${c.d}" class="hk-see"/>`).join('')}
     <g class="hk-links"></g><g class="hk-leads"></g>
     ${places.sort((a, b) => (b.stu || 0) - (a.stu || 0)).map((p, k) => `<g class="hk-p" data-k="${k}" data-name="${esc(p.name)}" data-fh="${[...p.fh].join(' ')}" data-tip="${esc(`<b>${esc(p.name)}</b> (${p.kt}) · ≈ ${fmt(Math.round((p.stu || 0) / 10) * 10)} Studierende ${sy(yS)}<br>${[...p.fh].map((f) => `<b>${esc(orgById(f).kurz)}</b>${p.sf?.[f] ? ` ≈ ${fmt(Math.round(p.sf[f] / 10) * 10)}` : ''}: ${p.units.filter((u) => u.fh === f).map((u) => esc(u.kurz || u.name)).slice(0, 6).join(', ')}`).join('<br>')}`)}">
@@ -544,9 +544,10 @@ function pageOrg(id) {
       <div class="tile"><div class="v">${ch == null ? '–' : (ch >= 0 ? '+' : '') + pct(ch, 0)}</div><div class="l">Veränderung seit ${sy(STU.jahre[base])}</div><div class="d">Grundstudium</div></div>
       <div class="tile"><div class="v">${pct(w[lastI] / s[lastI], 0)}</div><div class="l">Frauenanteil</div><div class="d">Grundstudium ${sy(STU.jahre[lastI])}</div></div>
       <div class="tile"><div class="v">${fmt(wb[lastI])}</div><div class="l">in der Weiterbildung</div><div class="d">${sy(STU.jahre[lastI])}</div></div></div>
-      <p class="srcline" style="border:0;margin:0 0 14px">${STU_SRC} · <a href="#" id="ti">ⓘ Methode</a></p>${logoSrc(o)}
+      <p class="srcline" style="border:0;margin:0 0 14px">${STU_SRC} · <a href="#" id="ti">ⓘ Methode</a></p>${logoSrc(o)}<div id="nwbox">${nwOrgBox(o)}</div>
       <div class="grid2"><div id="c1"></div><div id="c2"></div></div><div id="c5"></div><div class="grid2"><div id="c3"></div><div id="c3b"></div></div><div id="c4"></div><div id="c6"></div></div>`;
   finReports(null, $('#c6'), o.id);
+  loadOrg().then(() => { const b = $('#nwbox'); if (b) b.innerHTML = nwOrgBox(o); });
   $('#ti').onclick = (e) => { e.preventDefault(); info(['K-STU-01', 'K-STU-05'], ['bfs-shis-studierende']); };
   const yrs = STU.jahre, cut = (a) => a.map((v, i) => (i < first || i > lastI ? null : v));
   const predSer = pred.map((p) => { const v = series({ org: p.id, stufen: GRUND }), sib = p.nachfolger.filter((n) => n !== o.id).map((n) => orgById(n)?.kurz || n);
@@ -849,7 +850,7 @@ function pageTheme(id) {
   main.innerHTML = band(`<a href="#/">Start</a> › <a href="#/themen">Fachbereiche</a> › ${esc(t.label)}`, 'Barometer Fachbereich', `<span class="titlerow">${fbIcon(t.id, 40, 'title')}<span>${esc(t.label)}</span></span>`, 'Alle Fachhochschulen im gleichen Fachbereich nebeneinander.')
     + `<div class="wrap page"><div class="controls"><div id="yr" class="ysw-host"></div>
       <span class="seg" role="group" aria-label="Studienstufe">${Object.entries(STUFEN).map(([k, v]) => `<button type="button" data-s="${k}" aria-pressed="${k === 'grund'}">${v.l}</button>`).join('')}</span></div>
-      <div id="tiles"></div><div class="grid2"><div id="c1"></div><div id="c2"></div></div>
+      <div id="tiles"></div>${nwThemeBox(t)}<div class="grid2"><div id="c1"></div><div id="c2"></div></div>
       <h2 class="sec">Erlöse nach Leistung</h2><p class="small muted sec-lead">Lehre, Forschung, Weiterbildung und Dienstleistungen im Fachbereich – Betriebserlöse aller Geldgeber gemäss BFS-Finanzstatistik.</p>
       <div id="ftiles"></div><div id="c3"></div></div>`;
   const draw = () => {
@@ -1480,6 +1481,7 @@ const NAV = [
   { id: '', href: '#/', l: 'Start', c: '#1b2a3a', ic: PI('<path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>'), d: 'Alles auf einen Blick: Karte der Standorte, Wachstum seit 2000, Fachbereiche und Finanzen.' },
   { id: 'hochschulen', href: '#/hochschulen', l: 'Hochschulen', c: '#1f5fa8', ic: PI('<path d="M3 9.5 12 4l9 5.5"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 20h18"/>'), d: 'Steckbrief jeder Fachhochschule: Studierende, Entwicklung, Fachbereiche, Erlöse.' },
   { id: 'themen', href: '#/themen', l: 'Fachbereiche', c: '#2f8a57', ic: PI('<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>'), d: 'Die zwölf Fachbereiche im Vergleich – heute und vor zehn Jahren.' },
+  { id: 'nachwuchs', href: '#/nachwuchs', l: 'Nachwuchs', c: '#0a7ea4', ic: PI('<path d="M12 21v-8"/><path d="M12 13c0-4-3-6.5-7.5-6.5 0 4 3 6.5 7.5 6.5z"/><path d="M12 11c0-4 3-6.5 7.5-6.5 0 4-3 6.5-7.5 6.5z"/>'), d: 'Wer kommt an die FH? Maturitäten und Lehre je Kanton, Übergänge, Herkunft der Studierenden und BFS-Szenarien bis 2035.' },
   { id: 'projekte', href: '#/projekte', l: 'Projekte', c: '#e8701a', ic: PI('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>'), d: 'Forschungsprojekte mit Bundesförderung laut ARAMIS: Themen, Grössen, Partner.' },
   { id: 'partner', href: '#/partner', l: 'Partner', c: '#b5476b', ic: PI('<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 19c.5-3.2 2.8-5 5.5-5s5 1.8 5.5 5"/><path d="M13 14.4c.9-.3 1.9-.4 3-.4 2.7 0 5 1.8 5.5 5"/>'), d: 'Mit wem die FH forschen: Firmen (mit UID), Hochschulen und weitere Partner aus ARAMIS – je Partner Projekte, Fachhochschulen und weitere Partner.' },
   { id: 'finanzierung', href: '#/finanzierung', l: 'Finanzierung', c: '#0f5e57', ic: PI('<ellipse cx="9" cy="7" rx="5.5" ry="2.5"/><path d="M3.5 7v4c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5V7"/><path d="M9.5 15.4c.9 1.3 3.1 2.1 5.5 2.1 3 0 5.5-1.1 5.5-2.5v-4c0-1.2-1.8-2.2-4.3-2.4"/><path d="M3.5 11v4c0 1.4 2.5 2.5 5.5 2.5"/>'), d: 'Wer die Fachhochschulen bezahlt – und wofür das Geld eingesetzt wird.' },
@@ -1499,6 +1501,7 @@ function navPop(n) {
     v = `<div class="pp-sp">${tot.map((x) => `<i style="height:${(100 * x / mx).toFixed(0)}%;background:${n.c}"></i>`).join('')}</div><p class="pp-n">${fmt(tot.reduce((a, x) => a + x, 0))} Projekte nach Startjahr ${yrs[0] || ''}–${yrs.at(-1) || ''} · Quelle ARAMIS</p>`; }
   if (n.id === 'finanzierung' && FIN?.quellen?.jahre) { const fy = FIN.quellen.jahre.at(-1), r = fundRow('', fy);
     v = `<div class="pp-st">${FIN.quellen.gruppen.map((g) => `<i style="flex:${r.g[g.id]};background:${GCOL[g.id]}" title="${esc(g.label)}"></i>`).join('')}</div><div class="pp-lg">${FIN.quellen.gruppen.map((g) => `<span><i style="background:${GCOL[g.id]}"></i>${esc(g.label)} ${pct(r.g[g.id] / r.total, 0)}</span>`).join('')}</div><p class="pp-n">${fmt(r.total / 1e9, 2)} Mrd. CHF ${fy}</p>`; }
+  if (n.id === 'nachwuchs') v = `<div class="pp-nw"><span>Lehre</span><i>→</i><span>Matura</span><i>→</i><span>FH</span><i>→</i><span>2035</span></div><p class="pp-n">Maturitäten, Lehre und Übergänge je Kanton · BFS-Szenarien</p>`;
   if (n.id === 'organisation') { v = `<div class="pp-mx">${Array.from({ length: 36 }, (_, k) => `<i style="opacity:${[1, .35, .7, .15, .55, .9][(k * 7) % 6]}"></i>`).join('')}</div><p class="pp-n">Matrix Hochschule × Fachbereich: welche Einheit ist wofür zuständig</p>`; }
   return `<div class="pp"><div class="pp-h"><span class="pn-ic" style="--c:${n.c}">${n.ic}</span><b>${esc(n.l)}</b></div><p>${esc(n.d)}</p>${v}</div>`;
 }
@@ -1519,13 +1522,39 @@ function buildNav() {
   $('#pnav').innerHTML = NAV.map((n) => `<a class="pn" href="${n.href}" data-id="${n.id}" style="--c:${n.c}"><span class="pn-ic">${n.ic}</span><span class="pn-t">${esc(n.l)}</span><span class="pn-pop">${navPop(n)}</span></a>`).join('');
 }
 
+// ---------- Nachwuchs (UC-FP-01): the analysis module js/nachwuchs.js (generated by tools/build_sek2.py), data loaded on first visit
+let NWD, NWI;
+async function pageNachwuchs(sec, par) {
+  main.innerHTML = band('<a href="#/">Start</a> › Nachwuchs', 'Nachwuchs', 'Wer kommt in Zukunft an die Fachhochschulen?',
+    'Fast alle Studierenden der Fachhochschulen kommen über einen Abschluss der Sekundarstufe II: eine Lehre mit Berufsmaturität, eine Fachmaturität oder eine gymnasiale Maturität. Hier lassen sich die Ströme nach Kanton und Fachrichtung seit 2005 verfolgen – und was das BFS bis 2035 erwartet.')
+    + '<div class="wrap page"><div class="nw" id="nwroot"><p class="muted" style="padding:30px 0">Daten werden geladen …</p></div></div>';
+  NWI = null;
+  try { NWD ??= await fetch('data/nachwuchs.json').then((r) => r.json()); } catch (e) { $('#nwroot').innerHTML = '<p class="note">Die Daten konnten nicht geladen werden.</p>'; return; }
+  const root = $('#nwroot'); if (!root || !window.NW) return; // user navigated away meanwhile
+  root.style.setProperty('--nw-top', `${$('.topbar')?.offsetHeight || 64}px`);
+  root.innerHTML = `<div class="nw-in">${NW.html}</div>`;
+  NWI = NW.mount(NWD, root); NWI.go(sec, par);
+}
+const NW_FH = { 'org:bfh': 'BFH', 'org:hesso': 'HES-SO', 'org:fhnw': 'FHNW', 'org:hslu': 'HSLU', 'org:supsi': 'SUPSI', 'org:ost': 'OST', 'org:zhaw': 'ZHAW', 'org:zhdk': 'ZHdK', 'org:hwz': 'HWZ', 'org:fhgr': 'FHGR', 'org:kalaidos': 'Kalaidos u. a.' };
+const NW_KTN = { Zürich: 'ZH', Bern: 'BE', Luzern: 'LU', Graubünden: 'GR', Tessin: 'TI', Aargau: 'AG', 'St. Gallen': 'SG', Wallis: 'VS', Waadt: 'VD', Freiburg: 'FR' };
+const nwIcon = () => NAV.find((n) => n.id === 'nachwuchs').ic;
+const nwBox = (title, links) => `<div class="nwlk"><span class="nwlk-ic">${nwIcon()}</span><div><b>Nachwuchs</b> <span class="muted">· ${title}</span><p>${links.filter(Boolean).join('<i>·</i>')}</p></div></div>`;
+function nwOrgBox(o) {
+  const t = (typeof ORG !== 'undefined' && ORG?.struktur?.[o.id]?.traeger) || '', one = t.match(/^Kanton (\S[^(]*?)\s*$/), kts = one ? [NW_KTN[one[1]]].filter(Boolean) : /^(Kanton|Konkordat)/.test(t) ? (t.match(/\b[A-Z]{2}\b/g) || []).filter((k) => KT_NR.includes(k)) : [];
+  return nwBox(`Wer kommt an die ${esc(o.kurz)}?`, [NW_FH[o.id] ? `<a href="#/nachwuchs/szenarien/fh-${encodeURIComponent(NW_FH[o.id])}">BFS-Szenario bis 2035 für die ${esc(o.kurz)}</a>` : '',
+    '<a href="#/nachwuchs/stroeme">Woher kommen die Studierenden? (Wohnkanton → FH)</a>',
+    kts.length ? `Maturitätsquote und Lehre ${kts.length > 1 ? 'in den Trägerkantonen' : 'im Trägerkanton'}: ${kts.map((k) => `<a href="#/nachwuchs/kantone/${k}">${k}</a>`).join(' ')}` : '']);
+}
+const nwThemeBox = (t) => t.id === 'nicht-zuteilbar' ? '' : nwBox(`Wer kommt in ${esc(t.label)}?`, [`<a href="#/nachwuchs/fachbereiche/fb-${t.id}">Pipeline: Lehrbeginne, Maturitäten und FH-Eintritte</a>`, `<a href="#/nachwuchs/szenarien/fb-${t.id}">BFS-Szenario bis 2035 nach Hochschule</a>`]);
+
 function route() {
-  const [, p, a] = (location.hash || '#/').replace(/^#\//, '/').split('/');
+  const [, p, a, b2] = (location.hash || '#/').replace(/^#\//, '/').split('/');
   const cur = p === 'org' ? 'hochschulen' : p === 'thema' ? 'themen' : p || '';
   document.querySelectorAll('.pnav .pn').forEach((x) => x.classList.toggle('on', x.dataset.id === cur));
   document.documentElement.dataset.page = cur || 'start';
   tip.hidden = true;
-  ({ '': pageHome, hochschulen: pageOrgs, org: () => pageOrg(a), organisation: pageOrgStructure, projekte: pageProjects, partner: () => pagePartner(a), themen: pageThemes, thema: () => pageTheme(a), finanzierung: pageFinance, daten: pageData }[p || ''] || notFound)();
+  if (p === 'nachwuchs' && NWI && main.querySelector('#nwroot .nw-in')) { NWI.go(a, b2); return; } // section jump inside the loaded page
+  ({ '': pageHome, hochschulen: pageOrgs, org: () => pageOrg(a), organisation: pageOrgStructure, projekte: pageProjects, partner: () => pagePartner(a), nachwuchs: () => pageNachwuchs(a, b2), themen: pageThemes, thema: () => pageTheme(a), finanzierung: pageFinance, daten: pageData }[p || ''] || notFound)();
   main.focus({ preventScroll: true }); window.scrollTo(0, 0);
 }
 

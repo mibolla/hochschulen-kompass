@@ -749,3 +749,9 @@ button.pb-t { border: 0; font: inherit; cursor: pointer; } button.pb-t:hover { f
 .bpop p { margin: 6px 0; } .bpop .bp-r { line-height: 1.4; } .bpop .bp-r .pb-t { margin-right: 4px; }
 .bpop .bp-l { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; padding-top: 8px; border-top: 1px solid #eef1f4; } .bpop .bp-go { font-weight: 600; }
 .bpop img { vertical-align: middle; }
+/* Nachwuchs: link boxes on FH and Fachbereich pages, nav preview */
+.nwlk { display: flex; gap: 12px; align-items: flex-start; background: #fff; border: 1px solid var(--line); border-left: 4px solid #0a7ea4; border-radius: 12px; padding: 10px 14px; margin: 0 0 18px; font-size: .9rem; }
+.nwlk-ic { color: #0a7ea4; flex: none; width: 26px; height: 26px; } .nwlk-ic svg { width: 26px; height: 26px; }
+.nwlk p { margin: 3px 0 0; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; } .nwlk p i { color: #c9d1d8; font-style: normal; }
+.pp-nw { display: flex; align-items: center; gap: 6px; margin: 8px 0 4px; font-size: .78rem; } .pp-nw span { background: #e6f3f8; color: #0a5c78; border-radius: 6px; padding: 3px 7px; font-weight: 600; } .pp-nw i { color: #8a96a1; font-style: normal; }
+a .hk-kt { cursor: pointer; }
