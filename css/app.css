@@ -755,3 +755,12 @@ button.pb-t { border: 0; font: inherit; cursor: pointer; } button.pb-t:hover { f
 .nwlk p { margin: 3px 0 0; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; } .nwlk p i { color: #c9d1d8; font-style: normal; }
 .pp-nw { display: flex; align-items: center; gap: 6px; margin: 8px 0 4px; font-size: .78rem; } .pp-nw span { background: #e6f3f8; color: #0a5c78; border-radius: 6px; padding: 3px 7px; font-weight: 600; } .pp-nw i { color: #8a96a1; font-style: normal; }
 a .hk-kt { cursor: pointer; }
+/* origin of students (K-STU-06): FH page map + ranking, overview matrix */
+.hz-g { display: grid; grid-template-columns: 1.25fr 1fr; gap: 26px; align-items: start; margin-top: 8px; } @media (max-width: 900px) { .hz-g { grid-template-columns: 1fr; } }
+.hz-svg { width: 100%; height: auto; display: block; } .hz-svg .hz-k { stroke: #fff; stroke-width: 1.2; transition: opacity .12s; } .hz-svg .hz-k.on { stroke: #1b2a3a; stroke-width: 2.4; }
+.hz-svg .hz-tro { fill: none; stroke: #1b2a3a; stroke-width: 2.2; stroke-dasharray: 5 3; pointer-events: none; }
+.qleg2 { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .78rem; color: var(--muted); margin: 0 0 6px; align-items: center; } .qleg2 i { display: inline-block; width: 16px; height: 11px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.hz-r { display: grid; grid-template-columns: 96px 1fr 44px 52px; gap: 8px; align-items: center; font-size: .86rem; padding: 3px 6px; border-radius: 6px; } .hz-r.on { background: #eef2f6; } .hz-r .muted { text-align: right; font-size: .78rem; } .hz-r b { text-align: right; }
+.hz-r.tr .ktlab { font-weight: 700; } .hz-b { height: 12px; background: #f1f4f7; border-radius: 3px; overflow: hidden; } .hz-b i { display: block; height: 100%; background: #3182bd; border-radius: 3px; } .hz-r.tr .hz-b i { background: #08519c; }
+.ktlab { display: inline-flex; align-items: center; gap: 5px; } .ktlab .wap { height: 15px; width: auto; } .wap-aus { font-size: 13px; }
+.hz-scroll { overflow-x: auto; } .hz-msvg { width: 100%; min-width: 900px; height: auto; display: block; } .hz-row:hover text { fill: var(--brand); } .hz-col:hover text { fill: var(--brand); }

@@ -92,14 +92,15 @@ const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
 // ---------- horizontal 100 % stacked bars
 function stackBars(el, { rows, keys, names, colors, sortBy, onClick, sel, total = true, h = 22, soft = false }) {
-  if (soft) colors = Object.fromEntries(Object.entries(colors).map(([k, c]) => [k, mix(c, '#ffffff', 0.45)]));
+  if (soft === true) colors = Object.fromEntries(Object.entries(colors).map(([k, c]) => [k, mix(c, '#ffffff', 0.45)]));
+  const lum = (h) => { const p = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255); return 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2]; };
   const W = Math.max(320, el.clientWidth || 600), lw = rows.every((r) => isKt(r.k)) ? 52 : 118, rw = total ? 64 : 8, iw = W - lw - rw, H = rows.length * (h + 4) + 4;
   let g = '';
   rows.forEach((r, j) => { const y = 2 + j * (h + 4), T = sum(keys.map((k) => r.v[k])); let x = lw;
     g += `<g class="row" data-k="${r.k}" style="cursor:${onClick ? 'pointer' : 'default'}">${isKt(r.k) ? ktL(r.k, lw - 8, y + h / 2, r.k === sel) : `<text x="${lw - 8}" y="${y + h / 2 + 4}" text-anchor="end" font-weight="${r.k === sel ? 700 : 400}">${esc(r.l)}</text>`}`;
     keys.forEach((k) => { const v = r.v[k] || 0, w = T ? (v / T) * iw : 0; if (w <= 0) return;
       g += `<rect x="${x + 1}" y="${y}" width="${Math.max(0, w - 2)}" height="${h}" rx="3" fill="${colors[k]}" data-tip="<b>${esc(r.l)}</b><br>${esc(names[k])}: <b>${pct((100 * v) / T)}</b> (${fmt(v)})"/>`;
-      if (w > 34) g += `<text x="${x + w / 2}" y="${y + h / 2 + 4}" text-anchor="middle" style="fill:${soft ? '#1b2a3a' : '#fff'};pointer-events:none;font-weight:${soft ? 400 : 600}" font-size="10.5">${fmt((100 * v) / T, 0)}%</text>`; x += w; });
+      if (w > 34) g += `<text x="${x + w / 2}" y="${y + h / 2 + 4}" text-anchor="middle" style="fill:${soft === true || (soft && lum(colors[k]) > 0.55) ? '#1b2a3a' : '#fff'};pointer-events:none;font-weight:${soft ? 400 : 600}" font-size="10.5">${fmt((100 * v) / T, 0)}%</text>`; x += w; });
     if (total) g += `<text x="${W - 4}" y="${y + h / 2 + 4}" text-anchor="end" style="fill:var(--muted)">${fmt(T)}</text>`;
     if (r.k === sel) g += `<rect x="1" y="${y - 2}" width="${W - 2}" height="${h + 4}" fill="none" stroke="#1b2a3a" stroke-width="1" rx="4"/>`;
     g += '</g>'; });
@@ -330,6 +331,7 @@ function drawSmall() { // dumbbells: first → last year per canton and type, th
 
 // ---------- 5 school or apprenticeship
 const SG = { gym: 'Gymnasium', fms: 'Fachmittelschule / FM', bm2: 'BM nach der Lehre', efz: 'Lehre EFZ (inkl. BM1)', eba: 'Lehre EBA', ueb: 'Übergangsausbildung', and: 'Andere' };
+const SGCL = { gym: '#4e79a7', fms: '#76b7b2', bm2: '#f28e2b', efz: '#b07aa1', eba: '#ff9da7', ueb: '#edc948', and: '#bab0ac' }; // classic (Tableau 10) for the stacked bars
 const SGK = ['gym', 'fms', 'bm2', 'efz', 'eba', 'ueb', 'and'], SGC = { gym: HEX.gym, fms: HEX.fm, bm2: HEX.bm, efz: HEX.efz, eba: HEX.eba, ueb: HEX.ueb, and: HEX.and };
 let SYR = D.sek2.jahre.at(-1);
 const s2 = (k, g, y, sex = 't') => at(D.sek2.d[sex]?.[k]?.[g], D.sek2.jahre, y) || 0;
@@ -337,12 +339,12 @@ function drawSek2() {
   const Y = D.sek2.jahre, allg = (k) => { const T = sum(SGK.map((g) => s2(k, g, SYR))); return T ? (s2(k, 'gym', SYR) + s2(k, 'fms', SYR)) / T : 0; };
   const rows = ['CH', ...D.kt.slice().sort((a, b) => allg(b) - allg(a))].map((k) => ({ k, l: KN(k), v: Object.fromEntries(SGK.map((g) => [g, s2(k, g, SYR)])) }));
   card('c-sek2bars', { title: `Lernende der Sekundarstufe II, ${SYR}`, sub: 'Anteile nach Bildungstyp · sortiert nach Anteil Gymnasium + Fachmittelschule · Klick wählt den Kanton',
-    ctl: ysw('y', Y, SYR) + legend(SGK.map((g) => [SG[g], mix(SGC[g], '#ffffff', 0.45)])), src: ['1502020000_101'], note: 'Gezählt wird im Kanton der besuchten Schule. Kantone, deren Lernende die Berufsfachschule mehrheitlich in einem Nachbarkanton besuchen (z. B. Appenzell I. Rh.), erscheinen darum mit einem hohen Gymnasium-Anteil.',
-    draw: (b) => stackBars(b, { rows, keys: SGK, names: SG, colors: SGC, onClick: setK, sel: S.k, h: 15, soft: true }),
+    ctl: ysw('y', Y, SYR) + legend(SGK.map((g) => [SG[g], SGCL[g]])), src: ['1502020000_101'], note: 'Gezählt wird im Kanton der besuchten Schule. Kantone, deren Lernende die Berufsfachschule mehrheitlich in einem Nachbarkanton besuchen (z. B. Appenzell I. Rh.), erscheinen darum mit einem hohen Gymnasium-Anteil.',
+    draw: (b) => stackBars(b, { rows, keys: SGK, names: SG, colors: SGCL, onClick: setK, sel: S.k, h: 15, soft: 'classic' }),
     table: () => [['Kanton', ...SGK.map((g) => SG[g])], rows.map((r) => [r.l, ...SGK.map((g) => r.v[g])])] });
   wire($('#c-sek2bars'), { y: (v) => { SYR = v; drawSek2(); }, yYears: Y });
   const k = S.k, sh = (g) => Y.map((y) => { const T = sum(SGK.map((x) => s2(k, x, y))); return T ? (100 * s2(k, g, y)) / T : null; });
-  const ser = SGK.filter((g) => g !== 'and').map((g) => ({ name: SG[g], color: SGC[g], v: sh(g) }));
+  const ser = SGK.filter((g) => g !== 'and').map((g) => ({ name: SG[g], color: SGCL[g], v: sh(g) }));
   const fG = Y.map((y) => { const t = s2(k, 'gym', y); return t ? (100 * s2(k, 'gym', y, 'f')) / t : null; }), fE = Y.map((y) => { const t = s2(k, 'efz', y); return t ? (100 * s2(k, 'efz', y, 'f')) / t : null; });
   card('c-sek2trend', { title: `${KN(k)}: Anteile seit ${Y[0]}`, sub: `in % aller Lernenden der Sek II · Frauenanteil ${Y.at(-1)}: Gymnasium ${pct(fG.at(-1), 0)}, Lehre EFZ ${pct(fE.at(-1), 0)}`, src: ['1502020000_101'],
     draw: (b) => lineChart(b, { x: Y.map((y) => y.slice(2, 4) + '/' + y.slice(5)), series: ser, yfmt: (v) => fmt(v, 0) + ' %', mr: 150 }),

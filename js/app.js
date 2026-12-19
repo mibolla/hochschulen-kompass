@@ -526,7 +526,8 @@ function pageOrgs() {
     + `<div class="wrap page"><div class="orgs" id="orgs-cur">${currentOrgs().map((o) => ocard(o, false)).join('')}</div>
       <h2 style="margin:30px 0 6px;font-size:1.2rem">Frühere Hochschulen und Verbünde</h2><p class="small muted" style="margin-bottom:12px">Aufgeteilt oder in Nachfolgern aufgegangen – ihre Zahlen bleiben für die Zeitreihen erhalten.</p>
       <div class="orgs">${pastOrgs().map((o) => ocard(o, true)).join('')}</div>
-      <p class="srcline" style="margin-top:18px">${STU_SRC} · <a href="#/daten">ⓘ Methode</a></p></div>`;
+      <p class="srcline" style="margin-top:18px">${STU_SRC} · <a href="#/daten">ⓘ Methode</a></p><div id="c-hkm" style="margin-top:26px"></div></div>`;
+  Promise.all([loadHK(), loadOrg()]).then(() => { const el = $('#c-hkm'); if (el && !el.childElementCount) drawHerkunftMatrix(el); });
 }
 
 function pageOrg(id) {
@@ -545,9 +546,10 @@ function pageOrg(id) {
       <div class="tile"><div class="v">${pct(w[lastI] / s[lastI], 0)}</div><div class="l">Frauenanteil</div><div class="d">Grundstudium ${sy(STU.jahre[lastI])}</div></div>
       <div class="tile"><div class="v">${fmt(wb[lastI])}</div><div class="l">in der Weiterbildung</div><div class="d">${sy(STU.jahre[lastI])}</div></div></div>
       <p class="srcline" style="border:0;margin:0 0 14px">${STU_SRC} · <a href="#" id="ti">ⓘ Methode</a></p>${logoSrc(o)}<div id="nwbox">${nwOrgBox(o)}</div>
-      <div class="grid2"><div id="c1"></div><div id="c2"></div></div><div id="c5"></div><div class="grid2"><div id="c3"></div><div id="c3b"></div></div><div id="c4"></div><div id="c6"></div></div>`;
+      <div class="grid2"><div id="c1"></div><div id="c2"></div></div><div id="c5"></div><div id="c-hk"></div><div class="grid2"><div id="c3"></div><div id="c3b"></div></div><div id="c4"></div><div id="c6"></div></div>`;
   finReports(null, $('#c6'), o.id);
   loadOrg().then(() => { const b = $('#nwbox'); if (b) b.innerHTML = nwOrgBox(o); });
+  Promise.all([loadHK(), loadGeo(), loadOrg()]).then(() => { const el = $('#c-hk'); if (el && !el.childElementCount) drawHerkunft(el, o); });
   $('#ti').onclick = (e) => { e.preventDefault(); info(['K-STU-01', 'K-STU-05'], ['bfs-shis-studierende']); };
   const yrs = STU.jahre, cut = (a) => a.map((v, i) => (i < first || i > lastI ? null : v));
   const predSer = pred.map((p) => { const v = series({ org: p.id, stufen: GRUND }), sib = p.nachfolger.filter((n) => n !== o.id).map((n) => orgById(n)?.kurz || n);
@@ -1522,6 +1524,91 @@ function buildNav() {
   $('#pnav').innerHTML = NAV.map((n) => `<a class="pn" href="${n.href}" data-id="${n.id}" style="--c:${n.c}"><span class="pn-ic">${n.ic}</span><span class="pn-t">${esc(n.l)}</span><span class="pn-pop">${navPop(n)}</span></a>`).join('');
 }
 
+// ---------- origin of students by canton of residence before studies (K-STU-06, BFS T 15.2.4.2.2)
+let HK = null;
+const loadHK = async () => (HK ??= await fetch('data/herkunft.json').then((r) => (r.ok ? r.json() : null)).catch(() => null));
+const ZFHG = 'ZFH (ZHAW, ZHdK, HWZ)';
+const HK_FH = { 'org:bfh': 'BFH', 'org:hesso': 'HES-SO', 'org:fhnw': 'FHNW', 'org:hslu': 'HSLU', 'org:supsi': 'SUPSI', 'org:ost': 'OST', 'org:fho': 'OST', 'org:fhgr': 'FHGR',
+  'org:zhaw': ZFHG, 'org:zhdk': ZFHG, 'org:hwz': ZFHG, 'org:zfh': ZFHG, 'org:kalaidos': 'Kalaidos', 'org:ehsm': 'EHSM' };
+const KTL = { ZH: 'Zürich', BE: 'Bern', LU: 'Luzern', UR: 'Uri', SZ: 'Schwyz', OW: 'Obwalden', NW: 'Nidwalden', GL: 'Glarus', ZG: 'Zug', FR: 'Freiburg', SO: 'Solothurn', BS: 'Basel-Stadt', BL: 'Basel-Landschaft', SH: 'Schaffhausen',
+  AR: 'Appenzell A. Rh.', AI: 'Appenzell I. Rh.', SG: 'St. Gallen', GR: 'Graubünden', AG: 'Aargau', TG: 'Thurgau', TI: 'Tessin', VD: 'Waadt', VS: 'Wallis', NE: 'Neuenburg', GE: 'Genf', JU: 'Jura', AUS: 'Ausland' };
+const wapImg = (k, h = 14) => (k === 'AUS' ? '<span class="wap-aus">🌐</span>' : `<img class="wap" src="img/wappen/${k}.svg" alt="" height="${h}">`);
+const ktLab = (k) => `<span class="ktlab" title="${esc(KTL[k] || k)}">${k === 'AUS' ? 'Ausland' : k}${wapImg(k)}</span>`;
+const syH = (y) => `${y}/${String(y + 1).slice(2)}`;
+const HK_SRC = 'Quelle: <a href="https://www.bfs.admin.ch/asset/de/31185424" target="_blank" rel="noopener">BFS, Studierende nach Wohnkanton vor Studienbeginn und Hochschule (T 15.2.4.2.2)</a> · alle Stufen, ohne PH · Wappen: <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>, gemeinfrei';
+function traegerKt(id) { // canton codes of the sponsoring cantons (org_struktur.csv «traeger»)
+  const t = ORG?.struktur?.[id]?.traeger || '', one = t.match(/^Kanton (\S[^(]*?)\s*$/);
+  return one ? [NW_KTN[one[1]]].filter(Boolean) : /^(Kanton|Konkordat)/.test(t) ? (t.match(/\b[A-Z]{2}\b/g) || []).filter((k) => KT_NR.includes(k)) : [];
+}
+const HBL = ['#deebf7', '#9ecae1', '#6baed6', '#3182bd', '#08519c'];
+function quint(vals) { const v = vals.filter((x) => x > 0).sort((a, b) => a - b); const q = (f) => v[Math.min(v.length - 1, Math.round(f * (v.length - 1)))]; const br = [0.2, 0.4, 0.6, 0.8].map(q);
+  return { br, ed: [v[0], ...br, v.at(-1)], cls: (x) => (x > 0 ? br.filter((b) => x > b).length : -1) }; }
+// FH page: map + ranking + tiles
+function drawHerkunft(el, o) {
+  const g = HK_FH[o.id]; if (!HK || !GEO || !g) { el.innerHTML = ''; return; }
+  const Y = HK.jahre.filter((y) => Object.values(HK.d[y] || {}).some((r) => r[g])); if (!Y.length) { el.innerHTML = ''; return; }
+  let y = Y.at(-1); const tr = traegerKt(o.id), kurz = g === ZFHG ? 'Zürcher Fachhochschule' : o.kurz;
+  card(el, { title: `Woher kommen die Studierenden der ${kurz}?`, kz: ['K-STU-06'], src: ['bfs-shis-wohnkanton', 'wappen'],
+    sub: `Wohnkanton vor Studienbeginn · alle Stufen ohne PH${g === ZFHG ? ' · das BFS weist ZHAW, ZHdK und HWZ nur gemeinsam aus' : ''}${tr.length ? ' · Trägerkantone umrandet' : ''}`,
+    srcline: HK_SRC,
+    draw: (b) => {
+      b.innerHTML = '<div class="controls"><div class="ysw-host hz-y"></div></div><div class="hz-tiles"></div><div class="hz-g"><div class="hz-map"></div><div class="hz-rank"></div></div>';
+      const paint = () => {
+        const d = HK.d[y] || {}, val = (k, yy = y) => HK.d[yy]?.[k]?.[g] || 0, T = (yy = y) => [...KT_NR, 'AUS'].reduce((a, k) => a + val(k, yy), 0);
+        const tot = T(), y0 = Y.includes(y - 10) ? y - 10 : Y[0], t0 = T(y0), sh = (ks, yy) => ks.reduce((a, k) => a + val(k, yy), 0);
+        const parts = (tr.length ? [['aus den Trägerkantonen', tr], ['aus anderen Kantonen', KT_NR.filter((k) => !tr.includes(k))]] : [['aus der Schweiz', KT_NR]]).concat([['aus dem Ausland', ['AUS']]]);
+        $('.hz-tiles', b).innerHTML = `<div class="tiles">${[[`${fmt(tot)}`, `Studierende ${syH(y)}`, 'nach Wohnkanton vor Studienbeginn'], ...parts.map(([l, ks]) => { const a = sh(ks, y) / tot, a0 = t0 ? sh(ks, y0) / t0 : null;
+          return [pct(a, 0), l, a0 == null || y0 === y ? '' : `${a >= a0 ? '+' : '−'}${fmt(Math.abs(a - a0) * 100, 0)} Prozentpunkte seit ${syH(y0)}`]; })].map(([v, l, dd]) => `<div class="tile"><div class="v">${v}</div><div class="l">${l}</div><div class="d">${dd}</div></div>`).join('')}</div>`;
+        // map: share of the FH's students per canton, quintile classes
+        const sv = KT_NR.map((k) => val(k) / tot), Q = quint(sv), mkt = (k) => { const all = Object.values(d[k] || {}).reduce((a, x) => a + x, 0); return all ? val(k) / all : null; };
+        const tipK = (k) => esc(`<b>${KTL[k]}</b><br>${fmt(val(k))} Studierende der ${kurz} (${pct(val(k) / tot, 1)})<br>${pct(mkt(k), 0)} aller FH-Studierenden aus ${KTL[k]} studieren hier${tr.includes(k) ? '<br><i>Trägerkanton</i>' : ''}`);
+        $('.hz-map', b).innerHTML = `<div class="qleg2">${HBL.map((c, i) => `<span><i style="background:${c}"></i>${fmt(Q.ed[i] * 100, 1)}–${fmt(Q.ed[i + 1] * 100, 1)} %</span>`).join('')}</div>
+          <svg viewBox="0 0 ${GEO.breite} ${GEO.hoehe}" class="hz-svg">${GEO.kantone.map((c) => { const k = KT_NR[+c.id - 1], v = val(k) / tot, ci = Q.cls(v);
+            return `<path d="${c.d}" data-k="${k}" class="hz-k${tr.includes(k) ? ' tr' : ''}" fill="${ci < 0 ? '#f3f5f7' : HBL[ci]}" data-tip="${tipK(k)}"/>`; }).join('')}${(GEO.seen || []).map((c) => `<path d="${c.d}" fill="#dbe7f3" pointer-events="none"/>`).join('')}
+          ${GEO.kantone.filter((c) => tr.includes(KT_NR[+c.id - 1])).map((c) => `<path d="${c.d}" class="hz-tro"/>`).join('')}</svg>`;
+        // ranking: top cantons + abroad
+        const rows = [...KT_NR, 'AUS'].map((k) => ({ k, v: val(k) })).filter((r) => r.v).sort((a, b2) => b2.v - a.v), mx = rows[0]?.v || 1, top = rows.slice(0, 14), rest = rows.slice(14);
+        $('.hz-rank', b).innerHTML = top.map((r) => `<div class="hz-r${tr.includes(r.k) ? ' tr' : ''}" data-k="${r.k}" data-tip="${r.k === 'AUS' ? esc(`<b>Ausland</b><br>${fmt(r.v)} Studierende (${pct(r.v / tot, 1)})`) : tipK(r.k)}">${ktLab(r.k)}<span class="hz-b"><i style="width:${(100 * r.v / mx).toFixed(1)}%"></i></span><b>${pct(r.v / tot, 0)}</b><span class="muted">${fmt(r.v)}</span></div>`).join('')
+          + (rest.length ? `<p class="small muted" style="margin:6px 0 0">übrige ${rest.length} Kantone zusammen: ${pct(rest.reduce((a, r) => a + r.v, 0) / tot, 0)}</p>` : '');
+        const hl = (k) => b.querySelectorAll('[data-k]').forEach((x) => x.classList.toggle('on', x.dataset.k === k));
+        b.querySelectorAll('[data-k]').forEach((x) => { x.onmouseenter = () => hl(x.dataset.k); x.onmouseleave = () => hl(null); if (x.dataset.k !== 'AUS') { x.style.cursor = 'pointer'; x.onclick = () => { location.hash = `#/nachwuchs/kantone/${x.dataset.k}`; }; } });
+      };
+      yearSwitch($('.hz-y', b), Y, y, (v) => { y = v; paint(); }, { label: syH });
+      paint();
+    },
+    table: () => tableHtml(['Wohnkanton', ...Y.map(syH)], [...KT_NR, 'AUS'].map((k) => [KTL[k], ...Y.map((yy) => HK.d[yy]?.[k]?.[g] || 0)])) });
+}
+// overview page: matrix FH × canton
+function drawHerkunftMatrix(el) {
+  if (!HK) return; const Y = HK.jahre; let y = Y.at(-1);
+  const groups = [['BFH', 'org:bfh'], ['HES-SO', 'org:hesso'], ['FHNW', 'org:fhnw'], ['HSLU', 'org:hslu'], ['SUPSI', 'org:supsi'], ['OST', 'org:ost'], ['FHGR', 'org:fhgr'], [ZFHG, 'org:zhaw'], ['Kalaidos', 'org:kalaidos'], ['EHSM', 'org:ehsm']];
+  card(el, { title: 'Woher kommen die Studierenden?', kz: ['K-STU-06'], src: ['bfs-shis-wohnkanton', 'wappen'],
+    sub: 'Anteil der Studierenden jeder Fachhochschule nach Wohnkanton vor Studienbeginn (Zeile = 100 %) · Trägerkantone umrandet · Klick auf eine Zeile öffnet die Hochschule, auf einen Kanton die Seite Nachwuchs',
+    srcline: HK_SRC + ' · ZHAW, ZHdK und HWZ nur gemeinsam (ZFH)',
+    draw: (b) => {
+      b.innerHTML = '<div class="controls"><div class="ysw-host hz-y"></div></div><div class="hz-mx"></div>';
+      const paint = () => {
+        const d = HK.d[y] || {}, cols = [...KT_NR, 'AUS'], gs = groups.filter(([gg]) => cols.some((k) => d[k]?.[gg]));
+        const tot = (gg) => cols.reduce((a, k) => a + (d[k]?.[gg] || 0), 0), Q = quint(gs.flatMap(([gg]) => cols.map((k) => (d[k]?.[gg] || 0) / tot(gg))));
+        const W = 1180, lw = 110, rw = 64, cw = (W - lw - rw) / cols.length, rh = 26, top = 40;
+        let s2 = cols.map((k, j) => { const cx = lw + j * cw + cw / 2; return `<g class="hz-col" data-c="${k}" style="cursor:${k === 'AUS' ? 'default' : 'pointer'}"><title>${esc(KTL[k])}</title><text x="${cx}" y="11" text-anchor="middle" font-size="10.5">${k === 'AUS' ? 'Ausl.' : k}</text>${k === 'AUS' ? '' : `<image href="img/wappen/${k}.svg" x="${cx - 6.5}" y="16" width="13" height="15"/>`}</g>`; }).join('');
+        s2 += `<text x="${W - 4}" y="11" text-anchor="end" font-size="10.5" fill="#5d6b78">Total</text>`;
+        gs.forEach(([gg, oid], i) => { const yy = top + i * (rh + 3), T = tot(gg), tr = traegerKt(oid), lab = gg === ZFHG ? 'ZFH' : gg;
+          s2 += `<g class="hz-row" data-o="${oid}" style="cursor:pointer"><text x="${lw - 8}" y="${yy + 17}" text-anchor="end" font-size="12" font-weight="600">${esc(lab)}</text>`;
+          cols.forEach((k, j) => { const v = d[k]?.[gg] || 0, sh = T ? v / T : 0, ci = Q.cls(sh), c = ci < 0 ? '#f6f7f9' : HBL[ci];
+            s2 += `<g data-tip="${esc(`<b>${esc(lab)} · ${KTL[k]}</b><br>${fmt(v)} Studierende (${pct(sh, 1)})${tr.includes(k) ? '<br><i>Trägerkanton</i>' : ''}`)}"><rect x="${lw + j * cw + 0.5}" y="${yy}" width="${cw - 1}" height="${rh}" rx="3" fill="${c}"${tr.includes(k) ? ' stroke="#1b2a3a" stroke-width="1.6"' : ''}/>${sh >= 0.005 ? `<text x="${lw + j * cw + cw / 2}" y="${yy + 17}" text-anchor="middle" font-size="10" fill="${ci >= 3 ? '#fff' : '#1b2a3a'}" pointer-events="none">${fmt(sh * 100, 0)}</text>` : ''}</g>`; });
+          s2 += `<text x="${W - 4}" y="${yy + 17}" text-anchor="end" font-size="11" fill="#5d6b78">${fmt(T)}</text></g>`; });
+        $('.hz-mx', b).innerHTML = `<div class="qleg2">${HBL.map((c, i) => `<span><i style="background:${c}"></i>${fmt(Q.ed[i] * 100, 1)}–${fmt(Q.ed[i + 1] * 100, 1)} %</span>`).join('')}<span class="muted">Zahl = Anteil in %</span></div>
+          <div class="hz-scroll"><svg viewBox="0 0 ${W} ${top + gs.length * (rh + 3)}" class="hz-msvg">${s2}</svg></div>`;
+        b.querySelectorAll('.hz-row').forEach((r) => (r.onclick = () => { location.hash = `#/org/${short(r.dataset.o)}`; }));
+        b.querySelectorAll('.hz-col').forEach((c) => { if (c.dataset.c !== 'AUS') c.onclick = () => { location.hash = `#/nachwuchs/kantone/${c.dataset.c}`; }; });
+      };
+      yearSwitch($('.hz-y', b), Y, y, (v) => { y = v; paint(); }, { label: syH });
+      paint();
+    },
+    table: () => { const d = HK.d[y] || {}, cols = [...KT_NR, 'AUS']; return tableHtml(['Hochschule', ...cols, 'Total'], groups.map(([gg]) => [gg, ...cols.map((k) => d[k]?.[gg] || 0), cols.reduce((a, k) => a + (d[k]?.[gg] || 0), 0)])); } });
+}
+
 // ---------- Nachwuchs (UC-FP-01): the analysis module js/nachwuchs.js (generated by tools/build_sek2.py), data loaded on first visit
 let NWD, NWI;
 async function pageNachwuchs(sec, par) {
@@ -1540,7 +1627,7 @@ const NW_KTN = { Zürich: 'ZH', Bern: 'BE', Luzern: 'LU', Graubünden: 'GR', Tes
 const nwIcon = () => NAV.find((n) => n.id === 'nachwuchs').ic;
 const nwBox = (title, links) => `<div class="nwlk"><span class="nwlk-ic">${nwIcon()}</span><div><b>Nachwuchs</b> <span class="muted">· ${title}</span><p>${links.filter(Boolean).join('<i>·</i>')}</p></div></div>`;
 function nwOrgBox(o) {
-  const t = (typeof ORG !== 'undefined' && ORG?.struktur?.[o.id]?.traeger) || '', one = t.match(/^Kanton (\S[^(]*?)\s*$/), kts = one ? [NW_KTN[one[1]]].filter(Boolean) : /^(Kanton|Konkordat)/.test(t) ? (t.match(/\b[A-Z]{2}\b/g) || []).filter((k) => KT_NR.includes(k)) : [];
+  const kts = traegerKt(o.id);
   return nwBox(`Wer kommt an die ${esc(o.kurz)}?`, [NW_FH[o.id] ? `<a href="#/nachwuchs/szenarien/fh-${encodeURIComponent(NW_FH[o.id])}">BFS-Szenario bis 2035 für die ${esc(o.kurz)}</a>` : '',
     '<a href="#/nachwuchs/stroeme">Woher kommen die Studierenden? (Wohnkanton → FH)</a>',
     kts.length ? `Maturitätsquote und Lehre ${kts.length > 1 ? 'in den Trägerkantonen' : 'im Trägerkanton'}: ${kts.map((k) => `<a href="#/nachwuchs/kantone/${k}">${k}</a>`).join(' ')}` : '']);
