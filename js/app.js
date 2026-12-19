@@ -374,12 +374,14 @@ async function projectList(el, o) {
     && FACETS.every(([key, , fld]) => skip === key || F[key] == null || p[fld] === F[key]);
   const years = [...new Set(all.map((p) => p._y).filter(Boolean))].sort((a, b) => a - b);
   let f = all, shown = 0, lastY = null;
-  card(el, { title: `Projekte der ${o.kurz} in ARAMIS`, sub: `${fmt(all.length)} Projekte seit 2000 · filtern mit Klick auf Jahre oder Merkmale · Maus darüber für das Wichtigste, Klick für Details`,
+  card(el, { title: `Projekte der ${o.kurz} in ARAMIS`, sub: `${fmt(all.length)} Projekte seit 2000 · Maus über ein Projekt für das Wichtigste, Klick für Details`,
     kz: ['K-PRJ-06'], src: ['aramis'], srcline: AR_SRC,
     draw: (b) => {
-      b.innerHTML = `<div class="pf"><div class="pf-top"><input type="search" placeholder="In Titeln, Nummern und Zusammenfassungen suchen …" aria-label="Projekte durchsuchen">
-          <span class="pf-n" aria-live="polite"></span><button type="button" class="pf-reset" hidden>Filter zurücksetzen</button></div>
-        <div class="pf-hist" role="group" aria-label="Startjahr"></div><div class="pf-facets"></div></div>
+      b.innerHTML = `<div class="pf2"><div class="pf2-top"><label class="pf2-q"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2"/></svg>
+            <input type="search" placeholder="Titel, Nummer oder Stichwort …" aria-label="Projekte durchsuchen"></label>
+          <span class="pf-n" aria-live="polite"></span><button type="button" class="pf-reset" hidden>Zurücksetzen</button></div>
+        <div class="pf2-grid"><div class="pf2-y"><div class="pf2-lab">Startjahr <small>Klick = Jahr · Shift+Klick = Zeitraum</small></div><div class="pf-hist" role="group" aria-label="Startjahr"></div></div>
+          <div class="pf-facets pf2-f"></div></div></div>
         <ul class="plist pscroll"></ul>`;
       const ul = $('.plist', b), hist = $('.pf-hist', b), fac = $('.pf-facets', b), nEl = $('.pf-n', b), reset = $('.pf-reset', b);
       const item = (p, i) => `<li tabindex="0" role="button" data-i="${i}" data-tip="${esc(pTip(p))}"><div class="pt"><b>${esc(p.titel || '(ohne Titel)')}</b>${arLink(p)}</div><span>${esc(p.nr)} · ${esc(p.geldgeber)} · ${dat(p.start)} – ${dat(p.ende)} · ${chf(p.chf)} · ${esc(p.status || '')}${p.konf === 'medium' ? ' · Zuordnung mittel' : ''}</span></li>`;
@@ -393,12 +395,13 @@ async function projectList(el, o) {
           return `<button type="button" data-y="${y}" class="${on ? '' : 'off'}" data-tip="${y}: ${fmt(cnt[y])} Projekte<br><span class=tmuted>Klick: nur dieses Jahr · Shift+Klick: Zeitraum</span>" aria-label="${y}: ${cnt[y]} Projekte"><i style="height:${Math.max(cnt[y] ? 2 : 0, 46 * cnt[y] / mx)}px"></i>${y % 5 === 0 ? `<span>${y}</span>` : ''}</button>`; }).join('');
         fac.innerHTML = FACETS.map(([key, lab, fld]) => {
           const cc = {}; all.filter((p) => pass(p, key)).forEach((p) => { cc[p[fld]] = (cc[p[fld]] || 0) + 1; });
-          let vals = Object.entries(cc).sort((a, b2) => (key === 'c' ? C_ORDER.indexOf(a[0]) - C_ORDER.indexOf(b2[0]) : b2[1] - a[1]));
+          const vals = Object.entries(cc).sort((x, y2) => (key === 'c' ? C_ORDER.indexOf(x[0]) - C_ORDER.indexOf(y2[0]) : y2[1] - x[1]));
           if (vals.length < 2 && F[key] == null) return '';
-          const top = vals.slice(0, key === 'b' ? 7 : 5), rest = vals.slice(top.length);
-          if (F[key] != null && !top.some(([v]) => v === F[key])) top.push([F[key], cc[F[key]] || 0]);
-          return `<div class="pf-row"><span class="pf-l">${lab}</span>${top.map(([v, n]) => `<button type="button" class="chipf ${F[key] === v ? 'on' : ''}" data-k="${key}" data-v="${esc(v)}">${esc(v)} <small>${fmt(n)}</small></button>`).join('')}
-            ${rest.length ? `<select class="pf-more" data-k="${key}" aria-label="weitere ${lab}"><option value="">+ ${rest.length} weitere</option>${rest.map(([v, n]) => `<option value="${esc(v)}">${esc(v)} (${n})</option>`).join('')}</select>` : ''}</div>`; }).join('');
+          if (key === 's') return `<div class="pf2-lab">${lab}</div><span class="seg seg-s" role="group" aria-label="${lab}"><button type="button" data-k="s" data-v="" aria-pressed="${F.s == null}">alle</button>${vals.map(([v, n]) => `<button type="button" data-k="s" data-v="${esc(v)}" aria-pressed="${F.s === v}">${esc(v)} <small>${fmt(n)}</small></button>`).join('')}</span>`;
+          const mx = Math.max(1, ...vals.map((x) => x[1]));
+          return `<div class="pf2-lab">${lab}</div><div class="dd ${F[key] != null ? 'on' : ''}"><button type="button" class="dd-b" data-dd="${key}" aria-expanded="false">${F[key] != null ? esc(F[key]) : `alle <small>${vals.length}</small>`}<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+            ${F[key] != null ? `<button type="button" class="dd-x" data-k="${key}" data-v="" aria-label="${lab} zurücksetzen">×</button>` : ''}
+            <div class="dd-m" hidden role="listbox">${vals.map(([v, n]) => `<button type="button" role="option" class="dd-o ${F[key] === v ? 'on' : ''}" data-k="${key}" data-v="${esc(v)}"><span>${esc(v)}</span><i style="--w:${(100 * n / mx).toFixed(0)}%"></i><small>${fmt(n)}</small></button>`).join('')}</div></div>`; }).join('');
         const active = F.q || F.y0 != null || FACETS.some(([key]) => F[key] != null);
         nEl.innerHTML = `<b>${fmt(f.length)}</b> von ${fmt(all.length)}${F.y0 != null ? ` · ${F.y0 === F.y1 ? F.y0 : `${F.y0}–${F.y1}`}` : ''}${f.length ? ` · CHF ${fmt(f.reduce((a, p) => a + (p.chf || 0), 0))}` : ''}`;
         reset.hidden = !active;
@@ -408,8 +411,12 @@ async function projectList(el, o) {
         if (e.shiftKey && lastY != null) { F.y0 = Math.min(lastY, y); F.y1 = Math.max(lastY, y); }
         else if (F.y0 === y && F.y1 === y) { F.y0 = F.y1 = null; } else { F.y0 = F.y1 = y; lastY = y; }
         render(); };
-      fac.onclick = (e) => { const c = e.target.closest('.chipf'); if (!c) return; F[c.dataset.k] = F[c.dataset.k] === c.dataset.v ? null : c.dataset.v; render(); };
-      fac.onchange = (e) => { const s = e.target.closest('.pf-more'); if (s && s.value) { F[s.dataset.k] = s.value; render(); } };
+      const closeDD = () => fac.querySelectorAll('.dd-m').forEach((m) => { m.hidden = true; m.previousElementSibling?.setAttribute?.('aria-expanded', 'false'); });
+      fac.onclick = (e) => {
+        const t = e.target.closest('.dd-b'); if (t) { const m = t.parentElement.querySelector('.dd-m'), open = m.hidden; closeDD(); m.hidden = !open; t.setAttribute('aria-expanded', open); e.stopPropagation(); return; }
+        const c = e.target.closest('[data-k]'); if (!c) return; const v = c.dataset.v || null; F[c.dataset.k] = c.classList.contains('dd-o') && F[c.dataset.k] === v ? null : v; render(); };
+      document.addEventListener('click', (e) => { if (!e.target.closest('.dd')) closeDD(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDD(); });
       reset.onclick = () => { Object.keys(F).forEach((x) => (F[x] = x === 'q' ? '' : null)); $('input', b).value = ''; lastY = null; render(); };
       $('input', b).oninput = (e) => { F.q = e.target.value.toLowerCase(); render(); };
       ul.onscroll = () => { if (ul.scrollTop + ul.clientHeight > ul.scrollHeight - 200) more(); };
