@@ -154,16 +154,18 @@ const signetSvg = (id, x, y, w = 40) => { const o = orgById(id); return o?.signe
 const signetImg = (id, w = 40) => { const o = orgById(id); return o?.signet ? `<img class="signet" src="${esc(o.signet.datei)}" width="${w}" height="${w / 2}" alt="" title="Signet ${esc(o.kurz)}">` : ''; };
 function barsH(el, items, { unit = '', valueFmt = fmt, maxV = 0 } = {}) {
   const sig = items.some((d) => orgById(d.id)?.signet), ico = !sig && items.some((d) => FB_ICON[d.id]), sw = sig ? 48 : ico ? 26 : 0;
-  const mine = store.mine, max = Math.max(maxV, ...items.map((d) => d.value), 1), rowH = 26, lw = 120 + sw, W = widthOf(el, 600), H = items.length * rowH + 4;
+  // FH bars: logo only (larger), name in the hover; text label only where an org has no signet
+  const SW = 60, mine = store.mine, max = Math.max(maxV, ...items.map((d) => d.value), 1), rowH = sig ? 34 : 26, lw = sig ? SW + 12 : 120 + sw, W = widthOf(el, 600), H = items.length * rowH + 4;
   const anyMe = items.some((d) => d.id === mine);
   el.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Balkendiagramm">${items.map((d, i) => {
     const w = Math.max(1, (W - lw - 90) * d.value / max), y = i * rowH + 3, me = d.id === mine;
     const fill = anyMe ? (me ? 'var(--accent)' : 'var(--grey-mark)') : 'var(--brand)';
     return `<g data-tip="${esc(d.label)}: ${valueFmt(d.value)} ${esc(unit)}${d.extra ? ' · ' + esc(d.extra) : ''}" ${d.href ? `onclick="location.hash='${d.href}'" style="cursor:pointer"` : ''}>
       <rect x="0" y="${y - 2}" width="${W}" height="${rowH}" fill="transparent"/>
-      <text x="${lw - 8 - sw}" y="${y + 14}" text-anchor="end" class="${me ? 'lbm' : 'lb'}">${esc(d.label)}</text>${sig ? signetSvg(d.id, lw - sw, y + 1) : ico ? fbIconSvg(d.id, lw - sw, y + 1, 18) : ''}
-      <rect x="${lw}" y="${y + 3}" width="${w}" height="${rowH - 10}" rx="3" fill="${fill}"/>
-      <text x="${lw + w + 6}" y="${y + 14}" class="${me ? 'lbm' : 'lb'} num">${valueFmt(d.value)}</text></g>`;
+      ${sig ? (orgById(d.id)?.signet ? signetSvg(d.id, 0, y, SW) : `<text x="${lw - 8}" y="${y + 18}" text-anchor="end" class="lb">${esc(d.label)}</text>`)
+        : `<text x="${lw - 8 - sw}" y="${y + 14}" text-anchor="end" class="${me ? 'lbm' : 'lb'}">${esc(d.label)}</text>${ico ? fbIconSvg(d.id, lw - sw, y + 1, 18) : ''}`}
+      <rect x="${lw}" y="${y + (sig ? 7 : 3)}" width="${w}" height="${sig ? 16 : rowH - 10}" rx="3" fill="${fill}"/>
+      <text x="${lw + w + 6}" y="${y + (sig ? 19 : 14)}" class="${me ? 'lbm' : 'lb'} num">${valueFmt(d.value)}</text></g>`;
   }).join('')}</svg>`;
 }
 function line(el, years, ser, { unit = '', valueFmt = fmt, height = 230 } = {}) {
