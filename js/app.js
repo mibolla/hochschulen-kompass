@@ -215,28 +215,119 @@ const STU_SRC = `Quelle: <a href="${'https://opendata.swiss/de/dataset/studieren
 const AR_SRC = 'Quelle: <a href="https://www.aramis.admin.ch" target="_blank" rel="noopener">ARAMIS – www.aramis.admin.ch</a> · FH-Zuordnung über Kontaktadresse';
 
 function pageHome() {
-  const y = lastYear(), i = yi(y), tot = series().at(-1), wb = series({ stufen: ['weiterbildung'] }).at(-1);
+  const y = lastYear(), i = yi(y), tot = series()[i], wb = series({ stufen: ['weiterbildung'] })[i], fr = series({ frauen: true })[i] / tot;
   const nAr = Object.values(AR.org).reduce((a, o) => a + o.n.reduce((s, v) => s + v, 0), 0);
-  main.innerHTML = `<div class="wrap hero"><div>
-    <p class="eyebrow">Offene Daten · ${currentOrgs().length} Fachhochschulen · seit 2000</p>
-    <h1>Was wollen Sie über die Fachhochschulen der Schweiz wissen?</h1>
-    <p class="lead">Studierende, Fachbereiche und Forschungsprojekte aller Fachhochschulen – vergleichbar über Hochschulen, Themen und Jahre, und für jede Zahl mit Quelle und Berechnung.</p>
-    <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2"/></svg>
-      <input id="q" type="search" placeholder="Hochschule oder Fachbereich, z. B. HSLU, Soziale Arbeit …" autocomplete="off" aria-label="Suche"><div class="results" id="res" hidden></div></div>
-    <div class="entries"><a class="entry" href="#/hochschulen"><b>Hochschulen</b><span>Steckbriefe und Entwicklung</span></a>
-      <a class="entry" href="#/themen"><b>Fachbereiche</b><span>Barometer im Vergleich</span></a>
-      <a class="entry" href="#/daten"><b>Daten &amp; Methodik</b><span>Quellen und Berechnungen</span></a></div></div>
-    <div><div class="tiles" style="grid-template-columns:1fr 1fr">
-      <div class="tile"><div class="v">${fmt(tot)}</div><div class="l">Studierende ${sy(y)}</div><div class="d">Bachelor, Master, Diplom</div></div>
-      <div class="tile"><div class="v">${fmt(wb)}</div><div class="l">in der Weiterbildung</div><div class="d">MAS, DAS, CAS u. a.</div></div>
-      <div class="tile"><div class="v">${pct(series({ frauen: true }).at(-1) / tot, 0)}</div><div class="l">Frauenanteil</div><div class="d">Bachelor, Master, Diplom</div></div>
-      <div class="tile"><div class="v">${fmt(nAr)}</div><div class="l">Bundesprojekte mit FH</div><div class="d">ARAMIS, Start seit 2000</div></div></div>
-      <p class="srcline">Quellen: BFS SHIS-studex; <a href="https://www.aramis.admin.ch" target="_blank" rel="noopener">ARAMIS</a> · <a href="#/daten">ⓘ Methode</a></p></div></div>
-    <div class="wrap page"><div id="c1"></div></div>`;
-  card($('#c1'), { title: 'Wie viele Studierende haben die Fachhochschulen seit 2000?', sub: 'Bachelor, Master und Diplom sowie Weiterbildung, Wintersemester', kz: ['K-STU-01', 'K-STU-05'], src: ['bfs-shis-studierende'], srcline: STU_SRC,
-    draw: (b) => line(b, STU.jahre, [{ label: 'Grundstudium', values: series(), color: 'var(--brand)', strong: true }, { label: 'Weiterbildung', values: series({ stufen: ['weiterbildung'] }), color: 'var(--faint)' }], { unit: 'Studierende' }),
-    table: () => tableHtml(['Studienjahr', 'Grundstudium', 'Weiterbildung'], STU.jahre.map((y, k) => [sy(y), series()[k], series({ stufen: ['weiterbildung'] })[k]])) });
+  const fy = FIN.jahre.at(-1), fi = FIN.jahre.length - 1;
+  const finTot = Object.entries(FIN.werte).reduce((a, [k, v]) => a + (k.split('|')[0] === 'org:andere-fh' ? 0 : v[fi] || 0), 0);
+  const ths = META.themen.filter((t) => t.id !== 'nicht-zuteilbar');
+  main.innerHTML = `<section class="h2o"><div class="wrap h2o-g"><div class="h2o-l">
+      <p class="eyebrow">Offene Daten · ${currentOrgs().length} Fachhochschulen · seit 2000</p>
+      <h1>Was wollen Sie über die Fachhochschulen der Schweiz wissen?</h1>
+      <p class="lead">Studierende, Fachbereiche, Forschungsprojekte, Finanzen und Organisation aller Fachhochschulen – vergleichbar über Hochschulen, Themen, Regionen und Jahre. Jede Zahl mit Quelle und Berechnung.</p>
+      <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2"/></svg>
+        <input id="q" type="search" placeholder="Hochschule oder Fachbereich, z. B. HSLU, Soziale Arbeit …" autocomplete="off" aria-label="Suche"><div class="results" id="res" hidden></div></div>
+      <div class="hchips">${[['#/hochschulen', 'Hochschulen'], ['#/themen', 'Fachbereiche'], ['#/projekte', 'Projekte'], ['#/organisation', 'Organisation'], ['#/daten', 'Daten & Methodik']].map(([h, l]) => `<a href="${h}">${l} →</a>`).join('')}</div>
+    </div><div class="h2o-r"><div id="hmap" class="hmap"></div><div id="hfh" class="hfh"></div>
+      <p class="hcap">Standorte der Fachhochschulen · Maus über Punkt oder Hochschule · Karte: <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a></p></div></div></section>
+    <section class="wrap hkpi" id="hkpi">
+      ${[[tot, 0, '', `Studierende ${sy(y)}`, 'Bachelor, Master, Diplom', '#/hochschulen'], [wb, 0, '', 'in der Weiterbildung', 'MAS, DAS, CAS u. a.', '#/hochschulen'],
+        [fr * 100, 0, ' %', 'Frauenanteil', 'im Grundstudium', '#/themen'], [nAr, 0, '', 'Bundesprojekte mit FH', 'ARAMIS, Start seit 2000', '#/projekte'],
+        [finTot / 1e9, 2, ' Mrd.', `Erlöse ${fy} (CHF)`, 'Lehre, Forschung, WB, DL', '#/daten']].map(([v, d, u, l, s2, h]) =>
+        `<a class="hk" href="${h}"><b data-to="${v}" data-d="${d}" data-u="${u}">0</b><span>${l}</span><em>${s2}</em></a>`).join('')}
+    </section>
+    <section class="wrap hsec"><div class="hsec-h"><div><h2>Wie die Fachhochschulen gewachsen sind</h2><p>Studierende im Grundstudium je Hochschule, Wintersemester 2000/01 bis ${sy(y)}. Bis 2022 weist das BFS die Zürcher (ZFH) und Ostschweizer (FHO) Fachhochschulen als Verbund aus.</p></div><div id="rsw" class="ysw-host"></div></div>
+      <div class="card hrace"><div id="race" class="race"></div><p class="srcline">${STU_SRC} · Grundstudium · <a href="#/hochschulen">alle Hochschulen →</a></p></div></section>
+    <section class="wrap hsec"><div class="hsec-h"><div><h2>Zwölf Fachbereiche – ein Blick</h2><p>Fläche = Studierende ${sy(y)}. Farbe = Wachstum der letzten zehn Jahre. Klick öffnet das Barometer.</p></div>
+      <div class="hleg"><span class="sw2" style="background:#c9d7e6"></span>schrumpfend/stabil <span class="sw2" style="background:#1f5fa8"></span>stark wachsend</div></div>
+      <div class="card"><div id="tmap" class="tmap"></div><p class="srcline">${STU_SRC} · Grundstudium · <a href="#/themen">alle Fachbereiche →</a></p></div></section>
+    <section class="wrap hsec"><h2>Weiter entdecken</h2><div class="hdisc" id="hdisc"></div></section>`;
   wireSearch();
+  // ---- animated key numbers
+  const kp = $('#hkpi'), run = () => kp.querySelectorAll('b[data-to]').forEach((b) => { const to = +b.dataset.to, d = +b.dataset.d, u = b.dataset.u, t0 = performance.now();
+    const st = (t) => { const k = Math.min(1, (t - t0) / 1100), e = 1 - Math.pow(1 - k, 3); b.textContent = (d ? (to * e).toFixed(d) : fmt(Math.round(to * e))) + u; if (k < 1 && b.isConnected) requestAnimationFrame(st); };
+    requestAnimationFrame(st); });
+  run();
+  // ---- map with all campuses
+  Promise.all([loadOrg(), loadGeo()]).then(() => homeMap());
+  // ---- race
+  homeRace();
+  // ---- treemap
+  homeTreemap(ths, i);
+  // ---- discover cards with mini charts
+  const arY = AR.jahre, arN = arY.map((_, k) => Object.values(AR.org).reduce((a, o) => a + (o.n[k] || 0), 0));
+  const finSer = FIN.jahre.map((_, k) => Object.entries(FIN.werte).reduce((a, [kk, v]) => a + (kk.startsWith('org:andere-fh') ? 0 : v[k] || 0), 0));
+  const mini = (vals, col = 'var(--brand)', bars = false) => { const W = 200, H = 46, mx = Math.max(...vals, 1);
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="dmini">${bars ? vals.map((v, k) => `<rect x="${(W * k / vals.length + 1).toFixed(1)}" y="${(H - H * v / mx).toFixed(1)}" width="${(W / vals.length - 2).toFixed(1)}" height="${(H * v / mx).toFixed(1)}" rx="1.5" fill="${col}"/>`).join('')
+      : `<polyline points="${vals.map((v, k) => `${(W * k / (vals.length - 1)).toFixed(1)},${(H - 2 - (H - 4) * v / mx).toFixed(1)}`).join(' ')}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/>`}</svg>`; };
+  const icons = currentOrgs().slice(0, 8).map((o) => signetImg(o.id, 44)).join('');
+  $('#hdisc').innerHTML = [
+    ['#/hochschulen', 'Hochschulen', `${currentOrgs().length} Steckbriefe mit Studierenden, Fachbereichen, Finanzen und Projekten`, `<div class="dlogos">${icons}</div>`],
+    ['#/projekte', 'Projekte', `${fmt(nAr)} Bundesprojekte nach Thema, Geldgeber und Grösse`, mini(arN.slice(0, -1), 'var(--accent)', true)],
+    ['#/organisation', 'Organisation', 'Departemente, Institute und Standorte – wer deckt welchen Fachbereich ab?', `<div class="dicons">${ths.slice(0, 8).map((t) => fbIcon(t.id, 22)).join('')}</div>`],
+    ['#/daten', 'Daten & Methodik', `Quellen, Kennzahlen, Prüfungen · Erlöse ${FIN.jahre[0]}–${fy}`, mini(finSer, '#2f8a57')],
+  ].map(([h, t, d, v]) => `<a class="dcard" href="${h}"><div class="dviz">${v}</div><b>${t} →</b><span>${d}</span></a>`).join('');
+}
+
+function homeMap() {
+  const el = $('#hmap'); if (!el || !GEO) return;
+  const g = GEO, orgs = currentOrgs(), P = {};
+  ORG.einheiten.filter((u) => !u.hist).forEach((u) => (u.standorte || []).forEach((sname) => { const o = GEO.orte[sname]; if (!o || !orgs.some((x) => x.id === u.fh)) return;
+    const p = (P[o.name] ??= { ...o, fh: new Set(), units: [] }); p.fh.add(u.fh); p.units.push(u); }));
+  const places = Object.values(P), mxU = Math.max(...places.map((p) => p.units.length));
+  el.innerHTML = `<svg viewBox="-8 -8 ${g.breite + 16} ${g.hoehe + 16}" role="img" aria-label="Karte der FH-Standorte">
+    ${g.kantone.map((c) => `<path d="${c.d}" class="hk-kt"><title>${KT_NR[+c.id - 1]}</title></path>`).join('')}
+    ${(g.seen || []).map((c) => `<path d="${c.d}" class="hk-see"/>`).join('')}
+    ${places.sort((a, b) => b.units.length - a.units.length).map((p, k) => `<g class="hk-p" data-k="${k}" data-fh="${[...p.fh].join(' ')}" data-tip="${esc(`<b>${esc(p.name)}</b> (${p.kt})<br>${[...p.fh].map((f) => `<b>${esc(orgById(f).kurz)}</b>: ${p.units.filter((u) => u.fh === f).map((u) => esc(u.kurz || u.name)).slice(0, 6).join(', ')}`).join('<br>')}`)}">
+      <circle cx="${p.x}" cy="${p.y}" r="${(10 + 16 * Math.sqrt(p.units.length / mxU)).toFixed(1)}" class="hk-halo"/><circle cx="${p.x}" cy="${p.y}" r="${(5.5 + 8 * Math.sqrt(p.units.length / mxU)).toFixed(1)}" class="hk-dot"/></g>`).join('')}
+  </svg>`;
+  el.querySelectorAll('.hk-p').forEach((n, k) => { n.style.animationDelay = `${k * 25}ms`; n.onclick = () => { const f = n.dataset.fh.split(' '); if (f.length === 1) location.hash = `#/org/${short(f[0])}`; }; });
+  const fhEl = $('#hfh');
+  fhEl.innerHTML = orgs.map((o) => `<a href="#/org/${short(o.id)}" data-fh="${o.id}" title="${esc(o.name)}">${signetImg(o.id, 52) || `<b>${esc(o.kurz)}</b>`}</a>`).join('');
+  const hl = (id) => { el.classList.toggle('dim', !!id); el.querySelectorAll('.hk-p').forEach((n) => n.classList.toggle('on', !!id && n.dataset.fh.split(' ').includes(id))); fhEl.querySelectorAll('a').forEach((a) => a.classList.toggle('on', a.dataset.fh === id)); };
+  fhEl.querySelectorAll('a').forEach((a) => { a.onmouseenter = () => hl(a.dataset.fh); a.onmouseleave = () => hl(null); });
+  el.querySelectorAll('.hk-p').forEach((n) => { n.onmouseenter = () => { const f = n.dataset.fh.split(' '); fhEl.querySelectorAll('a').forEach((a) => a.classList.toggle('on', f.includes(a.dataset.fh))); }; n.onmouseleave = () => hl(null); });
+}
+
+function homeRace() {
+  const el = $('#race'), yrs = STU.jahre, N = 12, RH = 34;
+  const orgs = META.orgs.filter((o) => o.id !== 'org:andere-fh').map((o) => ({ o, s: series({ org: o.id }) })).filter((d) => d.s.some((v) => v > 0));
+  const mx = Math.max(...orgs.flatMap((d) => d.s));
+  el.style.height = `${N * RH}px`;
+  el.innerHTML = orgs.map((d, k) => `<a class="rr" href="#/org/${short(d.o.id)}" data-k="${k}"><span class="rl">${signetImg(d.o.id, 44)}<b>${esc(d.o.kurz)}</b></span><span class="rb"><i></i><em></em></span></a>`).join('');
+  const rows = [...el.querySelectorAll('.rr')];
+  const paint = (yy) => { const j = yi(yy), tot = orgs.reduce((a, d) => a + d.s[j], 0);
+    const rank = orgs.map((d, k) => ({ k, v: d.s[j] })).sort((a, b) => b.v - a.v);
+    rank.forEach((r, pos) => { const row = rows[r.k], d = orgs[r.k], on = r.v > 0 && pos < N;
+      row.style.transform = `translateY(${(on ? pos : N) * RH}px)`; row.style.opacity = on ? 1 : 0; row.style.pointerEvents = on ? '' : 'none';
+      row.querySelector('i').style.width = `${(100 * r.v / mx).toFixed(2)}%`; row.querySelector('em').textContent = r.v ? fmt(r.v) : '';
+      const old = d.o.bis ? ` · bis ${esc(d.o.bis.slice(0, 4))}` : '', nf = d.o.nachfolger?.length ? `<br><span class=tmuted>heute: ${d.o.nachfolger.map((x) => esc(orgById(x)?.kurz || x)).join(', ')}</span>` : '';
+      row.dataset.tip = `<b>${esc(d.o.name)}</b>${old}<br>${fmt(r.v)} Studierende ${sy(yy)} · Rang ${pos + 1}<br>${pct(tot ? r.v / tot : null, 1)} aller FH-Studierenden${nf}`; });
+  };
+  yearSwitch($('#rsw'), yrs, yrs[0], paint); paint(yrs[0]);
+  const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); setTimeout(() => $('#rsw .ysw-p')?.click(), 300); } }, { threshold: 0.4 });
+  io.observe(el);
+}
+
+function homeTreemap(ths, i) {
+  const el = $('#tmap'), W = 1000, H = 380;
+  const items = ths.map((t) => { const s = series({ thema: t.id }); return { t, v: s[i], c: i >= 10 && s[i - 10] ? s[i] / s[i - 10] - 1 : 0, w: series({ thema: t.id, frauen: true })[i] }; })
+    .filter((d) => d.v > 0).sort((a, b) => b.v - a.v);
+  const tot = items.reduce((a, d) => a + d.v, 0);
+  // squarified treemap
+  const out = [];
+  const worst = (row, w) => { const s = row.reduce((a, d) => a + d.a, 0), mx = Math.max(...row.map((d) => d.a)), mn = Math.min(...row.map((d) => d.a)); return Math.max(w * w * mx / (s * s), (s * s) / (w * w * mn)); };
+  const lay = (row, r) => { const s = row.reduce((a, d) => a + d.a, 0);
+    if (r.w >= r.h) { const cw = s / r.h; let yy = r.y; row.forEach((d) => { const hh = d.a / cw; out.push({ ...d, x: r.x, y: yy, w: cw, h: hh }); yy += hh; }); return { x: r.x + cw, y: r.y, w: r.w - cw, h: r.h }; }
+    const ch = s / r.w; let xx = r.x; row.forEach((d) => { const ww = d.a / ch; out.push({ ...d, x: xx, y: r.y, w: ww, h: ch }); xx += ww; }); return { x: r.x, y: r.y + ch, w: r.w, h: r.h - ch }; };
+  let rect = { x: 0, y: 0, w: W, h: H }, row = []; const rest = items.map((d) => ({ ...d, a: d.v / tot * W * H }));
+  while (rest.length) { const d = rest[0], side = Math.min(rect.w, rect.h);
+    if (!row.length || worst([...row, d], side) <= worst(row, side)) { row.push(d); rest.shift(); } else { rect = lay(row, rect); row = []; } }
+  if (row.length) lay(row, rect);
+  const col = (c) => { const k = Math.max(0, Math.min(1, (c + 0.05) / 0.5)); return `color-mix(in srgb, #1f5fa8 ${(25 + 75 * k).toFixed(0)}%, #e6edf4)`; };
+  el.innerHTML = out.map((d) => { const big = d.w > 150 && d.h > 80, mid = d.w > 80 && d.h > 50, dark = (d.c + 0.05) / 0.5 > 0.62;
+    return `<a class="tm ${dark ? 'dk' : ''}" href="#/thema/${d.t.id}" style="left:${(100 * d.x / W).toFixed(3)}%;top:${(100 * d.y / H).toFixed(3)}%;width:${(100 * d.w / W).toFixed(3)}%;height:${(100 * d.h / H).toFixed(3)}%;background:${col(d.c)}"
+      data-tip="${esc(`<b>${esc(d.t.label)}</b><br>${fmt(d.v)} Studierende ${sy(STU.jahre[i])} · ${pct(d.v / tot, 1)} aller<br>${d.c >= 0 ? '+' : ''}${pct(d.c, 0)} in zehn Jahren · ${pct(d.v ? d.w / d.v : null, 0)} Frauen`)}">
+      ${fbIcon(d.t.id, big ? 26 : 18)}${mid ? `<b>${esc(big ? d.t.label : shortTheme(d.t.label))}</b><span>${fmt(d.v)}${big ? ` · ${d.c >= 0 ? '+' : ''}${pct(d.c, 0)}` : ''}</span>` : ''}</a>`; }).join('');
 }
 function wireSearch() {
   const q = $('#q'), res = $('#res');
@@ -354,6 +445,9 @@ async function openProject(o, p, li) {
     body.innerHTML = `<p class="eyebrow">Projekt · ${esc(o.kurz)}</p><h2 id="drawer-h">${esc(p.titel || '(ohne Titel)')}</h2>
       ${other.length ? `<p class="small muted">${other.map(([l, t]) => `<span class="lang">${l}</span> ${esc(t)}`).join('<br>')}</p>` : ''}
       <p>${arLink(p, 'In ARAMIS öffnen ↗')} <span class="small muted">· Projektnummer wird kopiert, in der Suche einfügen</span></p>
+      ${x && (x.k_org || x.k_name) ? `<div class="pkontakt"><div class="pk-l">${x.k_name ? 'Kontaktperson und Organisation laut ARAMIS' : 'Organisation laut ARAMIS'}</div>
+        ${x.k_name ? `<div class="pk-n">${x.k_titel ? `<span class="muted">${esc(x.k_titel)}</span> ` : ''}${esc(x.k_name)}</div>` : ''}
+        <div class="pk-o">${signetImg(o.id, 40)}<span><b>${esc(x.k_org || '–')}</b>${x.k_einheit ? `<br><span class="muted">${esc(x.k_einheit)}</span>` : ''}</span></div>${x.k_name ? '' : '<div class="small muted" style="margin-top:4px">Keine Kontaktperson veröffentlicht (ARAMIS nennt seit 2024 nur noch die Organisation).</div>'}</div>` : ''}
       <dl class="facts">${facts.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
       <h3>Zusammenfassung</h3>${x ? (x.abstract ? x.abstract.split(/\n{2,}/).map((t) => `<p>${esc(t)}</p>`).join('') : '<p class="muted">In ARAMIS ist keine Zusammenfassung erfasst.</p>') : '<p class="muted">Lädt …</p>'}
       <p class="srcline">${AR_SRC} · Stand ${esc(META.quellen.aramis?.stand || '')} · bewilligte Gesamtkosten des Projekts, nicht der Anteil der Hochschule</p>`;
@@ -428,17 +522,36 @@ async function projectList(el, o) {
 }
 
 function pageThemes() {
-  const all = META.themen.filter((t) => t.id !== 'nicht-zuteilbar').map((t) => ({ ...t, s: series({ thema: t.id }) }));
-  main.innerHTML = band('<a href="#/">Start</a> › Fachbereiche', 'Themen', 'Fachbereiche im Vergleich', 'Die zwölf Fachbereiche der Fachhochschulen nach BFS. Wählen Sie einen Fachbereich für das Barometer: alle Hochschulen nebeneinander, Ihre Hochschule hervorgehoben.')
-    + `<div class="wrap page"><div class="controls"><div id="yr" class="ysw-host"></div></div><div class="themes" id="thg"></div>
-      <p class="srcline" style="margin-top:18px">${STU_SRC} · Grundstudium · Veränderung gegenüber zehn Jahren davor · <a href="#/daten">ⓘ Methode</a></p>
+  const all = META.themen.filter((t) => t.id !== 'nicht-zuteilbar').map((t) => ({ ...t, s: series({ thema: t.id }), w: series({ thema: t.id, frauen: true }), m: series({ thema: t.id, stufen: ['master'] }) }));
+  const y = lastYear(), i = yi(y), tot = series()[i], orgs = META.orgs.filter((o) => o.id !== 'org:andere-fh');
+  const dlt = (t, k) => { const b = i - k; return b >= 0 && t.s[b] ? t.s[i] / t.s[b] - 1 : null; };
+  const sg = (c) => (c == null ? '–' : `${c >= 0 ? '+' : ''}${pct(c, 0)}`);
+  main.innerHTML = band('<a href="#/">Start</a> › Fachbereiche', 'Themen', 'Fachbereiche im Vergleich', `Die zwölf Fachbereiche der Fachhochschulen nach BFS, Studierende ${sy(y)}. Maus über eine Kachel zeigt Kennzahlen und die grössten Hochschulen, über die Linie die Werte pro Jahr. Klick öffnet das Barometer.`)
+    + `<div class="wrap page"><div class="themes" id="thg"></div>
+      <p class="srcline" style="margin-top:18px">${STU_SRC} · Grundstudium (Bachelor, Master, Diplom) · Veränderung gegenüber zehn Jahren davor · <a href="#/daten">ⓘ Methode</a></p>
       <p class="note">Weitere Themen (Energie, Digitalisierung und KI, Gesundheit und Alter …) folgen mit Projekten und Publikationen – siehe Kompass-Taxonomie.</p></div>`;
-  const paint = (y) => {
-    const i = yi(y), b = i - 10, th = [...all].sort((p, q) => q.s[i] - p.s[i]);
-    $('#thg').innerHTML = th.map((t) => { const c = b >= 0 && t.s[b] ? t.s[i] / t.s[b] - 1 : null;
-      return `<a class="theme" href="#/thema/${t.id}"><h3>${fbIcon(t.id, 22, 'lead')}${esc(t.label)}</h3><div class="v">${fmt(t.s[i])}</div><div class="d">Studierende ${sy(y)}${c == null ? '' : ' · ' + (c >= 0 ? '+' : '') + pct(c, 0) + ' seit ' + sy(STU.jahre[b])}</div>${spark(t.s.slice(0, i + 1))}</a>`; }).join('');
-  };
-  yearSwitch($('#yr'), STU.jahre, lastYear(), paint); paint(lastYear());
+  const th = [...all].sort((p, q) => q.s[i] - p.s[i]);
+  $('#thg').innerHTML = th.map((t, r) => {
+    const v = t.s[i], fh = orgs.map((o) => ({ o, v: series({ org: o.id, thema: t.id })[i] })).filter((d) => d.v > 0).sort((p, q) => q.v - p.v);
+    const first = t.s.findIndex((x) => x > 0), peak = t.s.indexOf(Math.max(...t.s));
+    const tipHtml = `<b>${esc(t.label)}</b><br>${fmt(v)} Studierende ${sy(y)} · Rang ${r + 1} von ${th.length}
+      <table class="ttb"><tr><td>Anteil an allen FH-Studierenden</td><td>${pct(v / tot, 1)}</td></tr>
+      <tr><td>Frauenanteil</td><td>${pct(v ? t.w[i] / v : null, 0)}</td></tr><tr><td>davon Master</td><td>${pct(v ? t.m[i] / v : null, 0)}</td></tr>
+      <tr><td>Veränderung 1 / 5 / 10 Jahre</td><td>${sg(dlt(t, 1))} / ${sg(dlt(t, 5))} / ${sg(dlt(t, 10))}</td></tr>
+      <tr><td>Höchststand</td><td>${fmt(t.s[peak])} (${sy(STU.jahre[peak])})</td></tr>
+      <tr><td>Hochschulen mit Angebot</td><td>${fh.length}</td></tr></table>
+      <span class="tmuted">Grösste Hochschulen</span><br>${fh.slice(0, 4).map((d) => `${esc(d.o.kurz)}: ${fmt(d.v)} (${pct(d.v / v, 0)})`).join('<br>')}
+      ${first > 0 ? `<br><span class="tmuted">Erfasst seit ${sy(STU.jahre[first])}</span>` : ''}`;
+    const W = 240, H = 40, mx = Math.max(...t.s, 1), X = (k) => W * k / (STU.jahre.length - 1), Yv = (x) => H - 3 - (H - 6) * x / mx;
+    const pts = t.s.map((x, k) => (k < first ? null : `${X(k).toFixed(1)},${Yv(x).toFixed(1)}`)).filter(Boolean).join(' ');
+    const hits = t.s.map((x, k) => (k < first ? '' : `<rect x="${(X(k) - W / STU.jahre.length / 2).toFixed(1)}" y="0" width="${(W / STU.jahre.length).toFixed(1)}" height="${H + 12}" fill="transparent" pointer-events="all" data-tip="${esc(`<b>${esc(t.label)} · ${sy(STU.jahre[k])}</b><br>${fmt(x)} Studierende${k ? ` · ${sg(t.s[k - 1] ? x / t.s[k - 1] - 1 : null)} zum Vorjahr` : ''}<br>Frauenanteil ${pct(x ? t.w[k] / x : null, 0)}`)}"/>`)).join('');
+    const sp = `<svg class="tsp" viewBox="0 0 ${W} ${H + 12}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="var(--brand)" stroke-width="1.8" vector-effect="non-scaling-stroke"/><circle cx="${X(i)}" cy="${Yv(v)}" r="3" fill="var(--brand)"/>
+      <text x="${X(first)}" y="${H + 11}" font-size="9" fill="var(--muted)">${STU.jahre[first]}</text><text x="${W}" y="${H + 11}" font-size="9" fill="var(--muted)" text-anchor="end">${y}</text>${hits}</svg>`;
+    const c = dlt(t, 10);
+    return `<a class="theme" href="#/thema/${t.id}" data-tip="${esc(tipHtml)}"><h3>${fbIcon(t.id, 22, 'lead')}${esc(t.label)}</h3><div class="v">${fmt(v)}</div>
+      <div class="d">Studierende ${sy(y)}${c == null ? '' : ' · <b class="' + (c >= 0 ? 'up' : 'dn') + '">' + sg(c) + '</b> seit ' + sy(STU.jahre[i - 10])}</div>
+      <div class="tmeta"><span>${pct(v / tot, 0)} aller Studierenden</span><span>${pct(v ? t.w[i] / v : null, 0)} Frauen</span><span>${fh.length} FH</span></div>${sp}</a>`;
+  }).join('');
 }
 
 function pageTheme(id) {
@@ -742,7 +855,7 @@ async function pageProjects() {
       draw: (b) => {
         b.innerHTML = `<div class="pjmap-top"><span class="seg" role="group" aria-label="Messgrösse"><button type="button" data-lm="n" aria-pressed="${lm === 'n'}">Anzahl Projekte</button><button type="button" data-lm="chf" aria-pressed="${lm === 'chf'}">Volumen CHF</button></span></div>
           <div class="omx-wrap"><table class="pjmap"><thead><tr><th></th>${ths.map((t) => `<th title="${esc(W.th[t])}"><span>${esc(W.th[t])}</span></th>`).join('')}</tr></thead><tbody>
-          ${os.map((o) => `<tr><th class="fh">${signetImg(W.org[o], 36)}<span>${esc(name('org', o))}</span></th>${ths.map((t) => { const v = cell.get(`${o}|${t}`) || 0, a = v ? 0.08 + 0.92 * Math.sqrt(v / mx) : 0;
+          ${os.map((o) => `<tr><th class="fh"><span>${esc(name('org', o))}</span>${signetImg(W.org[o], 48)}</th>${ths.map((t) => { const v = cell.get(`${o}|${t}`) || 0, a = v ? 0.08 + 0.92 * Math.sqrt(v / mx) : 0;
             return `<td style="--a:${a.toFixed(2)}" class="${a > 0.55 ? 'dk' : ''} ${F.org === o && F.th === t ? 'on' : ''}" data-o="${o}" data-t="${t}" ${v ? `data-tip="${esc(tip(o, t))}"` : ''}>${v ? f1(v) : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
         b.querySelectorAll('[data-lm]').forEach((x) => (x.onclick = () => { LM = x.dataset.lm; landscape(el); }));
         b.querySelectorAll('td[data-o]').forEach((td) => (td.onclick = () => { const o = +td.dataset.o, t = +td.dataset.t; const same = F.org === o && F.th === t; F.org = same ? null : o; F.th = same ? null : t; draw(); }));
