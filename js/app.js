@@ -586,11 +586,13 @@ const shortTheme = (l) => l.replace('Architektur, Bau- und Planungswesen', 'Arch
 const ARAMIS_SUCHE = 'https://www.aramis.admin.ch/Projektsuche/';
 const ARD = {};
 const dat = (d) => (d && d !== 'None' && d !== 'NaT' ? d.split('-').reverse().join('.') : '–');
-const arLink = (p, label = 'ARAMIS ↗') => `<a class="arlink" href="${ARAMIS_SUCHE}" target="_blank" rel="noopener" data-nr="${esc(p.nr)}" title="Öffnet das Projekt ${esc(p.nr)} in ARAMIS">${label}</a>`;
+const arLink = (p, label = 'ARAMIS ↗') => p.aid
+  ? `<a class="arlink-d" href="https://www.aramis.admin.ch/Grunddaten/?ProjectID=${+p.aid}&Sprache=de-CH" target="_blank" rel="noopener" title="Öffnet das Projekt ${esc(p.nr)} direkt in ARAMIS">${label}</a>`
+  : `<a class="arlink" href="${ARAMIS_SUCHE}" target="_blank" rel="noopener" data-nr="${esc(p.nr)}" title="Öffnet das Projekt ${esc(p.nr)} in ARAMIS">${label}</a>`;
 // one ARAMIS search per click (form fields from the public search page, pipelines/aramis/fetch.py) → lands on the project page;
 // fallback: search page + project number in the clipboard
 let ARS = null; fetch('data/aramis_suche.json').then((r) => (r.ok ? r.json() : null)).then((v) => (ARS = v)).catch(() => {});
-document.addEventListener('click', (e) => { const a = e.target.closest?.('a.arlink'); if (!a) return; e.stopPropagation();
+document.addEventListener('click', (e) => { if (e.target.closest?.('a.arlink-d')) { e.stopPropagation(); return; } const a = e.target.closest?.('a.arlink'); if (!a) return; e.stopPropagation();
   navigator.clipboard?.writeText(a.dataset.nr).catch(() => {});
   const f = ARS; if (!f || e.metaKey || e.ctrlKey || e.shiftKey) return; // default link behaviour (search page)
   e.preventDefault();
@@ -623,12 +625,12 @@ const RSHORT = { 'Wissenschaftliche Leitung': 'Leitung', 'Forschungspartner (Hoc
 function betHtml(b) {
   if (!b.length) return '<h3>Beteiligte laut ARAMIS</h3><p class="small muted">Noch nicht abgerufen (der Abruf aus ARAMIS läuft schrittweise).</p>';
   const m = new Map();
-  b.forEach(([r, o, e, ort, p]) => { const k = `${o}|${e}|${ort}|${p}`; const role = ROLE[r] || r || 'Beteiligt';
-    if (!m.has(k)) m.set(k, { o, e, ort, p, roles: [] }); if (!m.get(k).roles.includes(role)) m.get(k).roles.push(role); });
+  b.forEach(([r, o, e, ort, p, id, typ]) => { const k = `${o}|${e}|${ort}|${p}`; const role = ROLE[r] || r || 'Beteiligt';
+    if (!m.has(k)) m.set(k, { o, e, ort, p, id, typ, roles: [] }); if (!m.get(k).roles.includes(role)) m.get(k).roles.push(role); });
   const ord = (x) => Math.min(...x.roles.map((r) => (r.startsWith('Wissenschaft') ? 0 : r.startsWith('Forschung') ? 1 : r.startsWith('Umsetzung') ? 2 : 3)));
   const rows = [...m.values()].sort((x, y) => ord(x) - ord(y));
   return `<h3>Beteiligte laut ARAMIS <span class="small muted">(${rows.length})</span></h3><ul class="pbet2">${rows.map((x) => `<li><span class="pb-tags">${x.roles.map((r) => `<span class="pb-t ${ord({ roles: [r] }) === 2 ? 'u' : 'f'}" title="${esc(r)}">${esc(RSHORT[r] || r)}</span>`).join('')}</span>
-    <span><b>${esc(x.o || '–')}</b>${x.e && x.e.length > 2 ? ` · ${esc(x.e)}` : ''}${x.ort ? ` <span class="muted">· ${esc(x.ort)}</span>` : ''}${x.p ? ` <span class="muted">· ${esc(x.p)}</span>` : ''}</span></li>`).join('')}</ul>`;
+    <span>${x.typ === 'FH' && orgById(x.id) ? `<a class="pb-fh" href="#/org/${short(x.id)}">${signetImg(x.id, 18) || ''}<b>${esc(x.o)}</b></a>` : `<b>${esc(x.o || '–')}</b>`}${x.typ && x.typ !== 'FH' && x.typ !== 'Andere' ? ` <span class="pb-ty">${esc(x.typ === 'Firma' ? 'Firma · UID' : x.typ)}</span>` : ''}${x.e && x.e.length > 2 ? ` · ${esc(x.e)}` : ''}${x.ort ? ` <span class="muted">· ${esc(x.ort)}</span>` : ''}${x.p ? ` <span class="muted">· ${esc(x.p)}</span>` : ''}</span></li>`).join('')}</ul>`;
 }
 const DEPR = { 'R-DEP-01': 'Kontaktadresse nennt das Departement bzw. die Schule', 'R-DEP-02': 'Institut gehört laut Hochschule zu diesem Departement', 'R-DEP-03': 'Fachgebiet des Instituts passt nur zu diesem Departement', 'R-DEP-04': 'über das verknüpfte FH-Projekt der Hochschule', 'R-DEP-05': 'Titel oder Zusammenfassung nennt das Departement', 'R-DEP-06': 'früherer Schul-, Campus- oder Institutsname, von Hand zugeordnet' };
 function depHtml(dep, x) {

@@ -161,7 +161,7 @@ h2.sec { font-size: 1.25rem; margin: 30px 0 4px; } .sec-lead { margin-bottom: 12
 .plist li[role=button]:hover, .plist li.sel { background: var(--soft, #eef3f9); }
 .plist li[role=button]:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 .plist .pt { display: flex; gap: 10px; align-items: baseline; justify-content: space-between; }
-a.arlink { font-size: .78rem; white-space: nowrap; flex: none; }
+a.arlink, a.arlink-d { font-size: .78rem; white-space: nowrap; flex: none; }
 a.arlink[data-copied]::after { content: " · Nr. kopiert"; color: var(--muted); }
 #tip .tabs { display: block; margin-top: 4px; font-size: .8rem; line-height: 1.35; } #tip .tmuted { color: #9aa7b4; font-size: .78rem; } #tip { max-width: 380px; }
 #drawer-bg { position: fixed; inset: 0; background: rgba(20,30,40,.18); z-index: 900; }
@@ -718,3 +718,5 @@ table.omx { border-spacing: 2px; }
 .pb-t.u { background: #f6ecdf; color: #8a5414; }
 #drawer .plinks { font-size: .8rem; } #drawer .plinks li { padding: 3px 0; gap: 8px; } #drawer .plinks .kb { width: 18px; height: 18px; font-size: .64rem; }
 #drawer .srcline { font-size: .72rem; }
+.pb-fh { display: inline-flex; gap: 5px; align-items: center; color: inherit; text-decoration: none; } .pb-fh:hover b { text-decoration: underline; } .pb-fh img { height: 16px; width: auto; }
+.pb-ty { font-size: .64rem; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
