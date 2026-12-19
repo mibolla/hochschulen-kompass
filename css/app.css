@@ -352,3 +352,4 @@ table.omx { border-spacing: 2px; }
 .omx td.stt { min-width: 120px; }
 .omx td { min-width: 44px; } .omx td.stt { min-width: 140px; }
 .omx td.stt { min-width: 128px; padding-left: 6px; }
+.omx .uc-r { white-space: nowrap; }
