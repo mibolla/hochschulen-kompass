@@ -823,7 +823,7 @@ async function pageProjects() {
     + `<div class="wrap page"><div class="pj-bar" id="pjbar"></div><div id="pjtiles"></div>
       <div class="grid2"><div id="pjyear"></div><div id="pjsz"></div></div>
       <div class="grid2"><div id="pjorg"></div><div id="pjins"></div></div>
-      <div id="pjth"></div>
+      <div class="grid2"><div id="pjth"></div><div id="pjag"></div></div>
       <div id="pjmap"></div><div id="pjlist"></div>
       <p class="note">Projektpartner (Firmen, weitere Hochschulen) fehlen noch: Der offene ARAMIS-Export enthält keine Beteiligten, und nur ein Projekt ist zwei Fachhochschulen zugeordnet. Die Partner werden über den ARAMIS-Webservice ergänzt.</p></div>`;
   PRJ ??= await fetch('data/projekte.json').then((r) => r.json());
@@ -943,11 +943,12 @@ async function pageProjects() {
       <div class="tile"><div class="v">${med ? fmt(med) : '–'}</div><div class="l">typisches Projekt (Median CHF)</div><div class="d">die Hälfte ist kleiner, die Hälfte grösser</div></div>
       <button type="button" class="tile tbtn ${F.lauf ? 'on' : ''}" id="pjlauf"><div class="v">${fmt(lauf)}</div><div class="l">laufende Projekte</div><div class="d">${F.lauf ? 'Klick: wieder alle zeigen' : 'Klick: nur laufende zeigen'}</div></button></div>`;
     $('#pjlauf').onclick = () => { F.lauf = F.lauf ? null : 1; draw(); };
-    ['#pjyear', '#pjorg', '#pjins', '#pjth', '#pjsz', '#pjmap', '#pjlist'].forEach((x) => ($(x).innerHTML = ''));
+    ['#pjyear', '#pjorg', '#pjins', '#pjth', '#pjag', '#pjsz', '#pjmap', '#pjlist'].forEach((x) => ($(x).innerHTML = ''));
     years($('#pjyear'));
     bars($('#pjorg'), 'org', 'Welche Hochschulen?', 'Projekte nach Hochschule', { signet: true });
     bars($('#pjins'), 'ins', 'Wer fördert – mit welchem Instrument?', 'Innosuisse-Instrumente (aus der Projektnummer) und weitere Geldgeber', { limit: 9 });
     bars($('#pjth'), 'th', 'Welche Themen?', 'Innosuisse-Förderbereich aus der Projektnummer, sonst ARAMIS-Bereich', { limit: 10 });
+    bars($('#pjag'), 'ag', 'Welche Bundesstelle?', 'Fördernde Stelle des Bundes laut ARAMIS', { limit: 10 });
     bars($('#pjsz'), 'sz', 'Wie gross sind die Projekte?', 'bewilligte Gesamtkosten', { order: ["< 20'000", "20'000–100'000", "100'000–300'000", "300'000–1 Mio.", '> 1 Mio.', 'ohne Betrag'] });
     landscape($('#pjmap'));
     list($('#pjlist'));
