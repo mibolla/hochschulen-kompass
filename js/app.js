@@ -824,6 +824,151 @@ function pageTheme(id) {
   draw(); drawFin();
 }
 
+// ---------- Finanzierung (UC-FI-01): who pays, by which rules, and how the FH differ. Rules: research docs/recherche/fh-finanzierung-*.md, every figure linked to its source
+const FQ_SRC = 'https://disseminate.stats.swiss/rest/data/CH1.HSFIN,DF_HSFIN_FH_FINZQUELLE,1.0.0/all?startPeriod=2000&dimensionAtObservation=AllDimensions';
+const FIN_RULES = {
+  traeger: { wer: 'Trägerkanton(e)', basis: 'Je FH eigenes Gesetz, Konkordat oder Staatsvertrag', punkte: ['Finanzieren den Rest: Global- oder Restfinanzierung über einen mehrjährigen Leistungsauftrag.', 'Teils zahlen sie für eigene Studierende zuerst den FHV-Tarif (HSLU, OST, SUPSI), dann den Rest.', 'Grösster Geldgeber jeder öffentlichen FH.'], links: [] },
+  fhv: { wer: 'Andere Kantone (FHV)', basis: 'Interkantonale Fachhochschulvereinbarung FHV vom 12.6.2003', punkte: ['Der Wohnsitzkanton zahlt der FH eine Pauschale pro Studierende und Jahr.', 'Tarif je Fachbereichsgruppe, deckt 85 % der Ausbildungskosten (nach Gebühren, Infrastruktur, Bund).', 'Nur Bachelor und Master, keine Weiterbildung. 2025/26: 11\'300 bis 29\'800 CHF.'], links: [['FHV', 'https://be.lexwork.naz.ch/de/dta/439.21-1.pdf'], ['EDK-Tarife 2025–27', 'https://edudoc.ch/record/238091/files/FHV-Tarife_Studienjahre_2025-26_2026-27_d.pdf']] },
+  bund: { wer: 'Bund – Grundbeiträge SBFI', basis: 'HFKG (SR 414.20) Art. 47–51 · V-HFKG Art. 7–17', punkte: ['Der Bund trägt 30 % der Referenzkosten (ab 2027 «höchstens 30 %»).', 'Verteilt nach Leistung: 85 % Lehre, 15 % Forschung.', 'Zahlungsrahmen 2025–2028: 2\'397 Mio. CHF.'], links: [['HFKG', 'https://www.fedlex.admin.ch/eli/cc/2014/691/de'], ['V-HFKG', 'https://www.fedlex.admin.ch/eli/cc/2016/741/de'], ['BB 2025–28', 'https://www.fedlex.admin.ch/eli/fga/2024/2532/de']] },
+  foerderung: { wer: 'Forschungsförderung', basis: 'FIFG (SR 420.1) · Innosuisse-Gesetz · EU-Programmabkommen', punkte: ['Innosuisse zahlt die direkten Kosten der Hochschule; der Umsetzungspartner trägt 40–60 % des Projekts.', 'SNF-Projektförderung offen für FH; Overhead höchstens 15 %.', 'EU: Horizon Europe 2021–24 nicht assoziiert, ab 2025 wieder assoziiert.'], links: [['FIFG', 'https://www.fedlex.admin.ch/eli/cc/2013/786/de'], ['BB Innosuisse 2025–28', 'https://www.fedlex.admin.ch/eli/fga/2024/2458/de'], ['SBFI EU-Programme', 'https://www.sbfi.admin.ch/de/eu-programme-fuer-forschung-und-innovation']] },
+  gebuehren: { wer: 'Studierende – Gebühren', basis: 'Gebührenordnungen der Träger; FHV Art. 10', punkte: ['Bachelor/Master: 700–1\'000 CHF pro Semester an öffentlichen FH, Zuschlag für Bildungsausländer:innen.', 'Weiterbildung (CAS, DAS, MAS) mindestens kostendeckend (WeBiG Art. 9).', 'Erhöhungen seit 2025: HES-SO, FHNW, BFH, SUPSI (ab 2027/28).'], links: [] },
+  dritte: { wer: 'Dritte und übrige', basis: 'Verträge, Aufträge, Weiterbildung, Private', punkte: ['Aufträge und Dienstleistungen für Wirtschaft und Verwaltung.', 'Weiterbildungserträge von Firmen und Privaten.', 'Übrige Erträge (Mieten, Verkäufe u. a.).'], links: [] },
+};
+const FIN_FH = [ // Trägerschaft, Mechanismus, Gebühren je FH (Recherche, Stand 12/2026)
+  ['org:bfh', 'BE', 'Leistungsauftrag (4 J.), pauschaler Kantonsbeitrag', 'https://be.lexwork.naz.ch/de/dta/435.411.pdf', 850, '2\'550'],
+  ['org:hesso', 'BE, FR, VD, VS, NE, GE, JU', 'Budget des Comité gouvernemental; Kantone 5 % fix, 50 % nach Studierenden, 45 % Standortvorteil', 'https://silgeneve.ch/legis/program/books/rsg/htm/rsg_c1_27.htm', 700, '1\'500'],
+  ['org:fhnw', 'AG, BL, BS, SO', 'Globalbeitrag als Restfinanzierung; 80 % nach Wohnsitz, 20 % nach Studienort', 'https://so.ch/fileadmin/internet/staatskanzlei/stk-volksrechte/pdf/2005/229-2004-staatsv-beil.pdf', 750, '1\'000 / ≥ 5\'000'],
+  ['org:hslu', 'LU, UR, SZ, OW, NW, ZG', 'FHV-Tarif für eigene Studierende + Restfinanzierung; Standortvorteil 6 % des Umsatzes', 'https://zg.lexwork.naz.ch/de/dta/414.31.pdf', 800, '1\'300'],
+  ['org:ost', 'SG, SZ, GL, AR, AI, TG, FL', 'FHV + Zuschlag je Fachbereich (28.65–62.49 %); SG Pauschale inkl. FHV', 'https://sg.lexwork.naz.ch/de/dta/218.21.pdf', 1000, '1\'500'],
+  ['org:fhgr', 'GR', 'Leistungsauftrag mit Globalbeitrag', 'https://gr.lexwork.naz.ch/de/dta/427.200.pdf', 960, '1\'550 ?'],
+  ['org:zhaw', 'ZH', 'Kantonsrat bewilligt Kostenbeitrag je Hochschule (Globalbudget)', 'https://zhdk.ch/file/live/3f/3fc430c50188573a219fadaa82e8b6bfeb6f38b2/fachhochschulgesetz_414.10_2.4.07_95_fahg.pdf', 720, '1\'220'],
+  ['org:zhdk', 'ZH', 'Kantonsrat bewilligt Kostenbeitrag je Hochschule (Globalbudget)', 'https://zhdk.ch/file/live/3f/3fc430c50188573a219fadaa82e8b6bfeb6f38b2/fachhochschulgesetz_414.10_2.4.07_95_fahg.pdf', 720, '1\'220'],
+  ['org:supsi', 'TI', 'FHV-Äquivalent pro Tessiner Studierende + Betriebs- und Infrastrukturbeitrag', 'https://www3.ti.ch/COMUNICAZIONI/240933/M8438%20Politica%20universitaria%202025-2028.pdf', 800, '1\'600'],
+];
+const FHV_TARIF = [['Musik, Film, Theater, Kunst', 29800], ['Land-/Forstw., Chemie, Life Sciences', 29100], ['Technik und IT', 24300], ['Architektur, Bau, Planung', 21900], ['Design', 20900], ['Gesundheit', 16200], ['Soziale Arbeit, Psychologie, Linguistik', 12800], ['Wirtschaft und Dienstleistungen', 11300]];
+
+function pageFinance() {
+  const Q = FIN.quellen; if (!Q?.jahre) return notFound();
+  const fy = Q.jahre.at(-1), ref = fundRow('', fy), T = ref.total, L = FIN.leistungen, TH = [...new Set(Object.keys(FIN.werte).map((k) => k.split('|')[1]))];
+  const lei = L.map((l) => ({ ...l, v: Object.keys(FIN.werte).filter((k) => k.endsWith(`|${l.id}`)).reduce((a, k) => a + (FIN.werte[k][FIN.jahre.indexOf(fy)] || 0), 0) }));
+  const kt = ref.g.traeger + ref.g.fhv, bu = ref.g.bund + ref.g.foerderung;
+  const SRC = `Quelle: <a href="${FQ_SRC}" target="_blank" rel="noopener">BFS, Finanzen der FH nach Finanzierungsquelle</a> (K-FIN-05) · <a href="https://statistik.admin.ch/de/asset/36998501" target="_blank" rel="noopener">BFS, Betriebserlöse nach Leistung</a> (K-FIN-04) · öffentliche FH ohne PH`;
+  main.innerHTML = band('<a href="#/">Start</a> › Finanzierung', 'Finanzierung', 'Wie werden die Fachhochschulen finanziert?', `Sechs Geldgeber mit eigenen Regeln finanzieren die öffentlichen Fachhochschulen – ${fmt(T / 1e9, 2)} Mrd. CHF im Jahr ${fy}. Wer zahlt, nach welchen Regeln, wofür das Geld eingesetzt wird und wie sich die Hochschulen unterscheiden.`)
+    + `<div class="wrap page">
+      <div class="tiles fi-k">
+        <div class="tile"><div class="v">${pct(kt / T, 0)}</div><div class="l">Kantone</div><div class="d">Trägerkantone ${pct(ref.g.traeger / T, 0)} · andere Kantone (FHV) ${pct(ref.g.fhv / T, 0)}</div></div>
+        <div class="tile"><div class="v">${pct(bu / T, 0)}</div><div class="l">Bund</div><div class="d">Grundbeiträge ${pct(ref.g.bund / T, 0)} · Forschungsförderung ${pct(ref.g.foerderung / T, 0)}</div></div>
+        <div class="tile"><div class="v">${pct(ref.g.gebuehren / T, 0)}</div><div class="l">Studierende</div><div class="d">Studien- und Weiterbildungsgebühren</div></div>
+        <div class="tile"><div class="v">${pct(ref.g.dritte / T, 0)}</div><div class="l">Dritte</div><div class="d">Aufträge, Private, übrige Erträge</div></div></div>
+      <div id="fi-flow"></div><div id="fi-rules"></div><div id="fi-bund"></div><div id="fi-mix"></div><div id="fi-ts"></div><div class="grid2"><div id="fi-tarif"></div><div id="fi-geb"></div></div></div>`;
+
+  // ① flow, interactive: FH × Fachbereich. Six funder groups (K-FIN-05) exist per FH only and are not linked to activities;
+  // the revenue table (K-FIN-04) links three funders (Kantone, Bund, Dritte) to the four activities, also per Fachbereich.
+  const G3 = FIN.geldgeber, G3COL = { kanton: GCOL.traeger, bund: GCOL.bund, dritte: GCOL.dritte }, fyI = FIN.jahre.indexOf(fy);
+  const g3v = (org, th, lei, g) => Object.entries(G3.werte).reduce((a2, [k, v]) => { const [o, t, l, gg] = k.split('|'); return (!org || o === org) && (!th || t === th) && (!lei || l === lei) && (!g || gg === g) ? a2 + (v[fyI] || 0) : a2; }, 0);
+  const leiV = (org, th, l) => Object.entries(FIN.werte).reduce((a2, [k, v]) => { const [o, t, ll] = k.split('|'); return (!org || o === org) && (!th || t === th) && ll === l ? a2 + (v[fyI] || 0) : a2; }, 0);
+  const FS = { org: '', th: '', mode: '6' };
+  const flowSvg = (left, right, links, total, mid) => { const W = 1000, H = 380, pad = 6, cx = 485, cw = mid ? 60 : 0, xl = 262, xr = 755, gap = 8, T2 = total || 1;
+    const sc = (H - pad * 2 - gap * (Math.max(left.length, right.length) - 1)) / T2;
+    let y = pad; left.forEach((d) => { d.y = y; d.h = d.v * sc; y += d.h + gap; }); const lh = y - gap - pad;
+    y = pad + (lh - (right.reduce((a2, d) => a2 + d.v * sc, 0) + gap * (right.length - 1))) / 2; right.forEach((d) => { d.y = y; d.h = d.v * sc; y += d.h + gap; });
+    const rib = (x1, y1, x2, y2, h, c, tip) => h <= 0 ? '' : `<path d="M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2} L${x2},${y2 + h} C${(x1 + x2) / 2},${y2 + h} ${(x1 + x2) / 2},${y1 + h} ${x1},${y1 + h}Z" fill="${c}" opacity=".38" data-tip="${esc(tip)}"/>`;
+    let sv = '';
+    if (mid) { let ym = pad + (lh - T2 * sc) / 2; const y0 = ym;
+      left.forEach((d) => { sv += rib(xl, d.y, cx, ym, d.h, d.c, `<b>${esc(d.l)}</b><br>${mio(d.v, 1)} CHF · ${pct(d.v / T2, 0)}`); ym += d.h; });
+      ym = y0; right.forEach((d) => { sv += rib(cx + cw, ym, xr, d.y, d.h, d.c, `<b>${esc(d.l)}</b><br>${mio(d.v, 1)} CHF · ${pct(d.v / T2, 0)}`); ym += d.h; });
+      sv += `<rect x="${cx}" y="${y0}" width="${cw}" height="${T2 * sc}" rx="4" fill="#1b2a3a"/><text x="${cx + cw / 2}" y="${y0 + T2 * sc / 2 - 4}" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">${T2 >= 1e9 ? fmt(T2 / 1e9, 2) : fmt(T2 / 1e6, 0)}</text><text x="${cx + cw / 2}" y="${y0 + T2 * sc / 2 + 12}" text-anchor="middle" fill="#fff" font-size="10">${T2 >= 1e9 ? 'Mrd.' : 'Mio.'} CHF</text>`;
+    } else { const lo = Object.fromEntries(left.map((d) => [d.id, d.y])), ro = Object.fromEntries(right.map((d) => [d.id, d.y]));
+      links.forEach((k) => { const h = k.v * sc; sv += rib(xl, lo[k.s], xr, ro[k.t], h, G3COL[k.s], `<b>${esc(left.find((d) => d.id === k.s).l)} → ${esc(right.find((d) => d.id === k.t).l)}</b><br>${mio(k.v, 1)} CHF · ${pct(k.v / T2, 0)} des Totals<br>${pct(k.v / right.find((d) => d.id === k.t).v, 0)} der ${esc(right.find((d) => d.id === k.t).l)}`); lo[k.s] += h; ro[k.t] += h; }); }
+    left.forEach((d) => { sv += `<rect x="${xl - 14}" y="${d.y}" width="14" height="${Math.max(d.h, 1)}" fill="${d.c}" rx="2"/><text x="${xl - 22}" y="${d.y + d.h / 2 + 4}" text-anchor="end" font-size="13" fill="var(--ink)"><tspan font-weight="600">${esc(d.l)}</tspan> ${mio(d.v, 0)} · ${pct(d.v / T2, 0)}</text>`; });
+    right.forEach((d) => { sv += `<rect x="${xr}" y="${d.y}" width="14" height="${Math.max(d.h, 1)}" fill="${d.c}" rx="2"/><text x="${xr + 22}" y="${d.y + d.h / 2 + 4}" font-size="13" fill="var(--ink)"><tspan font-weight="600">${esc(d.l)}</tspan> ${mio(d.v, 0)} · ${pct(d.v / T2, 0)}</text>`; });
+    return `<svg class="chart fi-flow" viewBox="0 0 ${W} ${H}" role="img" aria-label="Finanzierungsfluss">${sv}</svg>`; };
+  const ths = META.themen.filter((t) => Object.keys(FIN.werte).some((k) => k.split('|')[1] === t.id));
+  const drawFlow = () => { const o = FS.org ? orgById(FS.org) : null, t = FS.th ? META.themen.find((x) => x.id === FS.th) : null, linked = !!t || FS.mode === '3';
+    const right = L.map((l) => ({ id: l.id, l: l.label, v: leiV(FS.org, FS.th, l.id), c: LCOL[l.id] })).filter((d) => d.v > 0), tot = right.reduce((a2, d) => a2 + d.v, 0);
+    let left, links = [];
+    if (linked) { left = G3.gruppen.map((g) => ({ id: g.id, l: g.label, v: g3v(FS.org, FS.th, null, g.id), c: G3COL[g.id] })).filter((d) => d.v > 0);
+      left.forEach((g) => right.forEach((r) => links.push({ s: g.id, t: r.id, v: g3v(FS.org, FS.th, r.id, g.id) }))); }
+    else { const fr = fundRow(FS.org, fy); left = Q.gruppen.map((g) => ({ id: g.id, l: g.label, v: fr.g[g.id], c: GCOL[g.id] })).filter((d) => d.v > 0); }
+    const what = `${o ? esc(o.kurz) : 'alle öffentlichen FH'}${t ? ` · ${esc(t.label)}` : ''}`;
+    $('#fi-flowc').innerHTML = '';
+    card($('#fi-flowc'), { title: `Woher das Geld kommt – wofür es eingesetzt wird (${fy})`, sub: `Mio. CHF, ${what} · ${linked ? 'drei Geldgeber, direkt mit den Leistungen verknüpft' : 'sechs Geldgeber links, Leistungen rechts – dieselbe Summe, in der Statistik nicht verknüpft'}`, kz: ['K-FIN-05', 'K-FIN-04'], src: ['bfs-shis-finanzen'], srcline: SRC,
+      draw: (b) => { b.innerHTML = tot ? flowSvg(left, right, links, tot, !linked) + `<p class="small muted">${linked ? 'Bänder = Geldgeber → Leistung laut BFS (Betriebserlöse nach Geldgeber). «Dritte» enthält hier auch die Studiengebühren, «Bund» auch die Forschungsförderung.' : 'Die Finanzstatistik weist die sechs Geldgeber nur je Hochschule aus, nicht je Leistung oder Fachbereich – darum treffen sich die Bänder in der Mitte. Für die direkte Verknüpfung «drei Geldgeber» wählen.'}</p>` : '<p class="note">Für diese Auswahl weist die Finanzstatistik keine Erlöse aus.</p>'; },
+      table: () => tableHtml(linked ? ['Geldgeber', ...right.map((r) => `${r.l} CHF`), 'Total CHF'] : ['Seite', 'Posten', 'CHF', 'Anteil %'],
+        linked ? left.map((g) => [g.l, ...right.map((r) => links.find((k) => k.s === g.id && k.t === r.id)?.v || 0), g.v]) : [...left.map((d) => ['Geldgeber', d.l, d.v, fmt(100 * d.v / tot, 1)]), ...right.map((d) => ['Leistung', d.l, d.v, fmt(100 * d.v / tot, 1)])]) });
+    $('#fi-flow').querySelectorAll('.fi-mode button').forEach((x) => { x.disabled = !!t && x.dataset.m === '6'; x.setAttribute('aria-pressed', (linked ? '3' : '6') === x.dataset.m); }); };
+  $('#fi-flow').innerHTML = `<div class="fi-ctl"><div class="fi-sel" data-k="org"><button data-v="" aria-pressed="true">Alle FH</button>${META.orgs.filter((o) => Q.werte && Object.keys(Q.werte).some((k) => k.startsWith(o.id + '|')) && fundRow(o.id, fy).total > 0).sort((a2, b2) => fundRow(b2.id, fy).total - fundRow(a2.id, fy).total).map((o) => `<button data-v="${o.id}" aria-pressed="false" title="${esc(o.name)}">${signetImg(o.id, 40) || esc(o.kurz)}</button>`).join('')}</div>
+    <div class="fi-sel fi-th" data-k="th"><button data-v="" aria-pressed="true">Alle Fachbereiche</button>${ths.map((t) => `<button data-v="${t.id}" aria-pressed="false" title="${esc(t.label)}">${fbIcon(t.id, 16)}<span>${esc(shortTheme(t.label))}</span></button>`).join('')}</div>
+    <div class="seg fi-mode"><button data-m="6" aria-pressed="true" title="BFS Finanzierungsquellen, nur je Hochschule">6 Geldgeber</button><button data-m="3" aria-pressed="false" title="BFS Betriebserlöse nach Geldgeber: mit Leistungen verknüpft, auch je Fachbereich">3 Geldgeber, verknüpft</button></div></div><div id="fi-flowc"></div>`;
+  $('#fi-flow').querySelectorAll('.fi-sel button').forEach((bt) => (bt.onclick = () => { const k = bt.parentElement.dataset.k; FS[k] = bt.dataset.v; bt.parentElement.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === bt)); drawFlow(); }));
+  $('#fi-flow').querySelectorAll('.fi-mode button').forEach((bt) => (bt.onclick = () => { if (bt.disabled) return; FS.mode = bt.dataset.m; drawFlow(); }));
+  drawFlow();
+
+  // ② the six funders and their rules
+  $('#fi-rules').innerHTML = `<h2 class="fi-h">Sechs Geldgeber, sechs Regelwerke</h2><div class="fi-rules">${Q.gruppen.map((g) => { const r = FIN_RULES[g.id], det = ref.src.filter((c) => c.gruppe === g.id && c.v > 0);
+    return `<div class="fi-rule" style="--c:${GCOL[g.id]}"><div class="fi-rh"><b>${esc(r.wer)}</b><span>${mio(ref.g[g.id], 0)} · ${pct(ref.g[g.id] / T, 0)}</span></div><div class="fi-rb"><i style="width:${(100 * ref.g[g.id] / Math.max(...Object.values(ref.g))).toFixed(1)}%"></i></div>
+      <p class="fi-basis">${esc(r.basis)}</p><ul>${r.punkte.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+      ${det.length > 1 ? `<p class="fi-det">${det.map((c) => `${esc(c.label)}: ${mio(c.v, 0)}`).join(' · ')}</p>` : ''}${r.links.length ? `<p class="fi-links">${r.links.map(([l, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(l)}</a>`).join(' · ')}</p>` : ''}</div>`; }).join('')}</div>`;
+
+  // ③ how the federal basic contributions are distributed
+  const BK = [['Studierende, nach Fachbereich gewichtet', 70, '#1f5fa8'], ['ausländische Studierende', 5, '#5b8fd0'], ['Bachelorabschlüsse', 10, '#9cc0ea'], ['Drittmittel (SNF, Innosuisse, EU, übrige)', 7.5, '#e8701a'], ['Personal in Lehre und Forschung', 7.5, '#f3b47c']];
+  card($('#fi-bund'), { title: 'Wie der Bund die Grundbeiträge verteilt', sub: 'Referenzkosten 2025–2028: 7\'991 Mio. CHF, davon 30 % Bund = 2\'397 Mio. für vier Jahre, verteilt nach Leistung (V-HFKG Art. 7)', src: ['bfs-shis-finanzen'],
+    srcline: 'Quelle: <a href="https://www.fedlex.admin.ch/eli/cc/2016/741/de" target="_blank" rel="noopener">V-HFKG (SR 414.201) Art. 7, 9, 11, 15–17</a> · <a href="https://www.fedlex.admin.ch/eli/fga/2024/2532/de" target="_blank" rel="noopener">BB 2025–28</a> · <a href="https://www.sbfi.admin.ch/de/grundbeitraege-nach-hfkg" target="_blank" rel="noopener">SBFI Grundbeiträge</a>',
+    draw: (b) => { b.innerHTML = `<div class="fi-bk"><div class="fi-bkl"><span>Lehre 85 %</span><span>Forschung 15 %</span></div><div class="fi-bkb">${BK.map(([l, v, c]) => `<i style="flex:${v};background:${c}" data-tip="${esc(`<b>${l}</b><br>${v} % des Bundesbeitrags`)}"><b>${String(v).replace('.', ',')} %</b></i>`).join('')}</div>
+      <div class="hl-leg" style="margin-top:6px">${BK.map(([l, v, c]) => `<span><i style="background:${c}"></i>${esc(l)} <b>${String(v).replace('.', ',')} %</b></span>`).join('')}</div>
+      <div class="fi-tl">${[['1996–2016', 'FHSG: Bund trägt «einen Drittel» der Kosten, Beiträge pro Studierende'], ['2017', 'HFKG-Grundbeiträge, Kohäsionsbeiträge federn den Wechsel ab (bis 2024)'], ['2020', 'fester Satz: 30 % der Referenzkosten'], ['2025', 'Referenzkosten 7\'991 Mio., Zahlungsrahmen 2\'397 Mio.'], ['2027', 'Entlastungspaket: «höchstens 30 %»']].map(([j, t]) => `<div><b>${j}</b><span>${esc(t)}</span></div>`).join('')}</div>
+      <p class="small muted">Gezählt wird der Durchschnitt der zwei Vorjahre; Weiterbildung zählt nicht (Referenzkosten = Kosten der Lehre).</p></div>`; } });
+
+  // ④ how the FH differ: funding mix + Träger/mechanism/fees
+  const fhs = META.orgs.filter((o) => Q.werte && Object.keys(Q.werte).some((k) => k.startsWith(o.id + '|'))).map((o) => ({ o, fr: fundRow(o.id, fy) })).filter((d) => d.fr.total > 0).sort((a, b) => b.fr.total - a.fr.total);
+  card($('#fi-mix'), { title: 'Wie sich die Hochschulen unterscheiden', sub: `Finanzierungsmix ${fy} je Hochschule (Anteile), Trägerschaft und Mechanismus · Maus über einen Balken: Beträge und Vergleich mit allen FH`, kz: ['K-FIN-05'], src: ['bfs-shis-finanzen'], srcline: SRC + ' · Träger und Mechanismus: Rechtsgrundlagen je FH (verlinkt)',
+    draw: (b) => { b.innerHTML = `<div class="hl-leg">${Q.gruppen.map((g) => `<span><i style="background:${GCOL[g.id]}"></i>${esc(g.label)}</span>`).join('')}<span class="hl-tot">Ø alle FH unten</span></div>
+      <div class="fi-mix">${fhs.map(({ o, fr }) => { const m = FIN_FH.find((x) => x[0] === o.id);
+        return `<div class="fi-mr"><a class="hl-n" href="#/org/${short(o.id)}">${signetImg(o.id, 52) || esc(o.kurz)}</a>
+          <span class="fi-mb" data-tip="${esc(fundTip({ id: o.id, label: o.kurz }, fr, ref, `Finanzierung ${fy} nach Geldgeber`))}">${Q.gruppen.map((g) => { const p = fr.g[g.id] / fr.total; return p > 0 ? `<i style="flex:${p};background:${GCOL[g.id]}">${p >= 0.07 ? pct(p, 0) : ''}</i>` : ''; }).join('')}</span>
+          <b class="fi-mt">${mio(fr.total, 0)}</b><span class="fi-mm">${m ? `<b>${esc(m[1])}</b> · ${esc(m[2])} <a href="${m[3]}" target="_blank" rel="noopener" title="Rechtsgrundlage">§</a>` : ''}</span></div>`; }).join('')}
+        <div class="fi-mr fi-all"><span class="hl-n"><b>Alle FH</b></span><span class="fi-mb">${Q.gruppen.map((g) => { const p = ref.g[g.id] / T; return `<i style="flex:${p};background:${GCOL[g.id]}">${p >= 0.07 ? pct(p, 0) : ''}</i>`; }).join('')}</span><b class="fi-mt">${fmt(T / 1e9, 2)} Mrd.</b><span class="fi-mm"></span></div></div>`; },
+    table: () => tableHtml(['Hochschule', ...Q.gruppen.map((g) => `${g.label} CHF`), 'Total CHF'], fhs.map(({ o, fr }) => [o.kurz, ...Q.gruppen.map((g) => fr.g[g.id]), fr.total])) });
+
+  // ⑤ development since 2006 (stacked area by group), all FH or one FH – same order as ④; predecessors (ZFH, FHO) shown for their years
+  const yrs = Q.jahre, preds = (id) => META.orgs.filter((x) => (x.nachfolger || []).includes(id)).map((x) => x.id);
+  let sel = '';
+  const drawTs = () => { const o = sel ? orgById(sel) : null, pr = sel ? preds(sel) : [];
+    const rowsY = yrs.map((y) => fundRow(sel, y)), have = rowsY.map((x) => x.total > 0), k0 = have.indexOf(true);
+    const prev = sel && pr.length ? yrs.map((y) => pr.reduce((a2, p2) => a2 + fundRow(p2, y).total, 0)) : null;
+    $('#fi-tsc').innerHTML = '';
+    card($('#fi-tsc'), { title: `Entwicklung seit ${yrs[0]}${o ? ` – ${o.kurz}` : ''}`, sub: `Mio. CHF, ${o ? esc(o.name) : 'alle öffentlichen FH'}, nach Geldgeber · Maus über ein Jahr zeigt die Beträge`, kz: ['K-FIN-05'], src: ['bfs-shis-finanzen'], srcline: SRC,
+      draw: (b) => { if (k0 < 0) { b.innerHTML = '<p class="note">Keine Finanzdaten.</p>'; return; }
+        const W = 1000, H = 280, l = 50, r = 170, t = 16, bt = 26, mx = Math.max(...rowsY.map((x) => x.total), ...(prev || [0])) * 1.08, X = (k) => l + (W - l - r) * k / (yrs.length - 1), Y = (v) => t + (H - t - bt) * (1 - v / mx);
+        const ks = yrs.map((_, k) => k).filter((k) => have[k]); let base = yrs.map(() => 0), sv = '';
+        const step = mx > 2e9 ? 500e6 : mx > 800e6 ? 200e6 : mx > 300e6 ? 100e6 : mx > 120e6 ? 25e6 : 10e6;
+        for (let v = 0; v <= mx; v += step) sv += `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e5e9ee"/><text x="${l - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="10.5" fill="var(--muted)">${fmt(v / 1e6)}</text>`;
+        if (prev && prev.some((v, k) => v > 0 && !have[k])) { const pk = yrs.map((_, k) => k).filter((k) => prev[k] > 0 && (!have[k] || k === k0));
+          sv += `<polyline points="${pk.map((k) => `${X(k)},${Y(have[k] ? rowsY[k].total : prev[k])}`).join(' ')}" fill="none" stroke="#6b7785" stroke-width="1.6" stroke-dasharray="4 3"/><text x="${X(pk[0])}" y="${Y(prev[pk[0]]) - 6}" font-size="10.5" fill="#6b7785">${esc(pr.map((x) => orgById(x)?.kurz).join(', '))} gesamt (Vorgänger)</text>`; }
+        Q.gruppen.forEach((g) => { const top = rowsY.map((x, k) => base[k] + x.g[g.id]);
+          sv += `<path d="M${ks.map((k) => `${X(k)},${Y(top[k])}`).join(' L')} L${[...ks].reverse().map((k) => `${X(k)},${Y(base[k])}`).join(' L')}Z" fill="${GCOL[g.id]}" opacity=".92"/>`;
+          const kl = ks.at(-1); if (rowsY[kl].g[g.id] / rowsY[kl].total > 0.04) sv += `<text x="${X(kl) + 8}" y="${Y((top[kl] + base[kl]) / 2) + 4}" font-size="11.5" fill="var(--ink)">${esc(g.label)} ${mio(rowsY[kl].g[g.id], 0)}</text>`; base = top; });
+        if (yrs.includes(2017)) sv += `<line x1="${X(yrs.indexOf(2017))}" x2="${X(yrs.indexOf(2017))}" y1="${t - 6}" y2="${H - bt}" stroke="#1b2a3a" stroke-dasharray="3 3"/><text x="${X(yrs.indexOf(2017)) + 4}" y="${t + 2}" font-size="10.5" fill="#1b2a3a">2017: HFKG</text>`;
+        yrs.forEach((y, k) => { if (k % 2 === 0 || k === yrs.length - 1) sv += `<text x="${X(k)}" y="${H - 8}" text-anchor="middle" font-size="10.5" fill="var(--muted)">${y}</text>`;
+          if (have[k]) sv += `<rect x="${X(k) - (W - l - r) / (yrs.length - 1) / 2}" y="${t}" width="${(W - l - r) / (yrs.length - 1)}" height="${H - t - bt}" fill="transparent" pointer-events="all" data-tip="${esc(`<b>${o ? esc(o.kurz) + ' · ' : ''}${y}</b> · total ${mio(rowsY[k].total, 0)}<br>${Q.gruppen.map((g) => `<span style="color:${GCOL[g.id]}">■</span> ${esc(g.label)}: ${mio(rowsY[k].g[g.id], 1)} (${pct(rowsY[k].g[g.id] / rowsY[k].total, 0)})`).join('<br>')}`)}"/>`; });
+        const kl = ks.at(-1), g0 = rowsY[ks[0]].total;
+        b.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Finanzierung nach Geldgeber">${sv}</svg><p class="small muted">${o && k0 > 0 && pr.length ? `Die Finanzstatistik weist die ${esc(o.kurz)} erst ab ${yrs[k0]} einzeln aus; davor (gestrichelt) nur die Vorgänger als Ganzes. ` : ''}Total ${yrs[ks[0]]}: ${mio(g0, 0)} → ${yrs[kl]}: ${mio(rowsY[kl].total, 0)} (${rowsY[kl].total >= g0 ? '+' : ''}${pct(rowsY[kl].total / g0 - 1, 0)}).</p>`; },
+      table: () => tableHtml(['Jahr', ...Q.gruppen.map((g) => `${g.label} CHF`), 'Total CHF'], ks0().map((k) => [yrs[k], ...Q.gruppen.map((g) => rowsY[k].g[g.id]), rowsY[k].total])) });
+    function ks0() { return yrs.map((_, k) => k).filter((k) => have[k]); } };
+  $('#fi-ts').innerHTML = `<div class="fi-sel" role="group" aria-label="Hochschule wählen"><button data-o="" aria-pressed="true">Alle FH</button>${fhs.map(({ o }) => `<button data-o="${o.id}" aria-pressed="false" title="${esc(o.name)}">${signetImg(o.id, 40) || esc(o.kurz)}</button>`).join('')}</div><div id="fi-tsc"></div>`;
+  $('#fi-ts').querySelectorAll('.fi-sel button').forEach((bt) => (bt.onclick = () => { sel = bt.dataset.o; $('#fi-ts').querySelectorAll('.fi-sel button').forEach((x) => x.setAttribute('aria-pressed', x === bt)); drawTs(); }));
+  drawTs();
+  // clicking an FH row in ④ selects it in ⑤
+  $('#fi-mix').querySelectorAll('.fi-mb[data-tip]').forEach((m, k) => { m.style.cursor = 'pointer'; m.onclick = () => { $('#fi-ts').querySelector(`.fi-sel button[data-o="${fhs[k].o.id}"]`)?.click(); $('#fi-ts').scrollIntoView({ behavior: 'smooth', block: 'start' }); }; });
+
+  // ⑥ FHV tariffs and fees
+  card($('#fi-tarif'), { title: 'FHV-Pauschale pro Studierende und Jahr', sub: 'Studienjahr 2025/26 · CHF · der Wohnsitzkanton zahlt der FH', srcline: 'Quelle: <a href="https://edudoc.ch/record/238091/files/FHV-Tarife_Studienjahre_2025-26_2026-27_d.pdf" target="_blank" rel="noopener">EDK, FHV-Tarife 2025/26–2026/27</a> (Beschluss 25.10.2024)',
+    draw: (b) => { b.innerHTML = `<div class="fi-bars">${FHV_TARIF.map(([l, v]) => `<div><span>${esc(l)}</span><i><u style="width:${(100 * v / 30000).toFixed(1)}%;background:${GCOL.fhv}"></u></i><b>${fmt(v)}</b></div>`).join('')}</div>`; } });
+  card($('#fi-geb'), { title: 'Studiengebühren pro Semester', sub: 'Bachelor und Master · CHF · Inland / Bildungsausländer:innen', srcline: 'Quelle: Gebührenordnungen der Träger (Recherche 12/2026); FHGR-Auslandtarif nicht amtlich bestätigt',
+    draw: (b) => { b.innerHTML = `<div class="fi-bars">${FIN_FH.filter((x, k, a) => a.findIndex((y) => y[4] === x[4] && y[2] === x[2]) === k).map((x) => `<div><span>${x[0] === 'org:zhaw' ? 'ZHAW / ZHdK' : esc(orgById(x[0])?.kurz)}</span><i><u style="width:${(100 * x[4] / 1100).toFixed(1)}%;background:${GCOL.gebuehren}"></u></i><b>${fmt(x[4])}</b><em>${esc(x[5])}</em></div>`).join('')}
+      <div><span>HWZ (privat)</span><i><u style="width:100%;background:#cbb59f"></u></i><b>4'750</b><em>keine FHV</em></div></div>`; } });
+}
+
 function pageData() {
   const Q = META.quellen;
   main.innerHTML = band('<a href="#/">Start</a> › Daten &amp; Methodik', 'Transparenz', 'Daten und Methodik', 'Woher jede Zahl stammt, wie sie verarbeitet wird und wo ihre Grenzen liegen. Der Hochschulen-Kompass zeigt nur offen verfügbare Daten.')
@@ -1155,7 +1300,7 @@ function route() {
   const [, p, a] = (location.hash || '#/').replace(/^#\//, '/').split('/');
   document.querySelectorAll('.topnav a').forEach((x) => x.classList.toggle('on', x.getAttribute('href') === `#/${p === 'org' ? 'hochschulen' : p === 'thema' ? 'themen' : p}`));
   tip.hidden = true;
-  ({ '': pageHome, hochschulen: pageOrgs, org: () => pageOrg(a), organisation: pageOrgStructure, projekte: pageProjects, themen: pageThemes, thema: () => pageTheme(a), daten: pageData }[p || ''] || notFound)();
+  ({ '': pageHome, hochschulen: pageOrgs, org: () => pageOrg(a), organisation: pageOrgStructure, projekte: pageProjects, themen: pageThemes, thema: () => pageTheme(a), finanzierung: pageFinance, daten: pageData }[p || ''] || notFound)();
   main.focus({ preventScroll: true }); window.scrollTo(0, 0);
 }
 
