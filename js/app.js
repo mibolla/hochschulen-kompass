@@ -611,6 +611,23 @@ function drawer() {
   return d;
 }
 
+// unified mapping (ADR-008): participants laut ARAMIS and linked records from the FH repositories, each with its confidence
+const REPO = { zhaw: 'ZHAW digitalcollection', fhnw: 'FHNW IRF', supsi: 'SUPSI ARIS', ost: 'OST ORIX', hesso: 'HES-SO ArODES', bfh: 'BFH ARBOR' };
+const RULE = { 'R-ID-01': 'Projektnummer im Förderfeld', 'R-ID-02': 'Projektnummer im Text', 'R-TI-01': 'Titel fast gleich, gleiche FH und Laufzeit', 'R-TI-02': 'Titel ähnlich, gleiche Person, FH und Laufzeit',
+  'R-TI-03': 'Titel ähnlich, gleiche FH und Laufzeit', 'R-TI-04': 'Titel entfernt ähnlich, gleiche Person', 'R-PRJ-02': 'gehört zum selben Projekt im Repositorium', 'R-MAN': 'von Hand geprüft' };
+const cBand = (c) => (c >= 0.85 ? ['sicher', 'ok'] : c >= 0.7 ? ['wahrscheinlich', 'ex'] : ['möglich', 'op']);
+function betHtml(b) {
+  if (!b.length) return '';
+  const g = {}; b.forEach(([r, o, e, ort, p]) => (g[r || 'Beteiligt'] ??= []).push({ o, e, ort, p }));
+  return `<h3>Beteiligte laut ARAMIS</h3><div class="pbet">${Object.entries(g).map(([r, xs]) => `<div class="pb-g"><span class="pb-r">${esc(r)}</span>${xs.map((x) => `<div class="pb-i"><b>${esc(x.o || '–')}</b>${x.e ? ` · ${esc(x.e)}` : ''}${x.ort ? ` <span class="muted">(${esc(x.ort)})</span>` : ''}${x.p ? `<br><span class="muted">${esc(x.p)}</span>` : ''}</div>`).join('')}</div>`).join('')}</div>`;
+}
+function linksHtml(L) {
+  if (!L.length) return '';
+  return `<h3>Verknüpft in den Repositorien der Hochschulen <span class="small muted">(${L.length})</span></h3><ul class="plinks">${L.map(([t, y, fh, url, doi, c, rule, typ]) => { const [bl, cl] = cBand(c);
+    return `<li><span class="kb ${cl}" data-tip="${esc(`<b>Zuordnung ${bl}</b> · Konfidenz ${fmt(c, 2)}<br>${esc(RULE[rule] || rule)}<br><span class=tmuted>Regeln: Daten &amp; Methodik</span>`)}">${c >= 0.85 ? '✓' : c >= 0.7 ? '≈' : '?'}</span>
+      <span><a href="${esc(url || '#')}" target="_blank" rel="noopener">${esc(t || '(ohne Titel)')}</a><br><span class="small muted">${typ === 'Project' ? 'Projekt' : 'Publikation'}${y ? ` · ${y}` : ''} · ${esc(REPO[fh] || fh)}${doi ? ` · <a href="https://doi.org/${esc(doi)}" target="_blank" rel="noopener">DOI</a>` : ''}</span></span></li>`; }).join('')}</ul>`;
+}
+
 async function openProject(o, p, li) {
   const k = short(o.id), d = drawer(), body = $('.dbody', d);
   document.querySelectorAll('.plist li.sel').forEach((x) => x.classList.remove('sel')); li?.classList.add('sel');
@@ -628,6 +645,7 @@ async function openProject(o, p, li) {
         ${x.k_name ? `<div class="pk-n">${x.k_titel ? `<span class="muted">${esc(x.k_titel)}</span> ` : ''}${esc(x.k_name)}</div>` : ''}
         <div class="pk-o">${signetImg(o.id, 40)}<span><b>${esc(x.k_org || '–')}</b>${x.k_einheit ? `<br><span class="muted">${esc(x.k_einheit)}</span>` : ''}</span></div>${x.k_name ? '' : '<div class="small muted" style="margin-top:4px">Keine Kontaktperson veröffentlicht (ARAMIS nennt seit 2024 nur noch die Organisation).</div>'}</div>` : ''}
       <dl class="facts">${facts.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
+      ${x ? betHtml(x.bet || []) + linksHtml(x.links || []) : ''}
       <h3>Zusammenfassung</h3>${x ? (x.abstract ? x.abstract.split(/\n{2,}/).map((t) => `<p>${esc(t)}</p>`).join('') : '<p class="muted">In ARAMIS ist keine Zusammenfassung erfasst.</p>') : '<p class="muted">Lädt …</p>'}
       <p class="srcline">${AR_SRC} · Stand ${esc(META.quellen.aramis?.stand || '')} · bewilligte Gesamtkosten des Projekts, nicht der Anteil der Hochschule</p>`;
   };
@@ -1391,5 +1409,10 @@ function route() {
   [META, STU, AR, FIN] = await Promise.all(['meta', 'studierende', 'aramis', 'finanzen'].map((f) => fetch(`data/${f}.json`).then((r) => (r.ok ? r.json() : null))));
   $('#built').textContent = META.built.slice(0, 10).split('-').reverse().join('.');
   buildNav();
+  // logo: on hover the compass needle plays one of ten movements (CSS .mv0–.mv9), all ending at north
+  const nd = document.querySelector('.brand-mark .needle'), br = document.querySelector('.brand');
+  if (nd && br) { let last = -1;
+    const play = () => { if (nd.getAttribute('class').includes('mv')) return; let k; do k = Math.floor(Math.random() * 10); while (k === last); last = k; nd.setAttribute('class', `needle mv${k}`); };
+    br.addEventListener('mouseenter', play); br.addEventListener('focus', play); nd.addEventListener('animationend', () => nd.setAttribute('class', 'needle')); }
   addEventListener('hashchange', route); route();
 })();
