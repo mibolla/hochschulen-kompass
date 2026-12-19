@@ -392,3 +392,4 @@ table.omx { border-spacing: 2px; }
 .dcard b { font-family: var(--fd); } .dcard span { font-size: .84rem; color: var(--muted); } .dviz { height: 54px; display: flex; align-items: center; margin-bottom: 4px; } .dmini { width: 100%; height: 46px; }
 .dlogos { display: flex; flex-wrap: wrap; gap: 4px; } .dlogos img.signet { width: 40px; height: 20px; } .dicons { display: flex; gap: 8px; color: var(--brand); flex-wrap: wrap; }
 .tm svg.fbi { color: inherit; } .tm:not(.dk) svg.fbi { color: var(--brand); } .hk-dot { stroke-width: 2; }
+.brand { gap: 12px; font-size: 1.15rem; } .brand-mark { flex: none; margin: -4px 0; }
