@@ -619,15 +619,20 @@ const RULE = { 'R-ID-01': 'Projektnummer im Förderfeld', 'R-ID-02': 'Projektnum
   'R-TI-03': 'Titel ähnlich, gleiche FH und Laufzeit', 'R-TI-04': 'Titel entfernt ähnlich, gleiche Person', 'R-PRJ-02': 'gehört zum selben Projekt im Repositorium', 'R-PRJ-03': 'Publikation eines verknüpften FH-Projekts', 'R-MAN': 'von Hand geprüft' };
 const cBand = (c) => (c >= 0.85 ? ['sicher', 'ok'] : c >= 0.7 ? ['wahrscheinlich', 'ex'] : ['möglich', 'op']);
 const ROLE = { Kontaktperson: 'Forschungspartner (Hochschule)', 'Wissenschaftliche Leitung': 'Wissenschaftliche Leitung', Wirtschaftspartner: 'Umsetzungspartner (Wirtschaft)' };
+const RSHORT = { 'Wissenschaftliche Leitung': 'Leitung', 'Forschungspartner (Hochschule)': 'Forschung', 'Umsetzungspartner (Wirtschaft)': 'Umsetzung' };
 function betHtml(b) {
-  if (!b.length) return '<h3>Beteiligte laut ARAMIS</h3><p class="small muted">Für dieses Projekt sind die Beteiligten noch nicht abgerufen (der Abruf aus ARAMIS läuft schrittweise).</p>';
-  const g = {}; b.forEach(([r, o, e, ort, p]) => (g[ROLE[r] || r || 'Beteiligt'] ??= []).push({ o, e, ort, p }));
-  const ord = (r) => (r.startsWith('Wissenschaft') ? 0 : r.startsWith('Forschung') ? 1 : r.startsWith('Umsetzung') ? 2 : 3);
-  return `<h3>Beteiligte laut ARAMIS</h3><div class="pbet">${Object.entries(g).sort((a, c) => ord(a[0]) - ord(c[0])).map(([r, xs]) => `<div class="pb-g"><span class="pb-r">${esc(r)} <span class="muted">(${xs.length})</span></span>${xs.map((x) => `<div class="pb-i"><b>${esc(x.o || '–')}</b>${x.e ? ` · ${esc(x.e)}` : ''}${x.ort ? ` <span class="muted">(${esc(x.ort)})</span>` : ''}${x.p ? `<br><span class="muted">${esc(x.p)}</span>` : ''}</div>`).join('')}</div>`).join('')}</div>`;
+  if (!b.length) return '<h3>Beteiligte laut ARAMIS</h3><p class="small muted">Noch nicht abgerufen (der Abruf aus ARAMIS läuft schrittweise).</p>';
+  const m = new Map();
+  b.forEach(([r, o, e, ort, p]) => { const k = `${o}|${e}|${ort}|${p}`; const role = ROLE[r] || r || 'Beteiligt';
+    if (!m.has(k)) m.set(k, { o, e, ort, p, roles: [] }); if (!m.get(k).roles.includes(role)) m.get(k).roles.push(role); });
+  const ord = (x) => Math.min(...x.roles.map((r) => (r.startsWith('Wissenschaft') ? 0 : r.startsWith('Forschung') ? 1 : r.startsWith('Umsetzung') ? 2 : 3)));
+  const rows = [...m.values()].sort((x, y) => ord(x) - ord(y));
+  return `<h3>Beteiligte laut ARAMIS <span class="small muted">(${rows.length})</span></h3><ul class="pbet2">${rows.map((x) => `<li><span class="pb-tags">${x.roles.map((r) => `<span class="pb-t ${ord({ roles: [r] }) === 2 ? 'u' : 'f'}" title="${esc(r)}">${esc(RSHORT[r] || r)}</span>`).join('')}</span>
+    <span><b>${esc(x.o || '–')}</b>${x.e && x.e.length > 2 ? ` · ${esc(x.e)}` : ''}${x.ort ? ` <span class="muted">· ${esc(x.ort)}</span>` : ''}${x.p ? ` <span class="muted">· ${esc(x.p)}</span>` : ''}</span></li>`).join('')}</ul>`;
 }
 const DEPR = { 'R-DEP-01': 'Kontaktadresse nennt das Departement bzw. die Schule', 'R-DEP-02': 'Institut gehört laut Hochschule zu diesem Departement', 'R-DEP-03': 'Fachgebiet des Instituts passt nur zu diesem Departement', 'R-DEP-04': 'über das verknüpfte FH-Projekt der Hochschule', 'R-DEP-05': 'Titel oder Zusammenfassung nennt das Departement', 'R-DEP-06': 'früherer Schul-, Campus- oder Institutsname, von Hand zugeordnet' };
 function depHtml(dep, x) {
-  if (!dep) return `<span class="muted">nicht zuordenbar${x?.k_einheit ? ` (Kontaktadresse: ${esc(x.k_einheit)})` : ''}</span>`;
+  if (!dep) return `<span class="muted" data-tip="${esc(`Kein Departement erkennbar${x?.k_einheit ? `<br>Kontaktadresse: ${esc(x.k_einheit)}` : ''}`)}">Departement nicht zuordenbar</span>`;
   const [, name, rule, c, ein] = dep, [bl, cl] = cBand(c);
   return `<span class="kb ${cl}" data-tip="${esc(`<b>Zuordnung ${bl}</b> · Konfidenz ${fmt(c, 2)}<br>${esc(DEPR[rule] || rule)}${ein ? `<br>Kontaktadresse: ${esc(ein)}` : ''}`)}">${c >= 0.85 ? '✓' : '≈'}</span> ${esc(name)}`;
 }
@@ -636,11 +641,11 @@ function textHtml(x, title) {
   const T = (x.texte || []).filter(([, t]) => !same(t)), ab = T.filter(([k]) => k === 'Abstract' || k === 'Kurzbeschreibung').sort((a, b) => (a[0] === 'Abstract' ? -1 : 1));
   const main = x.abstract || ab[0]?.[1] || '', more = T.filter(([k]) => !['Abstract', 'Kurzbeschreibung'].includes(k));
   return (main ? main.split(/\n{2,}/).map((t) => `<p>${esc(t)}</p>`).join('') : '<p class="muted">In ARAMIS ist keine Zusammenfassung erfasst.</p>')
-    + more.map(([k, t]) => `<h4 class="ptx">${esc(k)}</h4><p class="small">${esc(t)}</p>`).join('');
+    + more.map(([k, t]) => k === 'Schlüsselwörter' ? `<p class="pkw">${t.split(/\s*[,;]\s*/).filter(Boolean).map((w) => `<span>${esc(w)}</span>`).join('')}</p>` : `<h4 class="ptx">${esc(k)}</h4><p class="small">${esc(t)}</p>`).join('');
 }
 function linksHtml(L) {
   if (!L.length) return '';
-  return `<h3>Verknüpft bei den Hochschulen <span class="small muted">(${L.length} · Projektdatenbanken und Repositorien)</span></h3><ul class="plinks">${L.map(([t, y, fh, url, doi, c, rule, typ]) => { const [bl, cl] = cBand(c);
+  return `<h3>Verknüpft bei den Hochschulen <span class="small muted" data-tip="Projektdatenbanken und Repositorien der Hochschulen">(${L.length})</span></h3><ul class="plinks">${L.map(([t, y, fh, url, doi, c, rule, typ]) => { const [bl, cl] = cBand(c);
     return `<li><span class="kb ${cl}" data-tip="${esc(`<b>Zuordnung ${bl}</b> · Konfidenz ${fmt(c, 2)}<br>${esc(RULE[rule] || rule)}<br><span class=tmuted>Regeln: Daten &amp; Methodik</span>`)}">${c >= 0.85 ? '✓' : c >= 0.7 ? '≈' : '?'}</span>
       <span><a href="${esc(url || '#')}" target="_blank" rel="noopener">${esc(t || '(ohne Titel)')}</a><br><span class="small muted">${typ === 'Project' ? '<b>FH-Projekt</b>' : 'Publikation'}${y ? ` · ${y}` : ''} · ${esc(REPO[fh] || fh)}${doi ? ` · <a href="https://doi.org/${esc(doi)}" target="_blank" rel="noopener">DOI</a>` : ''}</span></span></li>`; }).join('')}</ul>`;
 }
@@ -649,20 +654,18 @@ async function openProject(o, p, li) {
   const k = short(o.id), d = drawer(), body = $('.dbody', d);
   document.querySelectorAll('.plist li.sel').forEach((x) => x.classList.remove('sel')); li?.classList.add('sel');
   d._from = li; tip.hidden = true;
-  const facts = [['Projektnummer', esc(p.nr)], ['Geldgeber', esc(p.geldgeber || '–')], ['Laufzeit', `${dat(p.start)} – ${dat(p.ende)}`],
-    ['Bewilligte Kosten', p.chf ? `CHF ${fmt(p.chf)}` : '–'], ['Status', esc(p.status || '–')], ['Politikbereich (NABS)', esc(p.nabs || '–')],
-    ['ARAMIS-Bereich', esc(p.bereich || '–')], ['Fachgebiete', esc((p.fb || '–').split(';').map((x) => x.trim()).filter(Boolean).join(' · '))],
-    ['Zuordnung zur Hochschule', `${esc(o.kurz)} über die Kontaktadresse («${esc(p.inst || '–')}») · Konfidenz ${p.konf === 'high' ? 'hoch' : 'mittel'}`]];
+  const zu = `<span data-tip="${esc(`Zuordnung zur Hochschule über die Kontaktadresse («${esc(p.inst || '–')}») · Konfidenz ${p.konf === 'high' ? 'hoch' : 'mittel'}`)}">${esc(o.kurz)}</span>`;
+  const facts = [['Laufzeit', `${dat(p.start)} – ${dat(p.ende)}`], ['Bewilligt', p.chf ? `CHF ${fmt(p.chf)}` : '–'],
+    ['Politikbereich', esc(p.nabs || '–')], ['ARAMIS-Bereich', esc(p.bereich || '–')],
+    ['Fachgebiete', esc((p.fb || '–').split(';').map((x) => x.trim()).filter(Boolean).join(' · ')), 'w']];
   const render = (x) => {
-    const F = x ? [...facts, ['Departement', depHtml(x.dep, x)]] : facts;
+    const F = [...facts, ['Hochschule', `${zu}${x ? ` · ${depHtml(x.dep, x)}` : ''}`, 'w']];
     const other = x ? [['DE', x.titel_de], ['EN', x.titel_en], ['FR', x.titel_fr], ['IT', x.titel_it]].filter(([, t]) => t && t !== p.titel) : [];
     body.innerHTML = `<p class="eyebrow">Projekt · ${esc(o.kurz)}</p><h2 id="drawer-h">${esc(p.titel || '(ohne Titel)')}</h2>
-      ${other.length ? `<p class="small muted">${other.map(([l, t]) => `<span class="lang">${l}</span> ${esc(t)}`).join('<br>')}</p>` : ''}
-      <p>${arLink(p, 'In ARAMIS öffnen ↗')} <span class="small muted">· Projekt ${esc(p.nr)} auf www.aramis.admin.ch</span></p>
-      ${x && (x.k_org || x.k_name) ? `<div class="pkontakt"><div class="pk-l">${x.k_name ? 'Kontaktperson und Organisation laut ARAMIS' : 'Organisation laut ARAMIS'}</div>
-        ${x.k_name ? `<div class="pk-n">${x.k_titel ? `<span class="muted">${esc(x.k_titel)}</span> ` : ''}${esc(x.k_name)}</div>` : ''}
-        <div class="pk-o">${signetImg(o.id, 40)}<span><b>${esc(x.k_org || '–')}</b>${x.k_einheit ? `<br><span class="muted">${esc(x.k_einheit)}</span>` : ''}</span></div>${x.k_name ? '' : '<div class="small muted" style="margin-top:4px">Keine Kontaktperson veröffentlicht (ARAMIS nennt seit 2024 nur noch die Organisation).</div>'}</div>` : ''}
-      <dl class="facts">${F.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
+      ${other.length ? `<p class="small muted ptitles">${other.map(([l, t]) => `<span class="lang">${l}</span> ${esc(t)}`).join('<br>')}</p>` : ''}
+      <p class="pmeta"><span class="pm-nr">${esc(p.nr)}</span><span class="pm-c">${esc(p.geldgeber || '–')}</span><span class="pm-c ${p.status === 'In Bearbeitung' ? 'on' : ''}">${esc(p.status || '–')}</span>${arLink(p, 'In ARAMIS ↗')}</p>
+      ${x && (x.k_org || x.k_name) ? `<div class="pkontakt2">${signetImg(o.id, 28)}<span><b>${esc(x.k_org || '–')}</b>${x.k_einheit ? ` · ${esc(x.k_einheit)}` : ''}${x.k_name ? `<br>${x.k_titel ? `${esc(x.k_titel)} ` : ''}${esc(x.k_name)}` : ''}</span><span class="pk-l2" data-tip="${x.k_name ? 'Kontaktperson und Organisation laut ARAMIS' : 'Organisation laut ARAMIS · seit 2024 nennt ARAMIS keine Kontaktperson mehr'}">Kontakt laut ARAMIS ⓘ</span></div>` : ''}
+      <dl class="facts2">${F.map(([a, b, w]) => `<div class="${w || ''}"><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
       <h3>Zusammenfassung</h3>${x ? textHtml(x, p.titel) : '<p class="muted">Lädt …</p>'}
       ${x ? betHtml(x.bet || []) + linksHtml(x.links || []) : ''}
       <p class="srcline">${AR_SRC} · Stand ${esc(META.quellen.aramis?.stand || '')} · bewilligte Gesamtkosten des Projekts, nicht der Anteil der Hochschule</p>`;

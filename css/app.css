@@ -700,3 +700,21 @@ table.omx { border-spacing: 2px; }
 .hp-c { grid-column: 1 / 3 !important; justify-self: center !important; }
 .hcap-i { text-decoration: none; }
 .ptx{font-size:.82rem;margin:12px 0 2px;color:var(--muted,#667)}
+/* compact project drawer */
+#drawer h2 { font-size: 1.15rem; margin: 2px 30px 6px 0; } #drawer h3 { font-size: .92rem; margin: 14px 0 5px; }
+.ptitles { margin: 0 0 6px; font-size: .78rem; }
+.pmeta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 10px; font-size: .8rem; }
+.pm-nr { font-weight: 600; } .pm-c { padding: 1px 8px; border-radius: 10px; background: #eef1f4; } .pm-c.on { background: #e3f1e7; color: #1d6b3a; }
+.pmeta a { margin-left: auto; }
+.pkontakt2 { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: .82rem; line-height: 1.3; background: #fafbfc; }
+.pkontakt2 > span:nth-child(2) { flex: 1; } .pk-l2 { font-size: .68rem; color: var(--muted); white-space: nowrap; align-self: flex-start; }
+.facts2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin: 10px 0 4px; font-size: .82rem; }
+.facts2 > div.w { grid-column: 1 / 3; } .facts2 dt { font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); } .facts2 dd { margin: 0; line-height: 1.3; }
+.facts2 .kb { width: 16px; height: 16px; font-size: .62rem; vertical-align: -2px; }
+#drawer .dbody > p:not(.small):not(.pmeta):not(.eyebrow):not(.srcline):not(.pkw) { font-size: .88rem; line-height: 1.45; margin: 0 0 6px; }
+.pkw { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0; } .pkw span { font-size: .72rem; padding: 1px 7px; border-radius: 9px; background: #eef1f4; }
+.pbet2 { list-style: none; margin: 0; padding: 0; font-size: .8rem; } .pbet2 li { display: flex; gap: 8px; padding: 3px 0; border-bottom: 1px solid #f0f2f4; line-height: 1.3; }
+.pb-tags { display: flex; gap: 3px; flex: 0 0 auto; } .pb-t { font: 600 .62rem var(--fd); text-transform: uppercase; letter-spacing: .03em; padding: 1px 5px; border-radius: 4px; background: #e8eef7; color: #2d4f86; height: fit-content; }
+.pb-t.u { background: #f6ecdf; color: #8a5414; }
+#drawer .plinks { font-size: .8rem; } #drawer .plinks li { padding: 3px 0; gap: 8px; } #drawer .plinks .kb { width: 18px; height: 18px; font-size: .64rem; }
+#drawer .srcline { font-size: .72rem; }
