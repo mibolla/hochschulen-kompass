@@ -589,7 +589,7 @@ function pageThemes() {
   const y = lastYear(), i = yi(y), tot = series()[i], orgs = META.orgs.filter((o) => o.id !== 'org:andere-fh');
   const dlt = (t, k) => { const b = i - k; return b >= 0 && t.s[b] ? t.s[i] / t.s[b] - 1 : null; };
   const sg = (c) => (c == null ? '–' : `${c >= 0 ? '+' : ''}${pct(c, 0)}`);
-  main.innerHTML = band('<a href="#/">Start</a> › Fachbereiche', 'Themen', 'Fachbereiche im Vergleich', `Die zwölf Fachbereiche der Fachhochschulen nach BFS, Studierende ${sy(y)}. Maus über eine Kachel zeigt Kennzahlen und die grössten Hochschulen, über die Linie die Werte pro Jahr. Klick öffnet das Barometer.`)
+  main.innerHTML = band('<a href="#/">Start</a> › Fachbereiche', 'Themen', 'Fachbereiche im Vergleich', `Die zwölf Fachbereiche der Fachhochschulen nach BFS, Studierende ${sy(y)}. Maus über eine Kachel zeigt Verlauf, Zusammensetzung und die grössten Hochschulen. Klick öffnet das Barometer.`)
     + `<div class="wrap page"><div class="themes" id="thg"></div>
       <p class="srcline" style="margin-top:18px">${STU_SRC} · Grundstudium (Bachelor, Master, Diplom) · Veränderung gegenüber zehn Jahren davor · <a href="#/daten">ⓘ Methode</a></p>
       <p class="note">Weitere Themen (Energie, Digitalisierung und KI, Gesundheit und Alter …) folgen mit Projekten und Publikationen – siehe Kompass-Taxonomie.</p></div>`;
@@ -617,9 +617,8 @@ function pageThemes() {
       <div class="tv-t">Grösste Hochschulen</div>${top}${fh.length > 5 ? `<div class="tv-more">+ ${fh.length - 5} weitere</div>` : ''}</div>`;
     const W = 240, H = 40, mx = Math.max(...t.s, 1), X = (k) => W * k / (STU.jahre.length - 1), Yv = (x) => H - 3 - (H - 6) * x / mx;
     const pts = t.s.map((x, k) => (k < first ? null : `${X(k).toFixed(1)},${Yv(x).toFixed(1)}`)).filter(Boolean).join(' ');
-    const hits = t.s.map((x, k) => (k < first ? '' : `<rect x="${(X(k) - W / STU.jahre.length / 2).toFixed(1)}" y="0" width="${(W / STU.jahre.length).toFixed(1)}" height="${H + 12}" fill="transparent" pointer-events="all" data-tip="${esc(`<b>${esc(t.label)} · ${sy(STU.jahre[k])}</b><br>${fmt(x)} Studierende${k ? ` · ${sg(t.s[k - 1] ? x / t.s[k - 1] - 1 : null)} zum Vorjahr` : ''}<br>Frauenanteil ${pct(x ? t.w[k] / x : null, 0)}`)}"/>`)).join('');
     const sp = `<svg class="tsp" viewBox="0 0 ${W} ${H + 12}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="var(--brand)" stroke-width="1.8" vector-effect="non-scaling-stroke"/><circle cx="${X(i)}" cy="${Yv(v)}" r="3" fill="var(--brand)"/>
-      <text x="${X(first)}" y="${H + 11}" font-size="9" fill="var(--muted)">${STU.jahre[first]}</text><text x="${W}" y="${H + 11}" font-size="9" fill="var(--muted)" text-anchor="end">${y}</text>${hits}</svg>`;
+      <text x="${X(first)}" y="${H + 11}" font-size="9" fill="var(--muted)">${STU.jahre[first]}</text><text x="${W}" y="${H + 11}" font-size="9" fill="var(--muted)" text-anchor="end">${y}</text></svg>`;
     const c = dlt(t, 10);
     return `<a class="theme" href="#/thema/${t.id}" data-tip="${esc(tipHtml)}"><h3>${fbIcon(t.id, 22, 'lead')}${esc(t.label)}</h3><div class="v">${fmt(v)}</div>
       <div class="d">Studierende ${sy(y)}${c == null ? '' : ' · <b class="' + (c >= 0 ? 'up' : 'dn') + '">' + sg(c) + '</b> in 10 J.'}</div>
