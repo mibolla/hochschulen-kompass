@@ -588,3 +588,9 @@ table.omx { border-spacing: 2px; }
 .hhub .hp:hover, .hhub .hp:focus-visible { z-index: 6; } .hh-v { z-index: 3; }
 .hh-v1 { left: 30%; top: 31%; } .hh-v2 { right: 30%; top: 31%; } .hh-v3 { left: 29%; top: auto; bottom: 31%; } .hh-v4 { right: 28%; top: auto; bottom: 31%; }
 .pnav .pn:nth-last-child(-n+2) .pn-pop { left: auto; right: 0; transform: translate(0, -6px); } .pnav .pn:nth-last-child(-n+2):hover .pn-pop { transform: none; }
+
+/* logo: compass needle swings on hover and settles back */
+.brand-mark .needle { transform-box: view-box; transform-origin: 32px 21px; }
+.brand:hover .brand-mark .needle, .brand:focus-visible .brand-mark .needle { animation: needle 1.6s cubic-bezier(.3,.7,.4,1) both; }
+@keyframes needle { 0% { transform: rotate(0); } 25% { transform: rotate(250deg); } 45% { transform: rotate(320deg); } 62% { transform: rotate(345deg); } 78% { transform: rotate(366deg); } 90% { transform: rotate(357deg); } 100% { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .brand:hover .brand-mark .needle { animation: none; } }
