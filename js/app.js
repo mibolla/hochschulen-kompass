@@ -216,6 +216,8 @@ const logoSrc = (o) => (o.logo ? `<p class="logosrc">Logo: <a href="${esc(o.logo
 const FIN_SRC = 'Quelle: <a href="https://statistik.admin.ch/de/asset/36998501" target="_blank" rel="noopener">BFS, SHIS-FIN – Betriebserlöse nach Fachbereich, Leistung, Geldgeber und Hochschule</a> · alle Geldgeber · öffentliche FH';
 const finVal = (org, thema, lei, y) => { const k = FIN.jahre.indexOf(y), v = FIN.werte[`${org}|${thema}|${lei}`]; return k < 0 || !v ? 0 : v[k]; };
 const mio = (v, d = 1) => `${fmt(v / 1e6, d)} Mio.`;
+// amount with rounding proportional to its size: 3 significant digits below 1 Mio. (15'000, 379'000), 1 decimal in Mio. above
+const chfR = (v) => { if (!v) return '–'; if (v >= 1e6) return `CHF ${fmt(v / 1e6, v >= 1e8 ? 0 : 1)} Mio.`; const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(v)) - 2)); return `CHF ${fmt(Math.round(v / p) * p)}`; };
 const LCOL = { lehre: '#1f5fa8', forschung: '#e8701a', weiterbildung: '#2f8a57', dienstleistung: '#8a63c7' };
 function leistTip(r, rows, leistungen, ctx = '') {
   const all = rows.reduce((a, x) => a + x.total, 0), avg = Object.fromEntries(leistungen.map((l) => [l.id, all ? rows.reduce((a, x) => a + x[l.id], 0) / all : 0]));
@@ -622,6 +624,36 @@ const RULE = { 'R-ID-01': 'Projektnummer im Förderfeld', 'R-ID-02': 'Projektnum
 const cBand = (c) => (c >= 0.85 ? ['sicher', 'ok'] : c >= 0.7 ? ['wahrscheinlich', 'ex'] : ['möglich', 'op']);
 const ROLE = { Kontaktperson: 'Forschungspartner (Hochschule)', 'Wissenschaftliche Leitung': 'Wissenschaftliche Leitung', Wirtschaftspartner: 'Umsetzungspartner (Wirtschaft)' };
 const RSHORT = { 'Wissenschaftliche Leitung': 'Leitung', 'Forschungspartner (Hochschule)': 'Forschung', 'Umsetzungspartner (Wirtschaft)': 'Umsetzung' };
+// role tags in the project panel: hover = what the role means + who; click = small info window with links (UC-PA-01)
+const BETPOP = [];
+const RDESC = { 'Wissenschaftliche Leitung': 'leitet das Projekt wissenschaftlich und ist Ansprechpartner gegenüber dem Geldgeber.',
+  'Forschungspartner (Hochschule)': 'Hochschule oder Forschungsinstitution, die im Projekt forscht und dafür Fördergeld erhält.',
+  'Umsetzungspartner (Wirtschaft)': 'Firma oder Organisation, die die Ergebnisse in ein Produkt oder eine Dienstleistung umsetzt; bei Innosuisse trägt sie in der Regel mindestens die Hälfte der Projektkosten selbst (Eigenleistung).' };
+const TYN = { FH: 'Fachhochschule', 'Hochschule/Forschung': 'Hochschule / Forschung', Firma: 'Firma · UID', Andere: 'Organisation' };
+const roleTip = (r, x) => `<b>${esc(r)}</b><br>${esc(RDESC[r] || '')}<br><span style="opacity:.8">${esc(x.o || '')}${x.ort ? ` · ${esc(x.ort)}` : ''}</span><br><i style="opacity:.7">Klick für Details und Links</i>`;
+async function betPop(btn) {
+  document.querySelector('.bpop')?.remove();
+  const x = BETPOP[+btn.dataset.pop]; if (!x) return;
+  PART ??= await fetch('data/partner.json').then((r) => r.json()).catch(() => ({ orgs: [], projekte: [] }));
+  const o = PART.orgs.find((q) => q.id === x.id), fh = x.typ === 'FH' && orgById(x.id);
+  const fhs = o ? [...new Set(o.p.flatMap((i) => PART.projekte[i][3]))].filter((f) => orgById(f)) : [];
+  const head = fh ? (signetImg(x.id, 28) || '') : o?.logo ? `<img class="pa-logo${o.logo_hell ? ' dark' : ''}" src="${o.logo}" alt="" style="max-height:30px">` : `<span class="pa-ini">${esc((x.o || '?').replace(/^[^A-Za-zÀ-ÿ]+/, '').slice(0, 2))}</span>`;
+  const links = [fh ? `<a class="bp-go" href="#/org/${short(x.id)}">Hochschulseite öffnen →</a>` : x.id ? `<a class="bp-go" href="#/partner/${encodeURIComponent(x.id)}">Partnerseite öffnen →</a>` : '',
+    o?.uid ? `<a href="https://www.uid.admin.ch/Detail.aspx?uid_id=${esc(o.uid)}" target="_blank" rel="noopener">UID-Register ↗</a>` : '', o?.web ? `<a href="${esc(o.web)}" target="_blank" rel="noopener">Website ↗</a>` : ''].filter(Boolean).join('');
+  const el = document.createElement('div'); el.className = 'bpop'; el.setAttribute('role', 'dialog');
+  el.innerHTML = `<button type="button" class="bp-x" aria-label="Schliessen">×</button><div class="bp-h">${head}<div><b>${esc(x.o || '–')}</b><br><span class="small muted">${esc(TYN[x.typ] || 'Organisation')}${o?.rf ? ` · ${esc(o.rf)}` : ''}${(o?.ort || x.ort) ? ` · ${esc(o?.ort || x.ort)}${o?.kt ? ` (${esc(o.kt)})` : ''}` : ''}</span></div></div>
+    <p class="bp-r"><span class="pb-t ${x.role.startsWith('Umsetzung') ? 'u' : 'f'}">${esc(RSHORT[x.role] || x.role)}</span> ${esc(RDESC[x.role] || x.role)}</p>
+    ${x.e && x.e.length > 2 ? `<p class="small">Einheit: ${esc(x.e)}</p>` : ''}${x.p ? `<p class="small">Kontakt: ${esc(x.p)}</p>` : ''}
+    ${o ? `<p class="small"><b>${o.p.length}</b> Projekt${o.p.length === 1 ? '' : 'e'} mit FH${fhs.length ? ` · ${fhs.map((f) => signetImg(f, 16) || esc(orgById(f).kurz)).join(' ')}` : ''}</p>` : ''}
+    <div class="bp-l">${links}</div>`;
+  document.body.appendChild(el);
+  const r = btn.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+  el.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px'; el.style.top = (r.bottom + h + 8 > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
+  $('.bp-x', el).onclick = () => el.remove(); $('.bp-go', el)?.addEventListener('click', () => el.remove());
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('button.pb-t[data-pop]'); if (b) { e.stopPropagation(); betPop(b); return; } if (!e.target.closest('.bpop')) document.querySelector('.bpop')?.remove(); }, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelector('.bpop')?.remove(); });
+addEventListener('hashchange', () => document.querySelector('.bpop')?.remove());
 function betHtml(b) {
   if (!b.length) return '<h3>Beteiligte laut ARAMIS</h3><p class="small muted">Noch nicht abgerufen (der Abruf aus ARAMIS läuft schrittweise).</p>';
   const m = new Map();
@@ -629,7 +661,7 @@ function betHtml(b) {
     if (!m.has(k)) m.set(k, { o, e, ort, p, id, typ, roles: [] }); if (!m.get(k).roles.includes(role)) m.get(k).roles.push(role); });
   const ord = (x) => Math.min(...x.roles.map((r) => (r.startsWith('Wissenschaft') ? 0 : r.startsWith('Forschung') ? 1 : r.startsWith('Umsetzung') ? 2 : 3)));
   const rows = [...m.values()].sort((x, y) => ord(x) - ord(y));
-  return `<h3>Beteiligte laut ARAMIS <span class="small muted">(${rows.length})</span></h3><ul class="pbet2">${rows.map((x) => `<li><span class="pb-tags">${x.roles.map((r) => `<span class="pb-t ${ord({ roles: [r] }) === 2 ? 'u' : 'f'}" title="${esc(r)}">${esc(RSHORT[r] || r)}</span>`).join('')}</span>
+  return `<h3>Beteiligte laut ARAMIS <span class="small muted">(${rows.length})</span></h3><ul class="pbet2">${rows.map((x) => `<li><span class="pb-tags">${x.roles.map((r) => `<button type="button" class="pb-t ${ord({ roles: [r] }) === 2 ? 'u' : 'f'}" data-pop="${BETPOP.push({ ...x, role: r }) - 1}" data-tip="${esc(roleTip(r, x))}">${esc(RSHORT[r] || r)}</button>`).join('')}</span>
     <span>${x.typ === 'FH' && orgById(x.id) ? `<a class="pb-fh" href="#/org/${short(x.id)}">${signetImg(x.id, 18) || ''}<b>${esc(x.o)}</b></a>` : x.id && x.typ !== 'FH' ? `<a class="pb-pa" href="#/partner/${encodeURIComponent(x.id)}" title="Partnerseite: alle Projekte mit FH"><b>${esc(x.o || '–')}</b></a>` : `<b>${esc(x.o || '–')}</b>`}${x.typ && x.typ !== 'FH' && x.typ !== 'Andere' ? ` <span class="pb-ty">${esc(x.typ === 'Firma' ? 'Firma · UID' : x.typ)}</span>` : ''}${x.e && x.e.length > 2 ? ` · ${esc(x.e)}` : ''}${x.ort ? ` <span class="muted">· ${esc(x.ort)}</span>` : ''}${x.p ? ` <span class="muted">· ${esc(x.p)}</span>` : ''}</span></li>`).join('')}</ul>`;
 }
 const DEPR = { 'R-DEP-01': 'Kontaktadresse nennt das Departement bzw. die Schule', 'R-DEP-02': 'Institut gehört laut Hochschule zu diesem Departement', 'R-DEP-03': 'Fachgebiet des Instituts passt nur zu diesem Departement', 'R-DEP-04': 'über das verknüpfte FH-Projekt der Hochschule', 'R-DEP-05': 'Titel oder Zusammenfassung nennt das Departement', 'R-DEP-06': 'früherer Schul-, Campus- oder Institutsname, von Hand zugeordnet' };
@@ -1261,7 +1293,7 @@ async function pagePartner(id) {
     const sum = ps.reduce((a, q) => a + (q[5] || 0), 0);
     el.innerHTML = `<p class="small"><a href="#/partner">← alle Partner</a></p>
       <div class="pa-head">${logo(o, 56)}<div><h2>${esc(o.n)}</h2><p class="small muted">${esc(TY[o.t] || o.t)}${o.rf ? ` · ${esc(o.rf)}` : ''}${o.ort ? ` · Sitz ${esc(o.ort)}${o.kt && !o.ort.endsWith(' ' + o.kt) ? ` (${esc(o.kt)})` : ''}` : ''}${o.uid ? ` · <a href="https://www.uid.admin.ch/Detail.aspx?uid_id=${esc(o.uid)}" target="_blank" rel="noopener">${esc(o.uid.replace(/^CHE(\d{3})(\d{3})(\d{3})$/, 'CHE-$1.$2.$3'))} ↗</a>` : ''}${o.ma ? ` · <span data-tip="Mitarbeitende weltweit laut Wikidata${o.ma_j ? ` (${esc(o.ma_j)})` : ''}">${fmt(o.ma)} Mitarbeitende</span>` : ''}${o.web ? ` · <a href="${esc(o.web)}" target="_blank" rel="noopener">Website ↗</a>` : ''}</p></div></div>
-      <div class="tiles3"><div class="tile"><b>${ps.length}</b><span>Projekte mit FH</span></div><div class="tile"><b>${Object.keys(fhc).length}</b><span>Fachhochschulen</span></div><div class="tile"><b>${mio(sum, 1)}</b><span>bewilligt (Projekt total)</span></div></div>
+      <div class="tiles3"><div class="tile"><b>${ps.length}</b><span>Projekte mit FH</span></div><div class="tile"><b>${Object.keys(fhc).length}</b><span>Fachhochschulen</span></div><div class="tile"><b>${chfR(sum)}</b><span>bewilligt (Projekt total)</span></div></div>
       <div class="grid2"><div id="pa-fh"></div><div id="pa-co"></div></div><div id="pa-pr"></div>`;
     card($('#pa-fh'), { title: `Mit welchen Fachhochschulen?`, sub: 'Anzahl gemeinsamer Projekte', src: ['aramis'], srcline: AR_SRC,
       draw: (b) => { const mx = Math.max(...Object.values(fhc)); b.innerHTML = `<div class="pa-bars">${Object.entries(fhc).sort((a, c) => c[1] - a[1]).map(([f, n]) => `<a class="pa-br" href="#/org/${short(f)}"><span>${signetImg(f, 22) || esc(orgById(f)?.kurz || f)}</span><i style="width:${(100 * n / mx).toFixed(1)}%"></i><b>${n}</b></a>`).join('')}</div>`; },

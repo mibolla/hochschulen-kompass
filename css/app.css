@@ -741,3 +741,11 @@ table.omx { border-spacing: 2px; }
 .pa-fhf img, .pa-fhf svg { height: 18px !important; width: auto !important; max-width: 70px; } .pa-prl .pa-fhs img { height: 18px !important; }
 .pa-open { all: unset; cursor: pointer; color: var(--link, #1f5fa8); font-weight: 600; } .pa-open:hover { text-decoration: underline; } .pa-open:focus-visible { outline: 2px solid #1f5fa8; outline-offset: 2px; }
 a.pb-pa { color: inherit; text-decoration: underline; text-decoration-color: #c9a0b1; text-underline-offset: 2px; } a.pb-pa:hover { color: #b5476b; }
+/* role tags as buttons + info window (project panel) */
+button.pb-t { border: 0; font: inherit; cursor: pointer; } button.pb-t:hover { filter: brightness(.93); box-shadow: 0 0 0 2px rgba(27,42,58,.12); }
+.bpop { position: fixed; z-index: 2000; width: 340px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(20,30,40,.18); padding: 14px 16px 12px; font-size: .86rem; }
+.bpop .bp-x { position: absolute; top: 6px; right: 8px; border: 0; background: none; font-size: 1.2rem; color: var(--muted); cursor: pointer; }
+.bpop .bp-h { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; padding-right: 18px; } .bpop .bp-h b { font-size: .95rem; }
+.bpop p { margin: 6px 0; } .bpop .bp-r { line-height: 1.4; } .bpop .bp-r .pb-t { margin-right: 4px; }
+.bpop .bp-l { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; padding-top: 8px; border-top: 1px solid #eef1f4; } .bpop .bp-go { font-weight: 600; }
+.bpop img { vertical-align: middle; }
