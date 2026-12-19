@@ -34,6 +34,9 @@ const pastOrgs = () => META.orgs.filter((o) => o.bis);
 // ---------- tooltip + info dialog
 const tip = $('#tip');
 function showTip(html, e) { tip.innerHTML = html; tip.hidden = false; const w = tip.offsetWidth; tip.style.left = `${Math.min(e.clientX + 14, innerWidth - w - 8)}px`; tip.style.top = `${e.clientY + 14}px`; }
+// touch / click: tap shows the hover info, tap elsewhere or scrolling hides it
+document.addEventListener('click', (e) => { const t = e.target.closest?.('[data-tip]'); if (t && matchMedia('(hover: none)').matches) showTip(t.dataset.tip, e); else if (!t) tip.hidden = true; });
+addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
 document.addEventListener('mousemove', (e) => { const t = e.target.closest?.('[data-tip]'); if (t) showTip(t.dataset.tip, e); else if (!e.target.closest?.('.hover-zone')) tip.hidden = true; });
 function info(kz = [], src = []) {
   const k = kz.map((id) => META.kennzahlen[id]).filter(Boolean);
@@ -48,6 +51,12 @@ function info(kz = [], src = []) {
   <p class="small muted" style="margin-top:14px">Alle Quellen und Verarbeitungsschritte: <a href="#/daten" onclick="document.getElementById('info').close()">Daten &amp; Methodik</a></p>`;
   $('#info').showModal();
 }
+// close any dialog when clicking outside its box (the backdrop counts as the dialog element itself)
+document.addEventListener('click', (e) => {
+  const d = e.target.closest?.('dialog[open]'); if (!d || e.target !== d) return;
+  const r = d.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
+});
 
 // ---------- card with tools (table toggle, ⓘ) and source line (D-05, V-10, V-12)
 function card(el, { title, sub = '', kz = [], src = [], srcline = '', draw, table }) {
@@ -132,7 +141,7 @@ const logo = (o, big = false) => (o.logo
   : `<div class="badge">${esc(o.kurz)}</div>`);
 const logoSrc = (o) => (o.logo ? `<p class="logosrc">Logo: <a href="${esc(o.logo.quelle)}" target="_blank" rel="noopener">${esc(o.kurz)}</a>, abgerufen ${esc(o.logo.abruf.split('-').reverse().join('.'))} · Marke der Hochschule, nur zur Identifikation</p>` : '');
 
-// ---------- revenue by activity (K-FIN-02, BFS SHIS-FIN)
+// ---------- revenue by activity (K-FIN-04, BFS SHIS-FIN)
 const FIN_SRC = 'Quelle: <a href="https://statistik.admin.ch/de/asset/36998501" target="_blank" rel="noopener">BFS, SHIS-FIN – Betriebserlöse nach Fachbereich, Leistung, Geldgeber und Hochschule</a> · alle Geldgeber · öffentliche FH';
 const finVal = (org, thema, lei, y) => { const k = FIN.jahre.indexOf(y), v = FIN.werte[`${org}|${thema}|${lei}`]; return k < 0 || !v ? 0 : v[k]; };
 const mio = (v, d = 1) => `${fmt(v / 1e6, d)} Mio.`;
@@ -367,7 +376,7 @@ function pageTheme(id) {
     if (!rows.length) return;
     const noFin = META.orgs.filter((o) => !o.bis && series({ org: o.id, thema: id, stufen: GRUND })[yi(Math.min(st.y, lastYear()))] > 0 && !rows.some((r) => r.id === o.id)).map((o) => o.kurz);
     card($('#c3'), { title: `Wofür erzielen die Fachhochschulen in ${t.label} ihre Erlöse?`, sub: `Betriebserlöse ${fy} nach Leistung und Hochschule, alle Geldgeber${st.y > fy ? ` · neuestes Rechnungsjahr der Finanzstatistik` : ''}`,
-      kz: ['K-FIN-02'], src: ['bfs-shis-finanzen'], srcline: FIN_SRC + (noFin.length ? ` · ohne ${esc(noFin.join(', '))} (nicht in der Finanzstatistik)` : ''),
+      kz: ['K-FIN-04'], src: ['bfs-shis-finanzen'], srcline: FIN_SRC + (noFin.length ? ` · ohne ${esc(noFin.join(', '))} (nicht in der Finanzstatistik)` : ''),
       draw: (b) => smallMultiples(b, rows, L),
       table: () => tableHtml(['Hochschule', ...L.map((l) => `${l.label} CHF`), 'Total CHF', 'Anteil Forschung %'], rows.map((r) => [r.label, ...L.map((l) => r[l.id]), r.total, fmt(100 * r.forschung / r.total, 1)]), (x) => me && x[0] === me.label) });
   };
