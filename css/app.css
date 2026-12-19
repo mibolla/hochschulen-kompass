@@ -203,3 +203,22 @@ table.omx { border-collapse: separate; border-spacing: 3px; width: 100%; font-si
 img.signet { display: inline-block; vertical-align: middle; object-fit: contain; }
 .omx th.fh a { display: inline-flex; align-items: center; gap: 6px; flex-direction: row-reverse; }
 ul.signets { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 16px; font-size: .85rem; } ul.signets img { margin-right: 6px; }
+
+/* project filters (lean): search + year histogram + facet chips; list scrolls after ~10 items */
+.pf { display: grid; gap: 10px; margin-bottom: 10px; }
+.pf-top { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; } .pf-top input { flex: 1 1 320px; max-width: 460px; padding: 7px 10px; border: 1px solid var(--line2, #c3ccd2); border-radius: 8px; font: inherit; font-size: .88rem; }
+.pf-n { font-size: .85rem; color: var(--muted); } .pf-n b { color: var(--ink); }
+.pf-reset { border: 0; background: none; color: var(--brand); cursor: pointer; font-size: .82rem; text-decoration: underline; padding: 0; }
+.pf-hist { display: flex; align-items: flex-end; gap: 2px; height: 62px; padding-bottom: 14px; position: relative; }
+.pf-hist button { flex: 1; height: 48px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border: 0; background: none; padding: 0; cursor: pointer; position: relative; }
+.pf-hist i { display: block; width: 100%; max-width: 18px; background: var(--brand); border-radius: 2px 2px 0 0; }
+.pf-hist button.off i { background: var(--line2, #c3ccd2); } .pf-hist button:hover i { background: var(--accent); }
+.pf-hist span { position: absolute; top: 50px; font-size: .66rem; color: var(--faint, #8a969f); }
+.pf-facets { display: grid; gap: 6px; } .pf-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.pf-l { width: 96px; font-size: .74rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.chipf { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 2px 10px; font: inherit; font-size: .78rem; cursor: pointer; color: var(--ink); }
+.chipf small { color: var(--faint, #8a969f); margin-left: 3px; } .chipf:hover { border-color: var(--brand); }
+.chipf.on { background: var(--ink); border-color: var(--ink); color: #fff; } .chipf.on small { color: #c3ccd2; }
+.pf-more { font-size: .76rem; border: 1px dashed var(--line2, #c3ccd2); border-radius: 999px; padding: 2px 8px; background: #fff; color: var(--muted); }
+.plist.pscroll { max-height: 700px; overflow-y: auto; border-top: 1px solid var(--line); padding-right: 4px; overscroll-behavior: contain; }
+@media (max-width: 700px) { .pf-l { width: 100%; } }

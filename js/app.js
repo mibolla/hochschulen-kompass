@@ -306,20 +306,60 @@ async function openProject(o, p, li) {
 
 async function projectList(el, o) {
   const k = short(o.id); ARP[k] ??= await (await fetch(`data/aramis/${k}.json`)).json();
-  const all = ARP[k]; let n = 25, q = '', f = all;
-  card(el, { title: `Projekte der ${o.kurz} in ARAMIS`, sub: `${fmt(all.length)} Projekte seit 2000, neueste zuerst · Maus darüber für das Wichtigste, Klick für alle Details`, kz: ['K-PRJ-06'], src: ['aramis'], srcline: AR_SRC,
+  const all = ARP[k].map((p) => ({ ...p, _y: +String(p.start).slice(0, 4) || null, _b: (p.bereich || '').replace(/^\d+\s*/, '').replace('Förderbereich ', '') || 'ohne Angabe',
+    _s: p.status === 'In Bearbeitung' ? 'laufend' : 'abgeschlossen', _c: p.chf == null ? 'ohne Betrag' : p.chf < 100000 ? '< 100\'000' : p.chf < 1e6 ? '100\'000 – 1 Mio.' : '> 1 Mio.',
+    _q: `${p.titel} ${p.nr} ${p.kurz}`.toLowerCase() }));
+  const F = { q: '', y0: null, y1: null, s: null, b: null, g: null, c: null };
+  const FACETS = [['s', 'Status', '_s'], ['b', 'Bereich', '_b'], ['g', 'Geldgeber', 'geldgeber'], ['c', 'Bewilligt CHF', '_c']];
+  const C_ORDER = ['< 100\'000', '100\'000 – 1 Mio.', '> 1 Mio.', 'ohne Betrag'];
+  const pass = (p, skip) => (!F.q || p._q.includes(F.q)) && (skip === 'y' || F.y0 == null || (p._y >= F.y0 && p._y <= F.y1))
+    && FACETS.every(([key, , fld]) => skip === key || F[key] == null || p[fld] === F[key]);
+  const years = [...new Set(all.map((p) => p._y).filter(Boolean))].sort((a, b) => a - b);
+  let f = all, shown = 0, lastY = null;
+  card(el, { title: `Projekte der ${o.kurz} in ARAMIS`, sub: `${fmt(all.length)} Projekte seit 2000 · filtern mit Klick auf Jahre oder Merkmale · Maus darüber für das Wichtigste, Klick für Details`,
+    kz: ['K-PRJ-06'], src: ['aramis'], srcline: AR_SRC,
     draw: (b) => {
-      b.innerHTML = `<div class="controls"><input type="search" placeholder="In Titeln, Nummern und Zusammenfassungen suchen …" aria-label="Projekte filtern"></div><ul class="plist"></ul><button type="button" class="more">Mehr anzeigen</button>`;
-      const ul = $('.plist', b), more = $('.more', b);
-      const render = () => { f = all.filter((p) => !q || `${p.titel} ${p.nr} ${p.kurz}`.toLowerCase().includes(q));
-        ul.innerHTML = f.slice(0, n).map((p, i) => `<li tabindex="0" role="button" data-i="${i}" data-tip="${esc(pTip(p))}"><div class="pt"><b>${esc(p.titel || '(ohne Titel)')}</b>${arLink(p)}</div><span>${esc(p.nr)} · ${esc(p.geldgeber)} · ${dat(p.start)} – ${dat(p.ende)} · ${chf(p.chf)} · ${esc(p.status || '')}${p.konf === 'medium' ? ' · Zuordnung mittel' : ''}</span></li>`).join('') || '<li class="muted">Keine Treffer</li>';
-        more.hidden = f.length <= n; };
+      b.innerHTML = `<div class="pf"><div class="pf-top"><input type="search" placeholder="In Titeln, Nummern und Zusammenfassungen suchen …" aria-label="Projekte durchsuchen">
+          <span class="pf-n" aria-live="polite"></span><button type="button" class="pf-reset" hidden>Filter zurücksetzen</button></div>
+        <div class="pf-hist" role="group" aria-label="Startjahr"></div><div class="pf-facets"></div></div>
+        <ul class="plist pscroll"></ul>`;
+      const ul = $('.plist', b), hist = $('.pf-hist', b), fac = $('.pf-facets', b), nEl = $('.pf-n', b), reset = $('.pf-reset', b);
+      const item = (p, i) => `<li tabindex="0" role="button" data-i="${i}" data-tip="${esc(pTip(p))}"><div class="pt"><b>${esc(p.titel || '(ohne Titel)')}</b>${arLink(p)}</div><span>${esc(p.nr)} · ${esc(p.geldgeber)} · ${dat(p.start)} – ${dat(p.ende)} · ${chf(p.chf)} · ${esc(p.status || '')}${p.konf === 'medium' ? ' · Zuordnung mittel' : ''}</span></li>`;
+      const more = () => { if (shown >= f.length) return; ul.insertAdjacentHTML('beforeend', f.slice(shown, shown + 40).map((p, j) => item(p, shown + j)).join('')); shown = Math.min(f.length, shown + 40); };
+      const render = () => {
+        f = all.filter((p) => pass(p));
+        // year histogram (counts under all other filters), selected range highlighted
+        const fy = all.filter((p) => pass(p, 'y')), cnt = Object.fromEntries(years.map((y) => [y, 0])); fy.forEach((p) => { if (p._y in cnt) cnt[p._y]++; });
+        const mx = Math.max(1, ...Object.values(cnt));
+        hist.innerHTML = years.map((y) => { const on = F.y0 == null || (y >= F.y0 && y <= F.y1);
+          return `<button type="button" data-y="${y}" class="${on ? '' : 'off'}" data-tip="${y}: ${fmt(cnt[y])} Projekte<br><span class=tmuted>Klick: nur dieses Jahr · Shift+Klick: Zeitraum</span>" aria-label="${y}: ${cnt[y]} Projekte"><i style="height:${Math.max(cnt[y] ? 2 : 0, 46 * cnt[y] / mx)}px"></i>${y % 5 === 0 ? `<span>${y}</span>` : ''}</button>`; }).join('');
+        fac.innerHTML = FACETS.map(([key, lab, fld]) => {
+          const cc = {}; all.filter((p) => pass(p, key)).forEach((p) => { cc[p[fld]] = (cc[p[fld]] || 0) + 1; });
+          let vals = Object.entries(cc).sort((a, b2) => (key === 'c' ? C_ORDER.indexOf(a[0]) - C_ORDER.indexOf(b2[0]) : b2[1] - a[1]));
+          if (vals.length < 2 && F[key] == null) return '';
+          const top = vals.slice(0, key === 'b' ? 7 : 5), rest = vals.slice(top.length);
+          if (F[key] != null && !top.some(([v]) => v === F[key])) top.push([F[key], cc[F[key]] || 0]);
+          return `<div class="pf-row"><span class="pf-l">${lab}</span>${top.map(([v, n]) => `<button type="button" class="chipf ${F[key] === v ? 'on' : ''}" data-k="${key}" data-v="${esc(v)}">${esc(v)} <small>${fmt(n)}</small></button>`).join('')}
+            ${rest.length ? `<select class="pf-more" data-k="${key}" aria-label="weitere ${lab}"><option value="">+ ${rest.length} weitere</option>${rest.map(([v, n]) => `<option value="${esc(v)}">${esc(v)} (${n})</option>`).join('')}</select>` : ''}</div>`; }).join('');
+        const active = F.q || F.y0 != null || FACETS.some(([key]) => F[key] != null);
+        nEl.innerHTML = `<b>${fmt(f.length)}</b> von ${fmt(all.length)}${F.y0 != null ? ` · ${F.y0 === F.y1 ? F.y0 : `${F.y0}–${F.y1}`}` : ''}${f.length ? ` · CHF ${fmt(f.reduce((a, p) => a + (p.chf || 0), 0))}` : ''}`;
+        reset.hidden = !active;
+        ul.innerHTML = f.length ? '' : '<li class="muted">Keine Projekte für diese Auswahl</li>'; shown = 0; ul.scrollTop = 0; more();
+      };
+      hist.onclick = (e) => { const bt = e.target.closest('button[data-y]'); if (!bt) return; const y = +bt.dataset.y;
+        if (e.shiftKey && lastY != null) { F.y0 = Math.min(lastY, y); F.y1 = Math.max(lastY, y); }
+        else if (F.y0 === y && F.y1 === y) { F.y0 = F.y1 = null; } else { F.y0 = F.y1 = y; lastY = y; }
+        render(); };
+      fac.onclick = (e) => { const c = e.target.closest('.chipf'); if (!c) return; F[c.dataset.k] = F[c.dataset.k] === c.dataset.v ? null : c.dataset.v; render(); };
+      fac.onchange = (e) => { const s = e.target.closest('.pf-more'); if (s && s.value) { F[s.dataset.k] = s.value; render(); } };
+      reset.onclick = () => { Object.keys(F).forEach((x) => (F[x] = x === 'q' ? '' : null)); $('input', b).value = ''; lastY = null; render(); };
+      $('input', b).oninput = (e) => { F.q = e.target.value.toLowerCase(); render(); };
+      ul.onscroll = () => { if (ul.scrollTop + ul.clientHeight > ul.scrollHeight - 200) more(); };
       const pick = (e) => { const li = e.target.closest('li[data-i]'); if (li && !e.target.closest('a')) openProject(o, f[+li.dataset.i], li); };
       ul.onclick = pick; ul.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(e); } };
-      $('input', b).oninput = (e) => { q = e.target.value.toLowerCase(); n = 25; render(); };
-      more.onclick = () => { n += 50; render(); };
       render();
-    } });
+    },
+    table: () => tableHtml(['Nr.', 'Titel', 'Geldgeber', 'Start', 'Ende', 'CHF', 'Status', 'Bereich'], all.filter((p) => pass(p)).map((p) => [p.nr, p.titel, p.geldgeber, p.start, p.ende, p.chf ?? '', p.status, p._b])) });
 }
 
 function pageThemes() {
