@@ -256,3 +256,21 @@ svg.fbi-c { color: var(--brand); }
 .ou .fbs span svg.fbi { margin-right: 3px; vertical-align: -2px; color: #174f87; }
 .icon-sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 16px; list-style: none; padding: 0; font-size: .86rem; }
 .icon-sheet li { display: flex; gap: 10px; align-items: center; }
+
+/* year switch */
+.ysw { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 4px; background: #fff; border: 1px solid var(--line); border-radius: 999px; width: fit-content; max-width: 100%; }
+.ysw-b, .ysw-p { width: 28px; height: 28px; border-radius: 50%; border: 0; background: #f1f4f7; color: var(--ink); font: 600 1rem/1 inherit; cursor: pointer; display: grid; place-items: center; flex: none; }
+.ysw-b:hover:not(:disabled), .ysw-p:hover { background: var(--brand); color: #fff; } .ysw-b:disabled { opacity: .3; cursor: default; }
+.ysw-p { font-size: .7rem; background: var(--ink); color: #fff; margin-left: 4px; }
+.ysw-y { min-width: 64px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; font-size: .95rem; }
+.ysw-t { position: relative; width: clamp(140px, 22vw, 300px); height: 28px; margin: 0 6px; }
+.ysw-t input { -webkit-appearance: none; appearance: none; width: 100%; height: 16px; margin: 0; background: transparent; position: relative; z-index: 1; cursor: pointer; }
+.ysw-t input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--brand) var(--p, 100%), #dfe5ea var(--p, 100%)); }
+.ysw-t input::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--brand) var(--p, 100%), #dfe5ea var(--p, 100%)); }
+.ysw-t input::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: #fff; border: 2px solid var(--brand); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.ysw-t input::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid var(--brand); }
+.ysw-t input:focus-visible { outline: none; } .ysw-t input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgba(31,95,168,.25); }
+.ysw-ticks { position: absolute; left: 8px; right: 8px; top: 15px; height: 12px; pointer-events: none; }
+.ysw-ticks span { position: absolute; transform: translateX(-50%); font-size: .62rem; color: var(--muted); line-height: 1; }
+.ysw-wrap { margin: -2px 0 10px; }
+@media (max-width: 560px) { .ysw-t { width: 110px; } .ysw-ticks span:not(:first-child):not(:last-child) { display: none; } }
