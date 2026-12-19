@@ -643,7 +643,7 @@ function textHtml(x, title, aid) {
   const T = (x.texte || []).filter(([, t]) => !same(t)), ab = T.filter(([k]) => k === 'Abstract' || k === 'Kurzbeschreibung').sort((a, b) => (a[0] === 'Abstract' ? -1 : 1));
   const main = (!same(x.abstract) && x.abstract) || ab[0]?.[1] || '', more = T.filter(([k]) => !['Abstract', 'Kurzbeschreibung'].includes(k));
   return (main ? main.split(/\n{2,}/).map((t) => `<p>${esc(t)}</p>`).join('') : `<p class="small muted">${x.texte?.length || x.bet?.length ? 'In ARAMIS ist keine Zusammenfassung erfasst.' : 'Noch nicht abgerufen (der Abruf aus ARAMIS läuft schrittweise).'}${aid ? ` <a href="https://www.aramis.admin.ch/Texte/?ProjectID=${+aid}&Sprache=de-CH" target="_blank" rel="noopener">Texte in ARAMIS lesen ↗</a>` : ''}</p>`)
-    + more.map(([k, t]) => k === 'Schlüsselwörter' ? `<p class="pkw">${t.split(/\s*[,;]\s*/).filter(Boolean).map((w) => `<span>${esc(w)}</span>`).join('')}</p>` : `<h4 class="ptx">${esc(k)}</h4><p class="small">${esc(t)}</p>`).join('');
+    + more.map(([k, t]) => k === 'Schlüsselwörter' ? `<p class="pkw">${t.split(/\s*[,;]\s*(?![^()]*\))/).filter(Boolean).map((w) => `<span>${esc(w)}</span>`).join('')}</p>` : `<h4 class="ptx">${esc(k)}</h4><p class="small">${esc(t)}</p>`).join('');
 }
 function linksHtml(L) {
   if (!L.length) return '';
