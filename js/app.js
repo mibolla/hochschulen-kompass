@@ -84,15 +84,19 @@ const ticksFor = (max, integer = false) => { let st = step(max); if (integer) st
 const nice = (max) => { const e = 10 ** Math.floor(Math.log10(max || 1)), f = max / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e; };
 const widthOf = (el, d = 620) => Math.max(420, Math.min(1100, el.clientWidth || d));
 const showYear = (i, n) => i % 5 === 0 || (i === n - 1 && (n - 1) % 5 > 2);
+// signet (uniform 2:1 crop of the official logo) for an org id – inside SVG charts or as HTML
+const signetSvg = (id, x, y, w = 40) => { const o = orgById(id); return o?.signet ? `<image href="${esc(o.signet.datei)}" x="${x}" y="${y}" width="${w}" height="${w / 2}" preserveAspectRatio="xMidYMid meet"><title>Signet ${esc(o.kurz)} (Ausschnitt des offiziellen Logos)</title></image>` : ''; };
+const signetImg = (id, w = 40) => { const o = orgById(id); return o?.signet ? `<img class="signet" src="${esc(o.signet.datei)}" width="${w}" height="${w / 2}" alt="" title="Signet ${esc(o.kurz)}">` : ''; };
 function barsH(el, items, { unit = '', valueFmt = fmt } = {}) {
-  const mine = store.mine, max = Math.max(...items.map((d) => d.value), 1), rowH = 26, lw = 120, W = widthOf(el, 600), H = items.length * rowH + 4;
+  const sig = items.some((d) => orgById(d.id)?.signet), sw = sig ? 48 : 0;
+  const mine = store.mine, max = Math.max(...items.map((d) => d.value), 1), rowH = 26, lw = 120 + sw, W = widthOf(el, 600), H = items.length * rowH + 4;
   const anyMe = items.some((d) => d.id === mine);
   el.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Balkendiagramm">${items.map((d, i) => {
     const w = Math.max(1, (W - lw - 90) * d.value / max), y = i * rowH + 3, me = d.id === mine;
     const fill = anyMe ? (me ? 'var(--accent)' : 'var(--grey-mark)') : 'var(--brand)';
     return `<g data-tip="${esc(d.label)}: ${valueFmt(d.value)} ${esc(unit)}${d.extra ? ' · ' + esc(d.extra) : ''}" ${d.href ? `onclick="location.hash='${d.href}'" style="cursor:pointer"` : ''}>
       <rect x="0" y="${y - 2}" width="${W}" height="${rowH}" fill="transparent"/>
-      <text x="${lw - 8}" y="${y + 14}" text-anchor="end" class="${me ? 'lbm' : 'lb'}">${esc(d.label)}</text>
+      <text x="${lw - 8 - sw}" y="${y + 14}" text-anchor="end" class="${me ? 'lbm' : 'lb'}">${esc(d.label)}</text>${sig ? signetSvg(d.id, lw - sw, y + 1) : ''}
       <rect x="${lw}" y="${y + 3}" width="${w}" height="${rowH - 10}" rx="3" fill="${fill}"/>
       <text x="${lw + w + 6}" y="${y + 14}" class="${me ? 'lbm' : 'lb'} num">${valueFmt(d.value)}</text></g>`;
   }).join('')}</svg>`;
@@ -147,14 +151,14 @@ const finVal = (org, thema, lei, y) => { const k = FIN.jahre.indexOf(y), v = FIN
 const mio = (v, d = 1) => `${fmt(v / 1e6, d)} Mio.`;
 function smallMultiples(el, rows, leistungen) {
   // one panel per activity, same FH order in every panel (by total), own scale per panel; values written next to each bar (V-09)
-  const mine = store.mine, anyMe = rows.some((r) => r.id === mine), rowH = 22, lw = 58, W = 250, H = rows.length * rowH + 4;
+  const mine = store.mine, anyMe = rows.some((r) => r.id === mine), rowH = 22, lw = 50, W = 260, H = rows.length * rowH + 4;
   el.innerHTML = `<div class="sm4">${leistungen.map((l) => {
     const max = Math.max(...rows.map((r) => r[l.id]), 1), tot = rows.reduce((a, r) => a + r[l.id], 0);
     return `<div class="sm"><h4>${esc(l.label)}</h4><p class="smv">${mio(tot)} CHF</p><svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(l.label)} nach Hochschule">${rows.map((r, i) => {
       const w = Math.max(r[l.id] > 0 ? 1 : 0, (W - lw - 54) * r[l.id] / max), y = i * rowH + 2, me = r.id === mine;
       const fill = anyMe ? (me ? 'var(--accent)' : 'var(--grey-mark)') : 'var(--brand)';
       return `<g data-tip="${esc(r.label)} · ${esc(l.label)}: CHF ${fmt(r[l.id])} (${pct(tot ? r[l.id] / tot : null)} aller FH; ${pct(r.total ? r[l.id] / r.total : null)} der Erlöse der ${esc(r.label)} im Fachbereich)">
-        <rect x="0" y="${y}" width="${W}" height="${rowH}" fill="transparent"/><text x="${lw - 6}" y="${y + 14}" text-anchor="end" class="${me ? 'lbm' : 'lb'}">${esc(r.label)}</text>
+        <rect x="0" y="${y}" width="${W}" height="${rowH}" fill="transparent"/>${orgById(r.id)?.signet ? signetSvg(r.id, 4, y + 2, 36) : `<text x="${lw - 6}" y="${y + 14}" text-anchor="end" class="${me ? 'lbm' : 'lb'}">${esc(r.label)}</text>`}${me ? `<rect x="1" y="${y + 1}" width="${lw - 8}" height="${rowH - 3}" rx="3" fill="none" stroke="var(--accent)" stroke-width="1.5"/>` : ''}
         <rect x="${lw}" y="${y + 4}" width="${w}" height="${rowH - 9}" rx="2" fill="${fill}"/>
         <text x="${lw + w + 4}" y="${y + 14}" class="${me ? 'lbm' : 'lb'} num">${r[l.id] ? fmt(r[l.id] / 1e6, 1) : '–'}</text></g>`; }).join('')}</svg></div>`; }).join('')}</div>
     <p class="small muted" style="margin-top:6px">Werte in Mio. CHF. Jede Spalte hat ihren eigenen Massstab – Längen nur innerhalb einer Spalte vergleichen.</p>`;
@@ -232,7 +236,7 @@ function pageOrg(id) {
       <div class="tile"><div class="v">${pct(w[lastI] / s[lastI], 0)}</div><div class="l">Frauenanteil</div><div class="d">Grundstudium ${sy(STU.jahre[lastI])}</div></div>
       <div class="tile"><div class="v">${fmt(wb[lastI])}</div><div class="l">in der Weiterbildung</div><div class="d">${sy(STU.jahre[lastI])}</div></div></div>
       <p class="srcline" style="border:0;margin:0 0 14px">${STU_SRC} · <a href="#" id="ti">ⓘ Methode</a></p>${logoSrc(o)}
-      <div class="grid2"><div id="c1"></div><div id="c2"></div></div><div class="grid2"><div id="c3"></div><div id="c3b"></div></div><div id="c4"></div></div>`;
+      <div class="grid2"><div id="c1"></div><div id="c2"></div></div><div id="c5"></div><div class="grid2"><div id="c3"></div><div id="c3b"></div></div><div id="c4"></div></div>`;
   $('#ti').onclick = (e) => { e.preventDefault(); info(['K-STU-01', 'K-STU-05'], ['bfs-shis-studierende']); };
   const yrs = STU.jahre, cut = (a) => a.map((v, i) => (i < first || i > lastI ? null : v));
   card($('#c1'), { title: `Wie haben sich die Studierenden der ${o.kurz} entwickelt?`, sub: 'Wintersemester, seit 2000', kz: ['K-STU-01', 'K-STU-05'], src: ['bfs-shis-studierende'], srcline: STU_SRC,
@@ -252,6 +256,7 @@ function pageOrg(id) {
       draw: (b) => cols(b, AR.jahre, ar.chf.map((v) => v || 0), { unit: '', valueFmt: chf, axisFmt: (v) => (v >= 1e6 ? `${fmt(v / 1e6, v % 1e6 ? 1 : 0)} Mio.` : fmt(v)), hatchFrom: 2023, integer: false }),
       table: () => tableHtml(['Startjahr', 'Projekte', 'Bewilligte Gesamtkosten CHF'], AR.jahre.map((yy, k) => [String(yy), ar.n[k], ar.chf[k]])) });
     projectList($('#c4'), o);
+    orgChart($('#c5'), o);
   }
 }
 const esc2 = (s) => (s.includes('<a ') ? s : esc(s));
@@ -348,7 +353,7 @@ function pageTheme(id) {
       <div class="tile"><div class="v">${me ? pct(me.value / tot) : '–'}</div><div class="l">Marktanteil ${me ? esc(me.label) : 'meiner FH'}</div><div class="d">${me ? `${fmt(me.value)} Studierende` : 'oben «Meine FH» wählen'}</div></div>
       <div class="tile"><div class="v">${me ? pct(me.share) : '–'}</div><div class="l">Anteil an ${me ? esc(me.label) : 'meiner FH'}</div><div class="d">Fachbereich an allen Studierenden der Hochschule</div></div></div>`;
     $('#c1').innerHTML = ''; $('#c2').innerHTML = '';
-    card($('#c1'), { title: `Wie viele Studierende hat ${t.label} an den Fachhochschulen?`, sub: `${STUFEN[st.stufe].l}, ${sy(st.y)}`, kz: ['K-STU-01', 'K-STU-03', 'K-STU-02'], src: ['bfs-shis-studierende'], srcline: STU_SRC,
+    card($('#c1'), { title: `Wie viele Studierende hat ${t.label} an den Fachhochschulen?`, sub: `${STUFEN[st.stufe].l}, ${sy(st.y)} · Personen`, kz: ['K-STU-01', 'K-STU-03', 'K-STU-02'], src: ['bfs-shis-studierende'], srcline: STU_SRC,
       draw: (b) => barsH(b, rows.map((d) => ({ ...d, extra: `Marktanteil ${pct(d.value / tot)}` })), { unit: 'Studierende' }),
       table: () => tableHtml(['Hochschule', 'Studierende', 'Marktanteil %', 'Anteil an der FH %', 'Frauen %'], rows.map((d) => [d.label, d.value, fmt(100 * d.value / tot, 1), fmt(100 * d.share, 1), fmt(100 * d.w, 0)]), (r) => me && r[0] === me.label) });
     const ch = series({ thema: id, stufen: S }), mys = mine ? series({ org: mine, thema: id, stufen: S }) : null;
@@ -356,7 +361,7 @@ function pageTheme(id) {
       ? { title: `Wächst der Marktanteil der ${orgById(mine).kurz}?`, sub: `Anteil an allen Studierenden im Fachbereich, ${STUFEN[st.stufe].l}`, kz: ['K-STU-03'], src: ['bfs-shis-studierende'], srcline: STU_SRC,
         draw: (b) => line(b, STU.jahre, [{ label: orgById(mine).kurz, values: mys.map((v, k) => (ch[k] && v ? v / ch[k] : null)), color: 'var(--accent)', strong: true }], { valueFmt: (v) => pct(v, 0) }),
         table: () => tableHtml(['Studienjahr', orgById(mine).kurz, 'Alle FH', 'Marktanteil %'], STU.jahre.map((y, k) => [sy(y), mys[k], ch[k], ch[k] ? fmt(100 * mys[k] / ch[k], 1) : '–'])) }
-      : { title: `Wie hat sich ${t.label} seit 2000 entwickelt?`, sub: `Alle FH, ${STUFEN[st.stufe].l}`, kz: ['K-STU-01'], src: ['bfs-shis-studierende'], srcline: STU_SRC,
+      : { title: `Wie hat sich ${t.label} seit 2000 entwickelt?`, sub: `Alle FH, ${STUFEN[st.stufe].l} · Personen im Wintersemester`, kz: ['K-STU-01'], src: ['bfs-shis-studierende'], srcline: STU_SRC,
         draw: (b) => line(b, STU.jahre, [{ label: 'Alle FH', values: ch, color: 'var(--brand)', strong: true }], { unit: 'Studierende' }),
         table: () => tableHtml(['Studienjahr', 'Studierende'], STU.jahre.map((y, k) => [sy(y), ch[k]])) });
   };
@@ -394,17 +399,94 @@ function pageData() {
       <div><b class="small">Grenzen</b><ul>${s.grenzen.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></div></div>`).join('')}
       <div class="src"><h3>Kennzahlen</h3>${Object.entries(META.kennzahlen).filter(([k]) => /K-(STU-0[1235]|PRJ-06)/.test(k)).map(([k, x]) => `<div class="kz"><b>${esc(k)} · ${esc(x.name)}</b><p class="small">${esc(x.berechnung)}</p>${x.einschraenkungen ? `<p class="small muted">Grenzen: ${esc(x.einschraenkungen)}</p>` : ''}</div>`).join('')}</div>
       ${META.orgs.some((o) => o.logo) ? `<div class="src"><h3>Logos</h3><p class="small">Offizielle Logos der Hochschulen, unverändert von deren Websites übernommen und nur zur Identifikation verwendet. Die Logos sind Marken der jeweiligen Hochschule.</p>
-        <ul>${META.orgs.filter((o) => o.logo).map((o) => `<li>${esc(o.kurz)}: <a href="${esc(o.logo.quelle)}" target="_blank" rel="noopener">${esc(o.logo.quelle)}</a> (abgerufen ${esc(o.logo.abruf)})</li>`).join('')}</ul></div>` : ''}
+        <ul>${META.orgs.filter((o) => o.logo).map((o) => `<li>${esc(o.kurz)}: <a href="${esc(o.logo.quelle)}" target="_blank" rel="noopener">${esc(o.logo.quelle)}</a> (abgerufen ${esc(o.logo.abruf)})</li>`).join('')}</ul>
+        <p class="small">In Diagrammen erscheinen <b>Signets</b>: Ausschnitte der offiziellen Logos in einem einheitlichen Rahmen (Seitenverhältnis 2 : 1), Farben und Formen unverändert, nur zugeschnitten – damit die Hochschulen auch in kleinen Grössen erkennbar sind.</p>
+        <ul class="signets">${META.orgs.filter((o) => o.signet).map((o) => `<li>${signetImg(o.id, 48)} ${esc(o.kurz)} – ${esc(o.signet.teil)}</li>`).join('')}</ul></div>` : ''}
       <div class="src"><h3>Grundsätze</h3><ul><li>Offizielle Statistik vor eigenen Erhebungen.</li><li>Jede Zahl mit Quelle, Stand und Berechnung (ⓘ).</li><li>Zeitreihen ab 2000; Hochschulen, die fusioniert oder aufgeteilt wurden, bleiben als frühere Hochschulen sichtbar.</li><li>Personendaten: keine. Namen erscheinen künftig nur bei einzelnen Projekten, so wie die Quelle sie nennt.</li></ul></div></div>`;
 }
 function notFound() { main.innerHTML = band('<a href="#/">Start</a>', 'Nicht gefunden', 'Diese Seite gibt es nicht', '<a href="#/">Zur Startseite</a>'); }
 
 // ---------- router (M-03: every state in the URL)
+// ---------- organisation: how the FH are structured (UC-PO-01, P-13)
+let ORG = null;
+const loadOrg = async () => (ORG ??= await fetch('data/organisation.json').then((r) => (r.ok ? r.json() : { einheiten: [], struktur: {} })));
+const ORG_SRC = 'Quelle: Organisationsseiten und Organigramme der Fachhochschulen (je Einheit verlinkt), abgerufen 19.12.2026 · Fachbereich-Zuordnung meist abgeleitet · Studierende: BFS SHIS-studex';
+const FB_EXTRA = { lehrkraefteausbildung: 'Lehrkräfteausbildung (PH)' };
+const fbLabel = (id) => META.themen.find((t) => t.id === id)?.label || FB_EXTRA[id] || id;
+const abbr = (s) => (s.length <= 13 ? s : s.split(/[\s,&/–-]+/).filter((w) => /^[A-ZÄÖÜ]/.test(w)).map((w) => w[0]).join('') || s.slice(0, 12) + '…');
+// current level-1 units of an FH; HES-SO: the 6 domaines (its schools are shown separately)
+const unitsOf = (fh) => ORG.einheiten.filter((u) => u.fh === fh && !u.hist && u.parent === fh && (fh !== 'org:hesso' || u.hierarchie === 'domaine'));
+const unitTip = (u, o, extra = '') => `<b>${esc(u.name)}</b><br>${esc(u.typ)}${u.institute ? ` · ${u.institute} Institute` : ''}${u.standorte.length ? ` · ${esc(u.standorte.join(', '))}` : ''}<br><span class="tmuted">Fachbereiche: ${esc(u.fb.map(fbLabel).join(', ') || '–')} (${u.zuordnung === 'offiziell' ? 'laut FH' : 'abgeleitet'})</span>${extra}`;
+
+async function pageOrgStructure() {
+  main.innerHTML = band('<a href="#/">Start</a> › Organisation', 'Organisation', 'Wie sind die Fachhochschulen organisiert?',
+    'Jede Fachhochschule gliedert sich anders: in Departemente, eigenständige Hochschulen unter einem Dach oder – wie die HES-SO – in ein Netz von Schulen. Die Matrix zeigt, welche Einheit welchen Fachbereich abdeckt.')
+    + '<div class="wrap page"><div id="otiles"></div><div id="omat"></div></div>';
+  await loadOrg();
+  const y = lastYear(), i = yi(y), mine = store.mine;
+  const fhs = currentOrgs().filter((o) => ORG.struktur[o.id]).map((o) => {
+    const us = unitsOf(o.id), tot = series({ org: o.id, stufen: GRUND })[i];
+    return { o, us, tot, mixed: us.filter((u) => u.fb.length > 1).length, st: ORG.struktur[o.id] };
+  }).sort((a, b) => b.tot - a.tot);
+  const cols = [...new Set(META.themen.filter((t) => t.id !== 'nicht-zuteilbar').map((t) => t.id).concat(['lehrkraefteausbildung']))]
+    .filter((c) => fhs.some((f) => f.us.some((u) => u.fb.includes(c))))
+    .sort((a, b) => series({ thema: b, stufen: GRUND })[i] - series({ thema: a, stufen: GRUND })[i]);
+  const one = fhs.filter((f) => f.us.length && f.mixed === 0).length, allU = fhs.reduce((a, f) => a + f.us.length, 0), mixU = fhs.reduce((a, f) => a + f.mixed, 0);
+  $('#otiles').innerHTML = `<div class="tiles">
+    <div class="tile"><div class="v">${fmt(allU)}</div><div class="l">Einheiten der ersten Ebene</div><div class="d">in ${fhs.length} Fachhochschulen (HES-SO: 6 Domaines)</div></div>
+    <div class="tile"><div class="v">${one}</div><div class="l">FH mit «ein Fachbereich – eine Einheit»</div><div class="d">jede Einheit deckt genau einen Fachbereich ab</div></div>
+    <div class="tile"><div class="v">${pct(mixU / allU, 0)}</div><div class="l">gemischte Einheiten</div><div class="d">${mixU} Einheiten decken mehrere Fachbereiche ab</div></div>
+    <div class="tile"><div class="v">${fmt(ORG.einheiten.filter((u) => u.fh === 'org:hesso' && u.hierarchie === 'ecole').length)}</div><div class="l">Schulen der HES-SO</div><div class="d">in 7 Kantonen – das einzige Netzwerk-Modell</div></div></div>`;
+  const shade = (v, t) => (t && v ? Math.min(1, 0.12 + 0.88 * Math.sqrt(v / t)) : 0);
+  card($('#omat'), {
+    title: 'Welche Einheit deckt welchen Fachbereich ab?', sub: `Zeilen: Fachhochschulen nach Grösse · Spalten: Fachbereiche nach Grösse · Feld: zuständige Einheit(en), Farbe = Anteil der Studierenden der FH in diesem Fachbereich ${sy(y)}`,
+    kz: ['K-ORG-01'], src: ['fh-organisation', 'bfs-shis-studierende'], srcline: ORG_SRC,
+    draw: (b) => {
+      b.innerHTML = `<div class="omx-wrap"><table class="omx"><thead><tr><th class="fh">Hochschule</th>${cols.map((c) => `<th title="${esc(fbLabel(c))}"><span>${esc(shortTheme(fbLabel(c)).replace('Lehrkräfteausbildung (PH)', 'Lehrkräfte (PH)'))}</span></th>`).join('')}<th class="stt">Aufbau</th></tr></thead><tbody>
+        ${fhs.map((f) => { const me = f.o.id === mine;
+          return `<tr class="${me ? 'me' : ''}"><th class="fh"><a href="#/org/${short(f.o.id)}">${signetImg(f.o.id, 36)}<span>${esc(f.o.kurz)}</span></a></th>${cols.map((c) => {
+            const us = f.us.filter((u) => u.fb.includes(c)), v = series({ org: f.o.id, thema: c, stufen: GRUND })[i] || 0, a = shade(v, f.tot);
+            const tipStud = c === 'lehrkraefteausbildung' ? '' : `<br>${fmt(v)} Studierende ${sy(y)} (${pct(f.tot ? v / f.tot : null, 0)} der FH)`;
+            return `<td style="--a:${a.toFixed(2)}" data-tip="${esc(`<b>${esc(f.o.kurz)} · ${esc(fbLabel(c))}</b>${tipStud}<br>${us.length ? us.map((u) => '→ ' + esc(u.name)).join('<br>') : '<span class=tmuted>keine Einheit zugeordnet</span>'}`)}">${us.map((u) => `<span class="uc ${u.fb.length > 1 ? 'mix' : ''}">${esc(abbr(u.kurz))}</span>`).join('')}</td>`; }).join('')}
+            <td class="stt" data-tip="${esc(`<b>${esc(f.o.kurz)}</b><br>${esc(f.st.typ)}<br>Träger: ${esc(f.st.traeger || '–')}`)}"><b>${f.us.length || '–'}</b> ${esc(f.st.typ.split(' (')[0])}</td></tr>`; }).join('')}
+        </tbody></table></div>
+        <p class="small muted omx-leg"><span class="uc">Kürzel</span> Einheit für einen Fachbereich · <span class="uc mix">Kürzel</span> Einheit für mehrere Fachbereiche (dieselbe Einheit taucht in mehreren Spalten auf) · Hintergrund: <span class="sw" style="--a:.15"></span> wenige bis <span class="sw" style="--a:1"></span> viele Studierende der FH in diesem Fachbereich. Maus über ein Feld für Namen und Zahlen.</p>`;
+    },
+    table: () => tableHtml(['Hochschule', 'Einheit', 'Typ', 'Fachbereiche', 'Zuordnung', 'Institute', 'Standorte'],
+      fhs.flatMap((f) => f.us.map((u) => [f.o.kurz, u.name, u.typ, u.fb.map(fbLabel).join(', '), u.zuordnung, u.institute ?? '–', u.standorte.join(', ')]))),
+  });
+}
+
+async function orgChart(el, o) {
+  await loadOrg();
+  const st = ORG.struktur[o.id]; if (!st) { el.innerHTML = ''; return; }
+  const cur = ORG.einheiten.filter((u) => u.fh === o.id && !u.hist), hist = ORG.einheiten.filter((u) => u.fh === o.id && u.hist);
+  const lvl1 = cur.filter((u) => u.parent === o.id && (o.id !== 'org:hesso' || u.hierarchie === 'domaine'));
+  const box = (u) => `<div class="ou ${u.fb.length > 1 ? 'mix' : ''}" data-tip="${esc(unitTip(u, o))}"><b>${esc(u.name)}</b>
+     <div class="fbs">${u.fb.map((f) => `<span>${esc(fbLabel(f))}</span>`).join('')}</div>
+     <div class="small muted">${[u.institute ? `${u.institute} Institute` : '', u.standorte.join(', ')].filter(Boolean).map(esc).join(' · ')}</div>
+     ${cur.filter((c) => c.parent === u.id).map((c) => `<div class="small sub">↳ ${esc(c.name)}</div>`).join('')}</div>`;
+  const schools = o.id === 'org:hesso' ? cur.filter((u) => u.hierarchie === 'ecole') : [];
+  const byK = {}; schools.forEach((u) => { const k = u.kantone[0] || '–'; (byK[k] ??= []).push(u); });
+  const groups = {}; hist.forEach((u) => { (groups[u.stand || '–'] ??= []).push(u); });
+  card(el, {
+    title: `Wie ist die ${o.kurz} organisiert?`, sub: `${st.typ} · Träger: ${st.traeger || 'nicht angegeben'}${st.gegruendet ? ` · seit ${st.gegruendet}` : ''}`,
+    kz: ['K-ORG-01'], src: ['fh-organisation'], srcline: `Quelle: <a href="${esc(st.quelle)}" target="_blank" rel="noopener">Organisationsseite der ${esc(o.kurz)}</a>, abgerufen ${esc(st.abruf.split('-').reverse().join('.'))} · Fachbereiche meist abgeleitet`,
+    draw: (b) => {
+      b.innerHTML = `<div class="ochart"><div class="oroot">${esc(o.name || o.kurz)}</div><div class="ostem"></div>
+        <div class="ogrid">${lvl1.map(box).join('') || '<p class="muted small">Keine formellen Einheiten unterhalb der Hochschule.</p>'}</div></div>
+        ${schools.length ? `<h4 class="osub">${schools.length} Schulen nach Kanton</h4><div class="okant">${Object.entries(byK).sort().map(([k, us]) => `<div><b>${esc(k)}</b> ${us.map((u) => `<span class="uc ${u.fb.length > 1 ? 'mix' : ''}" data-tip="${esc(unitTip(u, o))}">${esc(u.kurz)}</span>`).join('')}</div>`).join('')}</div>` : ''}
+        ${Object.entries(groups).map(([yr, us]) => `<p class="ohist"><span class="eyebrow">Früher (Stand ${esc(yr)}, Internet Archive)</span> ${us.map((u) => `<span class="uc old" data-tip="${esc(unitTip(u, o))}">${esc(u.kurz)}</span>`).join('')}</p>`).join('')}`;
+    },
+    table: () => tableHtml(['Einheit', 'Typ', 'Fachbereiche', 'Institute', 'Standorte', 'Quelle'], [...lvl1, ...schools, ...hist].map((u) => [u.name + (u.hist ? ` (Stand ${u.stand})` : ''), u.typ, u.fb.map(fbLabel).join(', '), u.institute ?? '–', u.standorte.join(', '), u.quelle])),
+  });
+}
+
 function route() {
   const [, p, a] = (location.hash || '#/').replace(/^#\//, '/').split('/');
   document.querySelectorAll('.topnav a').forEach((x) => x.classList.toggle('on', x.getAttribute('href') === `#/${p === 'org' ? 'hochschulen' : p === 'thema' ? 'themen' : p}`));
   tip.hidden = true;
-  ({ '': pageHome, hochschulen: pageOrgs, org: () => pageOrg(a), themen: pageThemes, thema: () => pageTheme(a), daten: pageData }[p || ''] || notFound)();
+  ({ '': pageHome, hochschulen: pageOrgs, org: () => pageOrg(a), organisation: pageOrgStructure, themen: pageThemes, thema: () => pageTheme(a), daten: pageData }[p || ''] || notFound)();
   main.focus({ preventScroll: true }); window.scrollTo(0, 0);
 }
 
