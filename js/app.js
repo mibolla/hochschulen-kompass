@@ -614,7 +614,7 @@ function drawer() {
 }
 
 // unified mapping (ADR-008): participants laut ARAMIS and linked records from the FH repositories, each with its confidence
-const REPO = { zhaw: 'ZHAW digitalcollection', fhnw: 'FHNW IRF', supsi: 'SUPSI ARIS', ost: 'OST ORIX', hesso: 'HES-SO ArODES', bfh: 'BFH ARBOR' };
+const REPO = { zhaw: 'ZHAW digitalcollection', fhnw: 'FHNW IRF', supsi: 'SUPSI ARIS', ost: 'OST ORIX', hesso: 'HES-SO ArODES', bfh: 'BFH ARBOR', hearc: 'HE-Arc Projekte' };
 const RULE = { 'R-ID-01': 'Projektnummer im Förderfeld', 'R-ID-02': 'Projektnummer im Text', 'R-TI-01': 'Titel fast gleich, gleiche FH und Laufzeit', 'R-TI-02': 'Titel ähnlich, gleiche Person, FH und Laufzeit',
   'R-TI-03': 'Titel ähnlich, gleiche FH und Laufzeit', 'R-TI-04': 'Titel entfernt ähnlich, gleiche Person', 'R-PRJ-02': 'gehört zum selben Projekt im Repositorium', 'R-PRJ-03': 'Publikation eines verknüpften FH-Projekts', 'R-MAN': 'von Hand geprüft' };
 const cBand = (c) => (c >= 0.85 ? ['sicher', 'ok'] : c >= 0.7 ? ['wahrscheinlich', 'ex'] : ['möglich', 'op']);
