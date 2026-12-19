@@ -228,7 +228,7 @@ function pageHome() {
         <input id="q" type="search" placeholder="Hochschule oder Fachbereich, z. B. HSLU, Soziale Arbeit …" autocomplete="off" aria-label="Suche"><div class="results" id="res" hidden></div></div>
       <div class="hchips">${[['#/hochschulen', 'Hochschulen'], ['#/themen', 'Fachbereiche'], ['#/projekte', 'Projekte'], ['#/organisation', 'Organisation'], ['#/daten', 'Daten & Methodik']].map(([h, l]) => `<a href="${h}">${l} →</a>`).join('')}</div>
     </div><div class="h2o-r"><div id="hmap" class="hmap"></div><div id="hfh" class="hfh"></div>
-      <p class="hcap">Standorte der Fachhochschulen · Maus über Punkt oder Hochschule · Karte: <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a></p></div></div></section>
+      <p class="hcap">Logo: Campus hervorheben · ziehen zum Verschieben, Doppelklick ordnet neu · Punkt: Einheiten am Standort · Karte: <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a></p></div></div></section>
     <section class="wrap hkpi" id="hkpi">
       ${[[tot, 0, '', `Studierende ${sy(y)}`, 'Bachelor, Master, Diplom', '#/hochschulen'], [wb, 0, '', 'in der Weiterbildung', 'MAS, DAS, CAS u. a.', '#/hochschulen'],
         [fr * 100, 0, ' %', 'Frauenanteil', 'im Grundstudium', '#/themen'], [nAr, 0, '', 'Bundesprojekte mit FH', 'ARAMIS, Start seit 2000', '#/projekte'],
@@ -270,22 +270,56 @@ function pageHome() {
 
 function homeMap() {
   const el = $('#hmap'); if (!el || !GEO) return;
-  const g = GEO, orgs = currentOrgs(), P = {};
+  const g = GEO, orgs = currentOrgs(), P = {}, F = {};
   ORG.einheiten.filter((u) => !u.hist).forEach((u) => (u.standorte || []).forEach((sname) => { const o = GEO.orte[sname]; if (!o || !orgs.some((x) => x.id === u.fh)) return;
-    const p = (P[o.name] ??= { ...o, fh: new Set(), units: [] }); p.fh.add(u.fh); p.units.push(u); }));
+    const p = (P[o.name] ??= { ...o, fh: new Set(), units: [] }); p.fh.add(u.fh); p.units.push(u); (F[u.fh] ??= new Set()).add(o.name); }));
   const places = Object.values(P), mxU = Math.max(...places.map((p) => p.units.length));
-  el.innerHTML = `<svg viewBox="-8 -8 ${g.breite + 16} ${g.hoehe + 16}" role="img" aria-label="Karte der FH-Standorte">
+  const VX = -8, VY = -8, VW = g.breite + 16, VH = g.hoehe + 16;
+  const onMap = orgs.filter((o) => F[o.id]), off = orgs.filter((o) => !F[o.id]);
+  // anchor = centroid of the FH's campuses, weighted by units
+  const B = onMap.map((o) => { let sx = 0, sy = 0, n = 0; F[o.id].forEach((nm) => { const p = P[nm], w = p.units.filter((u) => u.fh === o.id).length; sx += p.x * w; sy += p.y * w; n += w; });
+    return { o, ax: sx / n, ay: sy / n, x: sx / n, y: sy / n, fixed: false }; });
+  el.innerHTML = `<svg viewBox="${VX} ${VY} ${VW} ${VH}" role="img" aria-label="Karte der FH-Standorte">
     ${g.kantone.map((c) => `<path d="${c.d}" class="hk-kt"><title>${KT_NR[+c.id - 1]}</title></path>`).join('')}
     ${(g.seen || []).map((c) => `<path d="${c.d}" class="hk-see"/>`).join('')}
-    ${places.sort((a, b) => b.units.length - a.units.length).map((p, k) => `<g class="hk-p" data-k="${k}" data-fh="${[...p.fh].join(' ')}" data-tip="${esc(`<b>${esc(p.name)}</b> (${p.kt})<br>${[...p.fh].map((f) => `<b>${esc(orgById(f).kurz)}</b>: ${p.units.filter((u) => u.fh === f).map((u) => esc(u.kurz || u.name)).slice(0, 6).join(', ')}`).join('<br>')}`)}">
-      <circle cx="${p.x}" cy="${p.y}" r="${(10 + 16 * Math.sqrt(p.units.length / mxU)).toFixed(1)}" class="hk-halo"/><circle cx="${p.x}" cy="${p.y}" r="${(5.5 + 8 * Math.sqrt(p.units.length / mxU)).toFixed(1)}" class="hk-dot"/></g>`).join('')}
-  </svg>`;
-  el.querySelectorAll('.hk-p').forEach((n, k) => { n.style.animationDelay = `${k * 25}ms`; n.onclick = () => { const f = n.dataset.fh.split(' '); if (f.length === 1) location.hash = `#/org/${short(f[0])}`; }; });
+    <g class="hk-links"></g><g class="hk-leads"></g>
+    ${places.sort((a, b) => b.units.length - a.units.length).map((p, k) => `<g class="hk-p" data-k="${k}" data-name="${esc(p.name)}" data-fh="${[...p.fh].join(' ')}" data-tip="${esc(`<b>${esc(p.name)}</b> (${p.kt})<br>${[...p.fh].map((f) => `<b>${esc(orgById(f).kurz)}</b>: ${p.units.filter((u) => u.fh === f).map((u) => esc(u.kurz || u.name)).slice(0, 6).join(', ')}`).join('<br>')}`)}">
+      <circle cx="${p.x}" cy="${p.y}" r="${(9 + 14 * Math.sqrt(p.units.length / mxU)).toFixed(1)}" class="hk-halo"/><circle cx="${p.x}" cy="${p.y}" r="${(5 + 7 * Math.sqrt(p.units.length / mxU)).toFixed(1)}" class="hk-dot"/></g>`).join('')}
+  </svg><div class="hk-badges">${B.map((b, k) => `<a class="hk-b" href="#/org/${short(b.o.id)}" data-k="${k}" style="--d:${(k * 0.37) % 3}s" title="${esc(b.o.name)} – ziehen zum Verschieben"><span>${signetImg(b.o.id, 56) || `<b>${esc(b.o.kurz)}</b>`}</span></a>`).join('')}</div>`;
   const fhEl = $('#hfh');
-  fhEl.innerHTML = orgs.map((o) => `<a href="#/org/${short(o.id)}" data-fh="${o.id}" title="${esc(o.name)}">${signetImg(o.id, 52) || `<b>${esc(o.kurz)}</b>`}</a>`).join('');
-  const hl = (id) => { el.classList.toggle('dim', !!id); el.querySelectorAll('.hk-p').forEach((n) => n.classList.toggle('on', !!id && n.dataset.fh.split(' ').includes(id))); fhEl.querySelectorAll('a').forEach((a) => a.classList.toggle('on', a.dataset.fh === id)); };
-  fhEl.querySelectorAll('a').forEach((a) => { a.onmouseenter = () => hl(a.dataset.fh); a.onmouseleave = () => hl(null); });
-  el.querySelectorAll('.hk-p').forEach((n) => { n.onmouseenter = () => { const f = n.dataset.fh.split(' '); fhEl.querySelectorAll('a').forEach((a) => a.classList.toggle('on', f.includes(a.dataset.fh))); }; n.onmouseleave = () => hl(null); });
+  fhEl.innerHTML = off.length ? `<span class="hk-off-l">ohne Standortdaten:</span>${off.map((o) => `<a href="#/org/${short(o.id)}" title="${esc(o.name)}">${signetImg(o.id, 44) || `<b>${esc(o.kurz)}</b>`}</a>`).join('')}` : '';
+  const svg = $('svg', el), leads = $('.hk-leads', svg), links = $('.hk-links', svg), bd = [...el.querySelectorAll('.hk-b')];
+  const scale = () => VW / Math.max(300, el.getBoundingClientRect().width); // viewBox units per CSS pixel
+  let bw = 0, bh = 0;
+  const measure = () => { const k = scale(); bw = 70 * k; bh = 34 * k; };
+  // collision relaxation: spring to anchor, rectangles push apart, stay inside the map
+  const relax = (it = 240, hold = null) => { for (let t = 0; t < it; t++) {
+    B.forEach((b) => { if (b === hold || b.fixed) return; b.x += (b.ax - b.x) * 0.04; b.y += (b.ay - b.y) * 0.04; });
+    for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const p = B[i], q = B[j], dx = q.x - p.x, dy = q.y - p.y, ox = bw + 6 * scale() - Math.abs(dx), oy = bh + 6 * scale() - Math.abs(dy);
+      if (ox > 0 && oy > 0) { const mvP = p !== hold && !p.fixed, mvQ = q !== hold && !q.fixed, f = mvP && mvQ ? 0.5 : 1;
+        if (ox < oy) { const s2 = (dx >= 0 ? 1 : -1) * ox * f; if (mvP) p.x -= s2; if (mvQ) q.x += s2; } else { const s2 = (dy >= 0 ? 1 : -1) * oy * f; if (mvP) p.y -= s2; if (mvQ) q.y += s2; } } }
+    B.forEach((b) => { b.x = Math.max(VX + bw / 2, Math.min(VX + VW - bw / 2, b.x)); b.y = Math.max(VY + bh / 2, Math.min(VY + VH - bh / 2, b.y)); }); } };
+  const place = () => { B.forEach((b, k) => { bd[k].style.left = `${(100 * (b.x - VX) / VW).toFixed(2)}%`; bd[k].style.top = `${(100 * (b.y - VY) / VH).toFixed(2)}%`; });
+    leads.innerHTML = B.map((b) => `<line x1="${b.ax.toFixed(1)}" y1="${b.ay.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}"/><circle cx="${b.ax.toFixed(1)}" cy="${b.ay.toFixed(1)}" r="${(2.2 * scale()).toFixed(1)}"/>`).join(''); };
+  measure(); B.forEach((b) => { b.x = b.ax; b.y = b.ay; }); place();          // start on the anchor …
+  relax(); requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.add('ready'); place(); }));   // … then fly out to the free spot
+  // highlight: campuses of one FH, lines from the logo to each campus
+  const hl = (k) => { const b = k == null ? null : B[k]; el.classList.toggle('dim', !!b);
+    el.querySelectorAll('.hk-p').forEach((n) => n.classList.toggle('on', !!b && n.dataset.fh.split(' ').includes(b.o.id)));
+    bd.forEach((x, i) => x.classList.toggle('on', i === k));
+    links.innerHTML = b ? [...F[b.o.id]].map((nm) => `<line x1="${b.x.toFixed(1)}" y1="${b.y.toFixed(1)}" x2="${P[nm].x}" y2="${P[nm].y}"/>`).join('') : ''; };
+  bd.forEach((x, k) => { x.onmouseenter = () => !drag && hl(k); x.onmouseleave = () => !drag && hl(null); });
+  el.querySelectorAll('.hk-p').forEach((n) => { n.onmouseenter = () => { const f = n.dataset.fh.split(' '); el.classList.add('dim'); n.classList.add('on'); bd.forEach((x, i) => x.classList.toggle('on', f.includes(B[i].o.id))); };
+    n.onmouseleave = () => hl(null); n.onclick = () => { const f = n.dataset.fh.split(' '); if (f.length === 1) location.hash = `#/org/${short(f[0])}`; }; });
+  // drag a logo; the others make room live
+  let drag = null, moved = false;
+  bd.forEach((x, k) => { x.addEventListener('pointerdown', (e) => { drag = { k, x0: e.clientX, y0: e.clientY, bx: B[k].x, by: B[k].y }; moved = false; x.setPointerCapture(e.pointerId); el.classList.add('dragging'); });
+    x.addEventListener('pointermove', (e) => { if (!drag || drag.k !== k) return; const s2 = scale(), dx = (e.clientX - drag.x0) * s2, dy = (e.clientY - drag.y0) * s2; if (Math.hypot(dx, dy) > 3 * s2) moved = true;
+      B[k].x = drag.bx + dx; B[k].y = drag.by + dy; relax(6, B[k]); place(); hl(k); });
+    x.addEventListener('pointerup', () => { if (!drag) return; if (moved) { B[k].fixed = true; relax(60); place(); } drag = null; el.classList.remove('dragging'); });
+    x.addEventListener('click', (e) => { if (moved) { e.preventDefault(); moved = false; } });
+    x.addEventListener('dblclick', (e) => { e.preventDefault(); B.forEach((b) => (b.fixed = false)); relax(); place(); }); });
+  const ro = new ResizeObserver(() => { measure(); relax(80); place(); }); ro.observe(el);
 }
 
 function homeRace() {
@@ -350,11 +384,10 @@ function pageOrgs() {
     return `<a class="orgcard ${o.id === mine ? 'me' : ''} ${old ? 'old' : ''}" href="#/org/${short(o.id)}">${logo(o)}<div><b>${esc(o.name)}</b>
       <span>${old ? `bis ${esc(o.bis)} · ${fmt(v)} Studierende` : v ? `${fmt(v)} Studierende ${sy(Y)}` : `${sy(Y)} noch nicht einzeln ausgewiesen${o.von ? ` (ab ${esc(o.von)})` : ''}`}</span>${sp}</div></a>`; };
   main.innerHTML = band('<a href="#/">Start</a> › Hochschulen', 'Hochschulen', 'Die Fachhochschulen der Schweiz', 'Alle Hochschulen, die das BFS als Fachhochschule führt – mit Studierenden im Grundstudium (Bachelor, Master, Diplom) und ihrer Entwicklung seit 2000.')
-    + `<div class="wrap page"><div class="controls"><div id="yr" class="ysw-host"></div></div><div class="orgs" id="orgs-cur">${currentOrgs().map((o) => ocard(o, false)).join('')}</div>
+    + `<div class="wrap page"><div class="orgs" id="orgs-cur">${currentOrgs().map((o) => ocard(o, false)).join('')}</div>
       <h2 style="margin:30px 0 6px;font-size:1.2rem">Frühere Hochschulen und Verbünde</h2><p class="small muted" style="margin-bottom:12px">Aufgeteilt oder in Nachfolgern aufgegangen – ihre Zahlen bleiben für die Zeitreihen erhalten.</p>
       <div class="orgs">${pastOrgs().map((o) => ocard(o, true)).join('')}</div>
       <p class="srcline" style="margin-top:18px">${STU_SRC} · <a href="#/daten">ⓘ Methode</a></p></div>`;
-  yearSwitch($('#yr'), STU.jahre, y, (yy) => { Y = yy; $('#orgs-cur').innerHTML = currentOrgs().map((o) => ocard(o, false)).join(''); });
 }
 
 function pageOrg(id) {
@@ -549,8 +582,8 @@ function pageThemes() {
       <text x="${X(first)}" y="${H + 11}" font-size="9" fill="var(--muted)">${STU.jahre[first]}</text><text x="${W}" y="${H + 11}" font-size="9" fill="var(--muted)" text-anchor="end">${y}</text>${hits}</svg>`;
     const c = dlt(t, 10);
     return `<a class="theme" href="#/thema/${t.id}" data-tip="${esc(tipHtml)}"><h3>${fbIcon(t.id, 22, 'lead')}${esc(t.label)}</h3><div class="v">${fmt(v)}</div>
-      <div class="d">Studierende ${sy(y)}${c == null ? '' : ' · <b class="' + (c >= 0 ? 'up' : 'dn') + '">' + sg(c) + '</b> seit ' + sy(STU.jahre[i - 10])}</div>
-      <div class="tmeta"><span>${pct(v / tot, 0)} aller Studierenden</span><span>${pct(v ? t.w[i] / v : null, 0)} Frauen</span><span>${fh.length} FH</span></div>${sp}</a>`;
+      <div class="d">Studierende ${sy(y)}${c == null ? '' : ' · <b class="' + (c >= 0 ? 'up' : 'dn') + '">' + sg(c) + '</b> in 10 J.'}</div>
+      <div class="tmeta"><span title="Anteil an allen FH-Studierenden">Anteil ${pct(v / tot, 0)}</span><span>${pct(v ? t.w[i] / v : null, 0)} Frauen</span><span>${fh.length} FH</span></div>${sp}</a>`;
   }).join('');
 }
 
