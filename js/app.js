@@ -553,7 +553,7 @@ async function pageOrgStructure() {
     title: 'Welche Einheit deckt welchen Fachbereich ab?', sub: `Zeilen: Fachhochschulen nach Grösse · Spalten: Fachbereiche nach Grösse · Feld: zuständige Einheit(en), Farbe = Anteil der Studierenden der FH in diesem Fachbereich ${sy(y)}`,
     kz: ['K-ORG-01'], src: ['fh-organisation', 'bfs-shis-studierende'], srcline: ORG_SRC,
     draw: (b) => {
-      b.innerHTML = `<div class="omx-wrap"><table class="omx"><thead><tr><th class="fh">Hochschule</th>${cols.map((c) => `<th title="${esc(fbLabel(c))}">${fbIcon(c, 18, 'mx')}<span>${esc(shortTheme(fbLabel(c)).replace('Lehrkräfteausbildung (PH)', 'Lehrkräfte (PH)'))}</span></th>`).join('')}<th class="stt">Aufbau</th></tr></thead><tbody>
+      b.innerHTML = `<div class="omx-wrap"><table class="omx"><thead><tr><th class="fh">Hochschule</th>${cols.map((c) => `<th title="${esc(fbLabel(c))}"><div class="mxh"><span>${esc(shortTheme(fbLabel(c)).replace('Lehrkräfteausbildung (PH)', 'Lehrkräfte (PH)'))}</span>${fbIcon(c, 18, 'mx')}</div></th>`).join('')}<th class="stt">Aufbau</th></tr></thead><tbody>
         ${fhs.map((f) => { const me = f.o.id === mine;
           return `<tr class="${me ? 'me' : ''}"><th class="fh"><a href="#/org/${short(f.o.id)}">${signetImg(f.o.id, 36)}<span>${esc(f.o.kurz)}</span></a></th>${cols.map((c) => {
             const us = f.us.filter((u) => u.fb.includes(c)), v = series({ org: f.o.id, thema: c, stufen: GRUND })[i] || 0, a = shade(v, f.tot);
