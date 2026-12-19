@@ -567,14 +567,24 @@ function pageThemes() {
   $('#thg').innerHTML = th.map((t, r) => {
     const v = t.s[i], fh = orgs.map((o) => ({ o, v: series({ org: o.id, thema: t.id })[i] })).filter((d) => d.v > 0).sort((p, q) => q.v - p.v);
     const first = t.s.findIndex((x) => x > 0), peak = t.s.indexOf(Math.max(...t.s));
-    const tipHtml = `<b>${esc(t.label)}</b><br>${fmt(v)} Studierende ${sy(y)} · Rang ${r + 1} von ${th.length}
-      <table class="ttb"><tr><td>Anteil an allen FH-Studierenden</td><td>${pct(v / tot, 1)}</td></tr>
-      <tr><td>Frauenanteil</td><td>${pct(v ? t.w[i] / v : null, 0)}</td></tr><tr><td>davon Master</td><td>${pct(v ? t.m[i] / v : null, 0)}</td></tr>
-      <tr><td>Veränderung 1 / 5 / 10 Jahre</td><td>${sg(dlt(t, 1))} / ${sg(dlt(t, 5))} / ${sg(dlt(t, 10))}</td></tr>
-      <tr><td>Höchststand</td><td>${fmt(t.s[peak])} (${sy(STU.jahre[peak])})</td></tr>
-      <tr><td>Hochschulen mit Angebot</td><td>${fh.length}</td></tr></table>
-      <span class="tmuted">Grösste Hochschulen</span><br>${fh.slice(0, 4).map((d) => `${esc(d.o.kurz)}: ${fmt(d.v)} (${pct(d.v / v, 0)})`).join('<br>')}
-      ${first > 0 ? `<br><span class="tmuted">Erfasst seit ${sy(STU.jahre[first])}</span>` : ''}`;
+    const wsh = v ? t.w[i] / v : 0, msh = v ? t.m[i] / v : 0, d10 = dlt(t, 10);
+    // mini area chart 2000–today with peak
+    const aW = 300, aH = 64, amx = Math.max(...t.s, 1), aX = (k) => aW * k / (STU.jahre.length - 1), aY = (x) => aH - 2 - (aH - 10) * x / amx;
+    const ap = t.s.map((x, k) => (k < first ? null : `${aX(k).toFixed(1)},${aY(x).toFixed(1)}`)).filter(Boolean);
+    const area = `<svg class="tv-area" viewBox="0 0 ${aW} ${aH + 12}"><path d="M${aX(first)},${aH} L${ap.join(' L')} L${aX(i)},${aH}Z" fill="rgba(31,95,168,.15)"/><polyline points="${ap.join(' ')}" fill="none" stroke="#1f5fa8" stroke-width="2"/>
+      <circle cx="${aX(peak)}" cy="${aY(t.s[peak])}" r="3.5" fill="#e8701a"/><text x="${Math.min(aX(peak), aW - 4)}" y="${Math.max(9, aY(t.s[peak]) - 6)}" text-anchor="${aX(peak) > aW - 60 ? 'end' : 'middle'}" font-size="10" fill="#b5520c">Höchststand ${fmt(t.s[peak])}</text>
+      <text x="0" y="${aH + 11}" font-size="9.5" fill="#6b7785">${STU.jahre[first]}</text><text x="${aW}" y="${aH + 11}" font-size="9.5" fill="#6b7785" text-anchor="end">${y}</text></svg>`;
+    // change 1 / 5 / 10 years as diverging bars
+    const ch = [[1, dlt(t, 1)], [5, dlt(t, 5)], [10, d10]], cm = Math.max(0.2, ...ch.map(([, c]) => Math.abs(c || 0)));
+    const chg = ch.map(([k, c]) => `<div class="tv-ch"><span>${k} J.</span><div class="tv-cb"><i style="${c >= 0 ? 'left:50%' : `right:50%`};width:${(50 * Math.abs(c || 0) / cm).toFixed(1)}%;background:${c >= 0 ? '#2f8a57' : '#c2410c'}"></i></div><b class="${c >= 0 ? 'up' : 'dn'}">${sg(c)}</b></div>`).join('');
+    const split = (l1, p1, l2, c1, c2) => `<div class="tv-sp"><div class="tv-spb"><i style="width:${(100 * p1).toFixed(1)}%;background:${c1}"></i><i style="width:${(100 - 100 * p1).toFixed(1)}%;background:${c2}"></i></div><div class="tv-spl"><span><i style="background:${c1}"></i>${l1} ${pct(p1, 0)}</span><span><i style="background:${c2}"></i>${l2} ${pct(1 - p1, 0)}</span></div></div>`;
+    const fmx = fh[0]?.v || 1;
+    const top = fh.slice(0, 5).map((d) => `<div class="tv-fh"><span class="tv-lg">${signetImg(d.o.id, 40) || `<b>${esc(d.o.kurz)}</b>`}</span><div class="tv-fb"><i style="width:${(100 * d.v / fmx).toFixed(1)}%"></i></div><b>${fmt(d.v)}</b><em>${pct(d.v / v, 0)}</em></div>`).join('');
+    const tipHtml = `<div class="ttv"><div class="tv-h">${fbIcon(t.id, 26)}<div><b>${esc(t.label)}</b><span>Rang ${r + 1} von ${th.length} · ${fh.length} Hochschulen</span></div></div>
+      <div class="tv-k"><div><b>${fmt(v)}</b><span>Studierende ${sy(y)}</span></div><div><b>${pct(v / tot, 1)}</b><span>aller FH-Studierenden</span></div><div><b class="${(d10 || 0) >= 0 ? 'up' : 'dn'}">${sg(d10)}</b><span>in 10 Jahren</span></div></div>
+      <div class="tv-t">Entwicklung seit ${sy(STU.jahre[first])}</div>${area}
+      <div class="tv-g"><div><div class="tv-t">Veränderung</div>${chg}</div><div><div class="tv-t">Zusammensetzung</div>${split('Frauen', wsh, 'Männer', '#e8701a', '#9db4ca')}${split('Bachelor', 1 - msh, 'Master', '#1f5fa8', '#7fb0e0')}</div></div>
+      <div class="tv-t">Grösste Hochschulen</div>${top}${fh.length > 5 ? `<div class="tv-more">+ ${fh.length - 5} weitere</div>` : ''}</div>`;
     const W = 240, H = 40, mx = Math.max(...t.s, 1), X = (k) => W * k / (STU.jahre.length - 1), Yv = (x) => H - 3 - (H - 6) * x / mx;
     const pts = t.s.map((x, k) => (k < first ? null : `${X(k).toFixed(1)},${Yv(x).toFixed(1)}`)).filter(Boolean).join(' ');
     const hits = t.s.map((x, k) => (k < first ? '' : `<rect x="${(X(k) - W / STU.jahre.length / 2).toFixed(1)}" y="0" width="${(W / STU.jahre.length).toFixed(1)}" height="${H + 12}" fill="transparent" pointer-events="all" data-tip="${esc(`<b>${esc(t.label)} · ${sy(STU.jahre[k])}</b><br>${fmt(x)} Studierende${k ? ` · ${sg(t.s[k - 1] ? x / t.s[k - 1] - 1 : null)} zum Vorjahr` : ''}<br>Frauenanteil ${pct(x ? t.w[k] / x : null, 0)}`)}"/>`)).join('');
