@@ -778,9 +778,9 @@ async function pageProjects() {
   main.innerHTML = band('<a href="#/">Start</a> › Projekte', 'Projekte', 'Welche Forschungsprojekte machen die Fachhochschulen?',
     'Alle Projekte mit FH-Beteiligung in ARAMIS, der Forschungsdatenbank des Bundes. Jedes Diagramm ist auch ein Filter: Klick auf einen Balken grenzt alle anderen Ansichten ein.')
     + `<div class="wrap page"><div class="pj-bar" id="pjbar"></div><div id="pjtiles"></div>
-      <div id="pjyear"></div>
+      <div class="grid2"><div id="pjyear"></div><div id="pjsz"></div></div>
       <div class="grid2"><div id="pjorg"></div><div id="pjins"></div></div>
-      <div class="grid2"><div id="pjth"></div><div id="pjsz"></div></div>
+      <div id="pjth"></div>
       <div id="pjmap"></div><div id="pjlist"></div>
       <p class="note">Projektpartner (Firmen, weitere Hochschulen) fehlen noch: Der offene ARAMIS-Export enthält keine Beteiligten, und nur ein Projekt ist zwei Fachhochschulen zugeordnet. Die Partner werden über den ARAMIS-Webservice ergänzt.</p></div>`;
   PRJ ??= await fetch('data/projekte.json').then((r) => r.json());
