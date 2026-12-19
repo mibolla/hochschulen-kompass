@@ -616,7 +616,7 @@ function drawer() {
 // unified mapping (ADR-008): participants laut ARAMIS and linked records from the FH repositories, each with its confidence
 const REPO = { zhaw: 'ZHAW digitalcollection', fhnw: 'FHNW IRF', supsi: 'SUPSI ARIS', ost: 'OST ORIX', hesso: 'HES-SO ArODES', bfh: 'BFH ARBOR' };
 const RULE = { 'R-ID-01': 'Projektnummer im Förderfeld', 'R-ID-02': 'Projektnummer im Text', 'R-TI-01': 'Titel fast gleich, gleiche FH und Laufzeit', 'R-TI-02': 'Titel ähnlich, gleiche Person, FH und Laufzeit',
-  'R-TI-03': 'Titel ähnlich, gleiche FH und Laufzeit', 'R-TI-04': 'Titel entfernt ähnlich, gleiche Person', 'R-PRJ-02': 'gehört zum selben Projekt im Repositorium', 'R-MAN': 'von Hand geprüft' };
+  'R-TI-03': 'Titel ähnlich, gleiche FH und Laufzeit', 'R-TI-04': 'Titel entfernt ähnlich, gleiche Person', 'R-PRJ-02': 'gehört zum selben Projekt im Repositorium', 'R-PRJ-03': 'Publikation eines verknüpften FH-Projekts', 'R-MAN': 'von Hand geprüft' };
 const cBand = (c) => (c >= 0.85 ? ['sicher', 'ok'] : c >= 0.7 ? ['wahrscheinlich', 'ex'] : ['möglich', 'op']);
 function betHtml(b) {
   if (!b.length) return '';
@@ -625,9 +625,9 @@ function betHtml(b) {
 }
 function linksHtml(L) {
   if (!L.length) return '';
-  return `<h3>Verknüpft in den Repositorien der Hochschulen <span class="small muted">(${L.length})</span></h3><ul class="plinks">${L.map(([t, y, fh, url, doi, c, rule, typ]) => { const [bl, cl] = cBand(c);
+  return `<h3>Verknüpft bei den Hochschulen <span class="small muted">(${L.length} · Projektdatenbanken und Repositorien)</span></h3><ul class="plinks">${L.map(([t, y, fh, url, doi, c, rule, typ]) => { const [bl, cl] = cBand(c);
     return `<li><span class="kb ${cl}" data-tip="${esc(`<b>Zuordnung ${bl}</b> · Konfidenz ${fmt(c, 2)}<br>${esc(RULE[rule] || rule)}<br><span class=tmuted>Regeln: Daten &amp; Methodik</span>`)}">${c >= 0.85 ? '✓' : c >= 0.7 ? '≈' : '?'}</span>
-      <span><a href="${esc(url || '#')}" target="_blank" rel="noopener">${esc(t || '(ohne Titel)')}</a><br><span class="small muted">${typ === 'Project' ? 'Projekt' : 'Publikation'}${y ? ` · ${y}` : ''} · ${esc(REPO[fh] || fh)}${doi ? ` · <a href="https://doi.org/${esc(doi)}" target="_blank" rel="noopener">DOI</a>` : ''}</span></span></li>`; }).join('')}</ul>`;
+      <span><a href="${esc(url || '#')}" target="_blank" rel="noopener">${esc(t || '(ohne Titel)')}</a><br><span class="small muted">${typ === 'Project' ? '<b>FH-Projekt</b>' : 'Publikation'}${y ? ` · ${y}` : ''} · ${esc(REPO[fh] || fh)}${doi ? ` · <a href="https://doi.org/${esc(doi)}" target="_blank" rel="noopener">DOI</a>` : ''}</span></span></li>`; }).join('')}</ul>`;
 }
 
 async function openProject(o, p, li) {
