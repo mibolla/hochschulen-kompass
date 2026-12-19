@@ -668,3 +668,13 @@ table.omx { border-spacing: 2px; }
 .orgcard .badge.txt, .orgcard .badge:not(:has(img)) { font-size: .8rem; }
 .orgcard .logo { width: 70px; height: 40px; padding: 4px; border-radius: 8px; }
 .orgcard .spk small { display: none; }
+
+/* start hero: concise (user 2026-12-19) – small search beside the eyebrow, hub is the visual centre */
+.h2o-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.h2o-top .eyebrow { margin: 0; }
+.search.sm { margin: 0; width: 210px; flex: none; } .search.sm input { padding: 6px 10px 6px 30px; font-size: .82rem; border-radius: 999px; }
+.search.sm svg { left: 10px; } .search.sm .results { width: 340px; right: 0; left: auto; }
+.h2o h1 { font-size: clamp(1.6rem, 2.7vw, 2.1rem); margin: 10px 0 6px; }
+.h2o .lead { font-size: .95rem; margin: 0 0 6px; }
+.hhub { margin-top: 10px; }
+.h2o-top .eyebrow { white-space: nowrap; }

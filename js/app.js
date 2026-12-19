@@ -256,11 +256,11 @@ function pageHome() {
   const finTot = Object.entries(FIN.werte).reduce((a, [k, v]) => a + (k.split('|')[0] === 'org:andere-fh' ? 0 : v[fi] || 0), 0);
   const ths = META.themen.filter((t) => t.id !== 'nicht-zuteilbar');
   main.innerHTML = `<section class="h2o"><div class="wrap h2o-g"><div class="h2o-l">
-      <p class="eyebrow">Offene Daten · ${currentOrgs().length} Fachhochschulen · seit 2000</p>
-      <h1>Was wollen Sie über die Fachhochschulen der Schweiz wissen?</h1>
-      <p class="lead">Studierende, Fachbereiche, Forschungsprojekte, Finanzen und Organisation aller Fachhochschulen – vergleichbar über Hochschulen, Themen, Regionen und Jahre. Jede Zahl mit Quelle und Berechnung.</p>
-      <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2"/></svg>
-        <input id="q" type="search" placeholder="Hochschule oder Fachbereich, z. B. HSLU, Soziale Arbeit …" autocomplete="off" aria-label="Suche"><div class="results" id="res" hidden></div></div>
+      <div class="h2o-top"><p class="eyebrow">Offene Daten · ${currentOrgs().length} FH · seit 2000</p>
+        <div class="search sm"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2"/></svg>
+          <input id="q" type="search" placeholder="Suchen: HSLU, Design …" autocomplete="off" aria-label="Hochschule oder Fachbereich suchen"><div class="results" id="res" hidden></div></div></div>
+      <h1>Die Fachhochschulen der Schweiz in fünf Perspektiven</h1>
+      <p class="lead">Offene Daten seit 2000, vergleichbar über Hochschulen, Themen, Regionen und Jahre – jede Zahl mit Quelle.</p>
       ${homeHub()}
     </div><div class="h2o-r"><div id="hmap" class="hmap"></div><div id="hktr" class="hktr" hidden></div><div id="hfh" class="hfh"></div>
       <p class="hcap">Logo: Campus und Trägerkantone (hell) hervorheben, gestrichelt = affiliierte Schule (z. B. FFHS bei SUPSI) · ziehen zum Verschieben, Doppelklick ordnet neu · Punktfläche: Studierende am Standort (geschätzt: BFS-Zahlen je FH und Fachbereich, auf die Einheiten und ihre Standorte verteilt<span id="hunpl"></span>) · Karte: <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a></p></div></div></section>
@@ -1389,7 +1389,7 @@ function homeHub() {
     ${node('themen', 'tl', '12 Fachbereiche')}${node('projekte', 'tr', `${fmt(nAr)} Projekte`)}
     ${node('hochschulen', 'c', `${currentOrgs().length} Fachhochschulen`)}
     ${node('organisation', 'bl', 'Departemente und Schulen')}${node('finanzierung', 'br', fin ? `${fmt(fin / 1e9, 2)} Mrd. CHF` : 'Geldgeber')}
-  </div><p class="hh-cap">Jede Fachhochschule <b>lehrt</b> in Fachbereichen, <b>forscht</b> in Projekten, <b>gliedert sich</b> in Einheiten und <b>wird bezahlt</b> von Kantonen, Bund und Dritten. Maus über ein Symbol erklärt die Perspektive.</p>`;
+  </div><p class="hh-cap">Jede Fachhochschule <b>lehrt</b> in Fachbereichen, <b>forscht</b> in Projekten, <b>gliedert sich</b> in Einheiten und <b>wird bezahlt</b> von Kantonen, Bund und Dritten. </p>`;
 }
 function buildNav() {
   $('#pnav').innerHTML = NAV.map((n) => `<a class="pn" href="${n.href}" data-id="${n.id}" style="--c:${n.c}"><span class="pn-ic">${n.ic}</span><span class="pn-t">${esc(n.l)}</span><span class="pn-pop">${navPop(n)}</span></a>`).join('');
