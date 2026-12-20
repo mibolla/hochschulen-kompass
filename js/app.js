@@ -1789,7 +1789,7 @@ async function pageStrategies(sel) {
   const DS = S.docs.filter((d) => (d.ebene === 'Bund' ? true : inSel(d.fh)));
   card($('#st-docs'), { title: 'Alle ausgewerteten Dokumente', sub: `${fmt(DS.length)} Dokumente${fh ? ` zu ${esc(kurz(fh))} und vom Bund` : ''}. Nicht öffentliche Dokumente sind aufgeführt, weil ihr Fehlen selbst eine Aussage ist.`,
     kz: ['K-STR-01'], src: ['strategien'], srcline: SRC,
-    draw: (el) => { el.innerHTML = `<div class="st-tw"><table class="tbl st-dt2"><thead><tr><th>Ebene</th><th>Dokument</th><th>Periode</th><th class="r">Seiten</th><th class="r">Ziele</th><th class="r">mit Zahl</th></tr></thead><tbody>
+    draw: (el) => { el.innerHTML = `<div class="st-tw st-dscroll" tabindex="0" aria-label="Dokumentliste, scrollbar"><table class="tbl st-dt2"><thead><tr><th>Ebene</th><th>Dokument</th><th>Periode</th><th class="r">Seiten</th><th class="r">Ziele</th><th class="r">mit Zahl</th></tr></thead><tbody>
       ${DS.sort((a, b) => ['Bund', 'Kanton', 'FH'].indexOf(a.ebene) - ['Bund', 'Kanton', 'FH'].indexOf(b.ebene) || String(a.fh).localeCompare(String(b.fh)) || String(b.periode).localeCompare(String(a.periode))).map((d) => `<tr>
         <td><span class="st-lv" style="--c:${SE_COL[d.ebene]}">${esc(d.ebene === 'Bund' ? 'Bund' : kurz(fhRoot(d.fh)))}</span></td>
         <td>${d.nicht_oeffentlich ? `${esc(d.titel)} <span class="st-np" data-tip="${esc(esc(d.nicht_oeffentlich))}">nicht öffentlich</span>` : `<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.titel)} ↗</a>`}<div class="muted small">${esc(d.akteur || '')}</div></td>

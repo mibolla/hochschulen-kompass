@@ -1130,3 +1130,7 @@ a.pk-person { color: inherit; text-decoration: underline dotted; text-underline-
 .pkc-go { margin-left: auto; color: #7a5c1e; font-weight: 600; }
 [data-pn].pk-hit { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; } [data-pn].pk-hit:hover, a.pk-person:hover { color: #7a5c1e; }
 @media (hover: none) { .pkc { display: none; } }
+/* Strategien: document list scrolls inside the card, header stays visible */
+.st-dscroll { max-height: 520px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 10px; scrollbar-width: thin; }
+.st-dscroll thead th { position: sticky; top: 0; z-index: 1; background: #fff; box-shadow: inset 0 -1px 0 var(--line); }
+.st-dscroll::after { content: ''; position: sticky; display: block; bottom: 0; height: 26px; margin-top: -26px; background: linear-gradient(rgba(255,255,255,0), #fff); pointer-events: none; }
