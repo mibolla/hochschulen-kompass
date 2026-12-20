@@ -1078,3 +1078,30 @@ a.pk-person { color: inherit; text-decoration: underline dotted; text-underline-
 @media (max-width: 900px) { .sp-fb2 { grid-template-columns: 1fr; } .sp-fbr { display: none; } }
 .sp-fh2 { display: grid; grid-template-columns: 5fr 6fr; gap: 4px; align-items: end; } .sp-fha, .sp-fhb { cursor: pointer; }
 @media (max-width: 900px) { .sp-fh2 { grid-template-columns: 1fr; } }
+/* BFS forecasts: compact tables, breadcrumb, horizon strip */
+.sp-sec { margin: 28px 0 6px; } .sp-sec h3 { display: flex; align-items: center; gap: 8px; font: 700 1.2rem var(--fd); margin: 0 0 4px; } .sp-sec p { margin: 0; max-width: 80ch; }
+.sp-ic { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; flex: none; }
+.sp-sec .sp-ic { width: 20px; height: 20px; color: #7a5c1e; }
+.sp-tab { border-collapse: separate; border-spacing: 3px; font-size: .84rem; width: auto; margin: 4px 0 2px; }
+.sp-tab thead th { font-weight: 500; font-size: .72rem; color: var(--muted); text-align: center; padding: 0 2px 2px; white-space: nowrap; }
+.sp-tab tbody th { text-align: left; font-weight: 500; padding: 4px 10px 4px 2px; white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.sp-tab tbody th .sp-ic { margin-right: 6px; color: #8b97a1; }
+.sp-tab .sp-c { width: 64px; text-align: center; border-radius: 5px; padding: 4px 2px; font-variant-numeric: tabular-nums; font-size: .8rem; }
+.sp-tab tr[data-r] { cursor: pointer; } .sp-tab tr[data-r]:hover th { color: #7a5c1e; }
+.sp-tab tr[data-r].on th { color: #7a5c1e; font-weight: 700; } .sp-tab tr[data-r].on th::before { content: ''; display: inline-block; width: 3px; height: 14px; background: #7a5c1e; border-radius: 2px; margin-right: 6px; vertical-align: -2px; }
+.sp-tab tr[data-r].on .sp-c { box-shadow: inset 0 0 0 2px rgba(122,92,30,.55); }
+.sp-tab .sp-gh th { padding: 10px 2px 2px; font: 600 .76rem var(--fd); text-transform: uppercase; letter-spacing: .05em; color: #1b2a3a; } .sp-tab .sp-gh .sp-ic { color: #7a5c1e; margin-right: 6px; }
+.sp-lg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .74rem; margin: 6px 0 0; align-items: center; } .sp-lg span { display: inline-flex; align-items: center; gap: 4px; }
+.sp-lg i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; border: 1px solid rgba(0,0,0,.06); } .sp-lg .sp-ic { width: 12px; height: 12px; }
+.sp-best { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; } .sp-best > div { border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; position: relative; padding-left: 34px; }
+.sp-best > div > .sp-ic { position: absolute; left: 10px; top: 10px; color: #7a5c1e; }
+.sp-cr { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: .86rem; color: var(--muted); } .sp-cr .sp-ic { color: #7a5c1e; } .sp-cr i { font-style: normal; color: #b8c2cb; } .sp-cr .on { color: #1b2a3a; font-weight: 700; }
+.sp-sel { margin: 0 0 2px; min-height: 1.4em; }
+.sp-hz { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
+.sp-hzc { border: 1px solid var(--line); border-radius: 9px; padding: 6px 9px; } .sp-hzc span { display: block; font-size: .7rem; color: var(--muted); } .sp-hzc b { display: flex; align-items: center; gap: 3px; font: 700 1rem var(--fd); }
+.sp-hzb, .sp-fbb i { position: relative; display: block; height: 5px; background: #f1f4f6; border-radius: 3px; margin-top: 4px; } .sp-hzb::after, .sp-fbb i::after { content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: #8b97a1; }
+.sp-hzb em, .sp-fbb em { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
+.sp-bd2 { margin: 8px 0 0; } .sp-bd2 .sp-ic { color: #1d7f8c; width: 13px; height: 13px; }
+.sp-tw { display: inline-block; width: 12px; color: var(--muted); font-size: .8rem; }
+.sp-sub td { padding: 2px 2px 10px 24px; } .sp-fbb { display: grid; grid-template-columns: 110px 1fr 46px; align-items: center; gap: 8px; width: 100%; max-width: 360px; background: none; border: 0; padding: 2px 0; font: inherit; font-size: .78rem; text-align: left; cursor: pointer; } .sp-fbb:hover span { color: #7a5c1e; }
+.sp-fbb i { margin: 0; } .sp-fbb b { font-size: .76rem; text-align: right; }
