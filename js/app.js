@@ -872,6 +872,25 @@ async function openFhProject(o, key, li) {
 }
 
 const EXTD = {};
+async function openEuProject(o, p, li) {
+  const k = short(o.id), d = drawer(), body = $('.dbody', d);
+  document.querySelectorAll('.plist li.sel').forEach((x) => x.classList.remove('sel')); li?.classList.add('sel'); d._from = li;
+  body.innerHTML = '<p class="muted">Lädt …</p>'; d.hidden = false; $('#drawer-bg').hidden = false;
+  EXTD['cordis' + k + '_d'] ??= await (await fetch(`data/cordis/${k}_details.json`)).json();
+  const q = EXTD['cordis' + k + '_d'][p.nr] || {}, eur = (v) => (!v ? '–' : `EUR ${fmt(v)}`);
+  const ours = (id) => id && orgById(id);
+  body.innerHTML = `<p class="eyebrow">Projekt · ${esc(o.kurz)} · EU (${esc(q.programm || p.geb)})</p><h2 id="drawer-h">${esc(p.titel || '(ohne Titel)')}</h2>
+    <p class="pmeta">${q.akronym ? `<span class="pm-nr">${esc(q.akronym)}</span>` : ''}<span class="pm-c">${esc(p.instr)}</span><span class="pm-c ${p._s === 'laufend' ? 'on' : ''}">${p._s}</span>${q.url ? `<a class="arl" href="${esc(q.url)}" target="_blank" rel="noopener">CORDIS ↗</a>` : ''}</p>
+    <dl class="facts2"><div><dt>Laufzeit</dt><dd>${dat(p.start)} – ${dat(p.ende)}</dd></div><div><dt>Rolle der ${esc(o.kurz)}</dt><dd>${esc(p.rolle)}</dd></div>
+      <div><dt>EU-Beitrag an die ${esc(o.kurz)}</dt><dd>${eur(p.eur)}${p.rolle === 'Assoziierter Partner' ? '<br><span class="small muted">assoziiert: oft ohne EU-Geld, 2021–2024 meist vom Bund (SBFI) finanziert</span>' : ''}</dd></div>
+      <div><dt>Projekt gesamt</dt><dd>${eur(q.kosten_eur)}<br><span class="small muted">EU-Beitrag max. ${eur(q.eu_max_eur)}</span></dd></div>
+      ${q.ausschreibung ? `<div class="w"><dt>Ausschreibung</dt><dd>${esc(q.ausschreibung)}</dd></div>` : ''}</dl>
+    <h3>Ziel des Projekts</h3>${q.abstract ? `<div class="pabs-w"><p class="pabs">${esc(q.abstract)}</p></div>` : '<p class="muted">Keine Beschreibung in CORDIS.</p>'}
+    ${q.stichworte ? `<p class="pkw">${q.stichworte.split(/\s*[,;]\s*/).filter(Boolean).slice(0, 20).map((w) => `<span>${esc(w)}</span>`).join('')}</p>` : ''}
+    ${q.ch?.length ? `<h3>Beteiligte aus der Schweiz <span class="small muted">(${q.ch.length})</span></h3><ul class="pbet2 pbet-fh">${q.ch.map(([n, ort, r, e, id]) =>
+      `<li><span class="pb-tags"><span class="pb-t ${r === 'Koordination' ? '' : 'u'}">${esc(r)}</span></span><span class="pb-tx">${ours(id) ? `<a href="#/org/${short(id)}"><b>${esc(ours(id).kurz)}</b></a> <span class="small muted">${esc(n)}</span>` : `<b>${esc(n)}</b>`}${ort ? ` <span class="small muted">· ${esc(ort)}</span>` : ''}${e ? ` <span class="small muted">· ${eur(e)}</span>` : ''}</span></li>`).join('')}</ul>` : ''}
+    <p class="srcline">Quelle: CORDIS, Europäische Kommission (© Europäische Union, CC BY 4.0), Export abgerufen ${dat(META.cordis_stand || '')} · nur Beteiligte aus der Schweiz · Beträge in EUR, nicht umgerechnet</p>`;
+}
 async function openExtProject(o, p, li) {
   const E = { s: 'snf' }[p._ext], k = short(o.id), d = drawer(), body = $('.dbody', d);
   document.querySelectorAll('.plist li.sel').forEach((x) => x.classList.remove('sel')); li?.classList.add('sel'); d._from = li;
@@ -905,14 +924,14 @@ async function projectList(el, o) {
   // one funder grouping for both sources (FH pages are grouped in the build; ARAMIS: fördernde Stelle des Bundes)
   const gA = (g) => (/INNOSUISSE|KTI|CTI/i.test(g || '') ? 'Innosuisse / KTI' : /COST|EU/i.test(g || '') ? 'EU-Programme' : 'weitere Bundesstellen');
   // external funders' own databases (SNF; later EU/CORDIS): rows [nr, titel, start, ende, chf, instrument, rolle, konf, status, dep, gebiet]
-  const EXT = { s: { key: 'snf', lab: 'SNF', ag: 'SNF' } };
+  const EXT = { s: { key: 'snf', lab: 'SNF', ag: 'SNF' }, e: { key: 'cordis', lab: 'EU (CORDIS)', ag: 'EU-Programme' } };
   const extRows = [];
   for (const [x, E] of Object.entries(EXT)) {
     if (!META[E.key]?.[o.id]) continue;
     EXTD[E.key + k] ??= await (await fetch(`data/${E.key}/${k}.json`)).json();
-    extRows.push(...EXTD[E.key + k].map(([nr, titel, start, ende, chf, instr, rolle, konf, st, dep, geb]) => ({ _ext: x, nr, titel, start, ende, chf, geldgeber: E.ag, _g: E.ag,
+    extRows.push(...EXTD[E.key + k].map(([nr, titel, start, ende, chf, instr, rolle, konf, st, dep, geb, eur]) => ({ _ext: x, nr, titel, start, ende, chf, eur, geldgeber: E.ag, _g: E.ag,
       status: st === 'laufend' ? 'In Bearbeitung' : 'Abgeschlossen', _y: +String(start).slice(0, 4) || null, _b: null, _src: x, _dep: dep || 'nicht zuordenbar',
-      instr, rolle, konf, geb, _r: /Haupt|^Gesuchsteller|Koordination/.test(rolle) ? 'leitend' : 'beteiligt' })));
+      instr: x === 'e' ? `${geb} · ${instr}` : instr, rolle, konf, geb, _r: /Haupt|^Gesuchsteller|Koordination/.test(rolle) ? 'leitend' : 'beteiligt' })));
   }
   const all = [...ARP[k].map((p) => ({ ...p, _y: +String(p.start).slice(0, 4) || null, _b: (p.bereich || '').replace(/^\d+\s*/, '').replace('Förderbereich ', '') || 'ohne Angabe', _src: 'a',
     _g: gA(p.geldgeber), _dep: p.dep || 'nicht zuordenbar' })), ...extRows, ...fhRows]
@@ -922,22 +941,23 @@ async function projectList(el, o) {
   const nAr = ARP[k].length, nFh = fhRows.length;
   const NS = { a: nAr, f: nFh }; Object.keys(EXT).forEach((x) => (NS[x] = extRows.filter((p) => p._src === x).length));
   const SORD = ['a', ...Object.keys(EXT), 'f'].filter((x) => NS[x]);
-  const F = { q: '', y0: null, y1: null, s: null, d: null, r: null, b: null, g: null, c: null };
+  const F = { q: '', y0: null, y1: null, s: null, d: null, r: null, p: null, b: null, g: null, c: null };
   const SRC = Object.fromEntries(SORD.map((x) => [x, true])); // all sources on; each can be switched off (at least one stays on)
   const SRCL = { a: 'ARAMIS (Bund)', f: `${o.kurz}-Seite`, ...Object.fromEntries(Object.entries(EXT).map(([x, E]) => [x, E.lab])) };
   const STIP = { a: 'ARAMIS, Forschungsdatenbank des Bundes: vom Bund geförderte Projekte (u. a. Innosuisse), mit Beträgen',
     s: `SNF-Datenportal: vom Schweizerischen Nationalfonds geförderte Projekte, an denen die ${o.kurz} beteiligt ist – als Hauptinstitution oder über Gesuchstellende, Partner und Mitarbeitende (diese nach heutiger Zugehörigkeit der Person), mit bewilligtem Betrag des ganzen Projekts`,
-    f: `Projektdatenbank der ${o.kurz}: auch Auftrags-, Dienstleistungs- und intern finanzierte Projekte, ohne Beträge. Projekte, die schon in ARAMIS oder beim SNF verknüpft sind, erscheinen nur einmal.` };
+    e: `CORDIS, Projektdatenbank der EU-Kommission: EU-Forschungsrahmenprogramme FP5 bis Horizon Europe, an denen die ${o.kurz} beteiligt ist – als Koordination, Partner oder assoziierter Partner, mit EU-Beitrag an die ${o.kurz} in EUR`,
+    f: `Projektdatenbank der ${o.kurz}: auch Auftrags-, Dienstleistungs- und intern finanzierte Projekte, ohne Beträge. Projekte, die schon in ARAMIS, beim SNF oder in CORDIS verknüpft sind, erscheinen nur einmal.` };
   // common facets for both sources first; ARAMIS-only facets marked and hidden when ARAMIS is off
-  const FACETS = [['s', 'Status', '_s'], ['d', 'Departement', '_dep'], ['g', 'Geldgeber', '_g'], ['r', 'Rolle', '_r', ['s']], ['b', 'Bereich', '_b', ['a']], ['c', 'Bewilligt CHF', '_c', ['a', 's']]];
+  const FACETS = [['s', 'Status', '_s'], ['d', 'Departement', '_dep'], ['g', 'Geldgeber', '_g'], ['r', 'Rolle', '_r', ['s', 'e']], ['p', 'Programm', 'geb', ['e']], ['b', 'Bereich', '_b', ['a']], ['c', 'Bewilligt CHF', '_c', ['a', 's']]];
   const onlyLab = (only) => `nur ${only.map((x) => (x === 'a' ? 'ARAMIS' : SRCL[x])).join(', ')}`;
   const C_ORDER = ['< 100\'000', '100\'000 – 1 Mio.', '> 1 Mio.', 'ohne Betrag'];
   const pass = (p, skip) => SRC[p._src] && (!F.q || p._q.includes(F.q)) && (skip === 'y' || F.y0 == null || (p._y >= F.y0 && p._y <= F.y1))
     && FACETS.every(([key, , fld]) => skip === key || F[key] == null || p[fld] === F[key]);
   const years = [...new Set(all.map((p) => p._y).filter(Boolean))].sort((a, b) => a - b);
   let f = all, shown = 0, lastY = null;
-  card(el, { title: `Projekte der ${o.kurz}`, sub: `${fmt(all.length)} Projekte seit 2000: ${fmt(nAr)} in ARAMIS (Bund)${NS.s ? `, ${fmt(NS.s)} beim SNF` : ''}${nFh ? `, ${fmt(nFh)} weitere von der Projektseite der ${o.kurz}` : ''} · Maus über ein Projekt für das Wichtigste, Klick für Details`,
-    kz: ['K-PRJ-06'], src: ['aramis'], srcline: `${AR_SRC}${NS.s ? ` · SNF: <a href="https://data.snf.ch" target="_blank" rel="noopener">SNF-Datenportal</a> (Export via opendata.swiss, abgerufen ${dat(META.snf_stand || '')})` : ''}${nFh ? ' · weitere Projekte: Projektseiten bzw. Forschungsportal der Hochschule (ohne Beträge)' : ''}`,
+  card(el, { title: `Projekte der ${o.kurz}`, sub: `${fmt(all.length)} Projekte seit 2000: ${fmt(nAr)} in ARAMIS (Bund)${NS.s ? `, ${fmt(NS.s)} beim SNF` : ''}${NS.e ? `, ${fmt(NS.e)} in EU-Programmen` : ''}${nFh ? `, ${fmt(nFh)} weitere von der Projektseite der ${o.kurz}` : ''} · Maus über ein Projekt für das Wichtigste, Klick für Details`,
+    kz: ['K-PRJ-06'], src: ['aramis'], srcline: `${AR_SRC}${NS.s ? ` · SNF: <a href="https://data.snf.ch" target="_blank" rel="noopener">SNF-Datenportal</a> (Export via opendata.swiss, abgerufen ${dat(META.snf_stand || '')})` : ''}${NS.e ? ` · EU: <a href="https://cordis.europa.eu" target="_blank" rel="noopener">CORDIS</a> © Europäische Union, CC BY 4.0 (abgerufen ${dat(META.cordis_stand || '')}; Beträge in EUR)` : ''}${nFh ? ' · weitere Projekte: Projektseiten bzw. Forschungsportal der Hochschule (ohne Beträge)' : ''}`,
     draw: (b) => {
       b.innerHTML = `<div class="pf2"><div class="pf2-top"><label class="pf2-q"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2"/></svg>
             <input type="search" placeholder="Titel, Nummer oder Stichwort …" aria-label="Projekte durchsuchen"></label>
@@ -949,7 +969,7 @@ async function projectList(el, o) {
         <ul class="plist pscroll"></ul>`;
       const ul = $('.plist', b), hist = $('.pf-hist', b), fac = $('.pf-facets', b), nEl = $('.pf-n', b), reset = $('.pf-reset', b), sw = $('.srcsw', b);
       const item = (p, i) => (p._ext
-        ? `<li tabindex="0" role="button" data-i="${i}" data-tip="${esc(`<b>${esc(p.titel)}</b><br><span class=tmuted>${esc(SRCL[p._src])} · ${esc(p.instr)} · ${esc(o.kurz)}: ${esc(p.rolle)}${p.konf < 1 ? ' (laut heutiger Zugehörigkeit)' : ''}</span><br>${dat(p.start)} – ${dat(p.ende)} · ${p._s}${p.chf ? ` · CHF ${fmt(p.chf)}` : ''}<br><span class=tmuted>Klicken für Details</span>`)}"><div class="pt"><b>${esc(p.titel || '(ohne Titel)')}</b><span class="pl-src ${p._src}">${esc(SRCL[p._src])}</span></div><span>${esc(p.nr)} · ${p._dep !== 'nicht zuordenbar' ? `${esc(p._dep)} · ` : ''}${esc(p.instr)} · ${esc(p.rolle)} · ${dat(p.start)} – ${dat(p.ende)}${p.chf ? ` · ${chf(p.chf)}` : ''} · ${p._s}</span></li>`
+        ? `<li tabindex="0" role="button" data-i="${i}" data-tip="${esc(`<b>${esc(p.titel)}</b><br><span class=tmuted>${esc(SRCL[p._src])} · ${esc(p.instr)} · ${esc(o.kurz)}: ${esc(p.rolle)}${p.konf < 1 ? ' (laut heutiger Zugehörigkeit)' : ''}</span><br>${dat(p.start)} – ${dat(p.ende)} · ${p._s}${p.chf ? ` · CHF ${fmt(p.chf)}` : ''}<br><span class=tmuted>Klicken für Details</span>`)}"><div class="pt"><b>${esc(p.titel || '(ohne Titel)')}</b><span class="pl-src ${p._src}">${esc(SRCL[p._src])}</span></div><span>${esc(p.nr)} · ${p._dep !== 'nicht zuordenbar' ? `${esc(p._dep)} · ` : ''}${esc(p.instr)} · ${esc(p.rolle)} · ${dat(p.start)} – ${dat(p.ende)}${p.chf ? ` · ${chf(p.chf)}` : ''}${p.eur ? ` · EU-Beitrag EUR ${fmt(p.eur)}` : ''} · ${p._s}</span></li>`
         : p._fh
         ? `<li tabindex="0" role="button" data-i="${i}" data-tip="${esc(`<b>${esc(p.titel)}</b><br><span class=tmuted>Projektseite der ${esc(o.kurz)} · ${esc(p.geldgeber)}</span><br>${p.start ? dat(p.start) : '–'} – ${p.ende ? dat(p.ende) : '–'} · ${p._s}<br><span class=tmuted>Klicken für Details</span>`)}"><div class="pt"><b>${esc(p.titel || '(ohne Titel)')}</b><span class="pl-src f">${esc(o.kurz)}-Seite</span></div><span>${p._dep !== 'nicht zuordenbar' ? `${esc(p._dep)} · ` : ''}${esc(p.geldgeber)} · ${p.start ? dat(p.start) : '–'} – ${p.ende ? dat(p.ende) : '–'} · ${p._s}</span></li>`
         : `<li tabindex="0" role="button" data-i="${i}" data-tip="${esc(pTip(p))}"><div class="pt"><b>${esc(p.titel || '(ohne Titel)')}</b><span class="pl-src a">ARAMIS</span>${arLink(p, '↗')}</div><span>${esc(p.nr)} · ${p._dep !== 'nicht zuordenbar' ? `${esc(p._dep)} · ` : ''}${esc(p.geldgeber)} · ${dat(p.start)} – ${dat(p.ende)} · ${chf(p.chf)} · ${esc(p.status || '')}${p.konf === 'medium' ? ' · Zuordnung mittel' : ''}</span></li>`);
@@ -999,7 +1019,7 @@ async function projectList(el, o) {
       reset.onclick = () => { Object.keys(F).forEach((x) => (F[x] = x === 'q' ? '' : null)); $('input', b).value = ''; lastY = null; render(); };
       $('input', b).oninput = (e) => { F.q = e.target.value.toLowerCase(); render(); };
       ul.onscroll = () => { if (ul.scrollTop + ul.clientHeight > ul.scrollHeight - 200) more(); };
-      const pick = (e) => { const li = e.target.closest('li[data-i]'); if (!li || e.target.closest('a')) return; const p = f[+li.dataset.i]; if (p._ext) openExtProject(o, p, li); else if (p._fh) openFhProject(o, p._fh, li); else openProject(o, p, li); };
+      const pick = (e) => { const li = e.target.closest('li[data-i]'); if (!li || e.target.closest('a')) return; const p = f[+li.dataset.i]; if (p._ext === 'e') openEuProject(o, p, li); else if (p._ext) openExtProject(o, p, li); else if (p._fh) openFhProject(o, p._fh, li); else openProject(o, p, li); };
       ul.onclick = pick; ul.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(e); } };
       render();
     },
@@ -1635,7 +1655,8 @@ async function pageProjects() {
     // Hochschule × Thema heatmap; own Anzahl/CHF switch; tooltip = breakdown by project size
     const lm = LM ?? M, v1 = (z) => (lm === 'n' ? 1 : z[I.chf] || 0), f1 = (v) => (lm === 'n' ? fmt(v) : v < 5e4 ? '< 0.1' : fmt(v / 1e6, 1));
     const cell = new Map(), tt = new Map(), to = new Map(), br = new Map();
-    Z.forEach((z) => { if (!pass(z, 'th') || !pass(z, 'org')) return; const k = `${z[I.org]}|${z[I.th]}`, v = v1(z);
+    const fhTh = W.th.findIndex((t) => /Projektseite der FH/.test(t || '')); // FH pages name no topic: left out of the topic map
+    Z.forEach((z) => { if (!pass(z, 'th') || !pass(z, 'org') || z[I.th] === fhTh) return; const k = `${z[I.org]}|${z[I.th]}`, v = v1(z);
       cell.set(k, (cell.get(k) || 0) + v); tt.set(z[I.th], (tt.get(z[I.th]) || 0) + v); to.set(z[I.org], (to.get(z[I.org]) || 0) + v);
       const b = br.get(k) || {}; const sz = b[z[I.sz]] ||= [0, 0]; sz[0]++; sz[1] += z[I.chf] || 0; br.set(k, b); });
     const ths = [...tt.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10).map((x) => x[0]), os = [...to.entries()].sort((a, b) => b[1] - a[1]).map((x) => x[0]);
@@ -1645,7 +1666,7 @@ async function pageProjects() {
       return `<b>${esc(name('org', o))} · ${esc(W.th[t])}</b><br>${fmt(n)} Projekte · CHF ${c >= 1e6 ? fmt(c / 1e6, 1) + ' Mio.' : fmt(c)}<table class="ttb"><tr><th>nach Grösse (CHF)</th><th>Proj.</th><th>CHF</th></tr>${rows.map(([lab, x]) =>
         `<tr><td>${esc(lab)}<i style="width:${(60 * (lm === 'n' ? x[0] : x[1]) / mxr).toFixed(0)}px"></i></td><td>${fmt(x[0])}</td><td>${x[1] >= 1e5 ? fmt(x[1] / 1e6, 1) + ' Mio.' : fmt(x[1])}</td></tr>`).join('')}</table>`; };
     const ul = lm === 'n' ? 'Anzahl Projekte' : 'bewilligte Gesamtkosten in Mio. CHF';
-    card(el, { title: 'Projektlandschaft: welche Hochschule in welchem Thema?', sub: `${ul} je Hochschule und Thema (10 grösste Themen) · dunkler = mehr · Maus darüber: Aufteilung nach Projektgrösse · Klick filtert beides`, kz: ['K-PRJ-07'], src: ['aramis'], srcline: PSRC,
+    card(el, { title: 'Projektlandschaft: welche Hochschule in welchem Thema?', sub: `${ul} je Hochschule und Thema (10 grösste Themen, nur ARAMIS-Projekte) · dunkler = mehr · Maus darüber: Aufteilung nach Projektgrösse · Klick filtert beides`, kz: ['K-PRJ-07'], src: ['aramis'], srcline: PSRC,
       draw: (b) => {
         b.innerHTML = `<div class="pjmap-top"><span class="seg" role="group" aria-label="Messgrösse"><button type="button" data-lm="n" aria-pressed="${lm === 'n'}">Anzahl Projekte</button><button type="button" data-lm="chf" aria-pressed="${lm === 'chf'}">Volumen CHF</button></span></div>
           <div class="omx-wrap"><table class="pjmap"><thead><tr><th></th>${ths.map((t) => `<th title="${esc(W.th[t])}"><div class="mxh"><span>${esc(W.th[t])}</span>${thIcon(W.th[t], 18, 'mx')}</div></th>`).join('')}</tr></thead><tbody>

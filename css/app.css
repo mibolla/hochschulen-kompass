@@ -879,3 +879,6 @@ a .hk-kt { cursor: pointer; }
 /* SNF as third project source (orange) */
 .srcsw .srcb.s.on { color: #a8551b; border-color: #d9822b; background: #fdf3ea; }
 .pf-hist .stk i.s { background: #d9822b; } .hist-leg i.s { background: #d9822b; } .pl-src.s { background: #fdf3ea; color: #a8551b; }
+/* EU (CORDIS) as fourth project source (violet) */
+.srcsw .srcb.e.on { color: #5b3f9e; border-color: #7a5cc4; background: #f3effb; }
+.pf-hist .stk i.e { background: #7a5cc4; } .hist-leg i.e { background: #7a5cc4; } .pl-src.e { background: #f3effb; color: #5b3f9e; }
