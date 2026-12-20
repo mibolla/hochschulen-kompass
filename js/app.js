@@ -1530,12 +1530,22 @@ async function pagePersons(fh, key) {
 }
 
 // ---------- Strategien (UC-HL-03): what Bund, cantons and FH want – and what became of it. Data: data/strategien.json (manual analysis, quote + page per item)
-let STR = null;
+let STR = null, PLOTLY = null;
+// Plotly (MIT, js/vendor) is loaded only where an interactive chart needs it
+const loadPlotly = () => PLOTLY || (PLOTLY = new Promise((res, rej) => { if (window.Plotly) return res(window.Plotly);
+  const s = document.createElement('script'); s.src = 'js/vendor/plotly-3.4.0.min.js'; s.onload = () => res(window.Plotly); s.onerror = () => { PLOTLY = null; rej(new Error('plotly')); }; document.head.appendChild(s); }));
 const SE_COL = { Bund: '#0b3a6e', Kanton: '#d9822b', FH: '#1f5fa8' };
 const BEW = [['erreicht', '#2f8a57', '✓'], ['teilweise', '#d9a21b', '◐'], ['nicht erreicht', '#b5341c', '✕'], ['nicht beurteilbar', '#8b97a1', '?']];
 const SR_LAB = { studierende_fh: 'FH-Studierende (Bachelor und Master)', eintritte_fh: 'FH-Eintritte (Bachelor)', abschluesse_ba_fh: 'FH-Bachelorabschlüsse', abschluesse_ma_fh: 'FH-Masterabschlüsse',
   studierende_uh: 'UH-Studierende (Bachelor und Master)', eintritte_uh: 'UH-Eintritte', abschluesse_ba_uh: 'UH-Bachelorabschlüsse', abschluesse_ma_uh: 'UH-Masterabschlüsse',
   maturitaeten_bm: 'Berufsmaturitäten', maturitaeten_gym: 'Gymnasiale Maturitäten', maturitaeten_fm: 'Fachmaturitäten' };
+const SR_FB = { eintritte_fh: 'Eintritte', studierende_fh_ba: 'Studierende', abschluesse_ba_fh: 'Bachelor-Abschlüsse' };
+const FBS = { 'angewandte-linguistik': 'Linguistik', 'angewandte-psychologie': 'Psychologie', 'architektur-bau-planung': 'Architektur, Bau', 'chemie-life-sciences': 'Chemie, Life Sc.', design: 'Design', gesundheit: 'Gesundheit', 'land-forstwirtschaft': 'Land-, Forstw.', 'musik-theater-kuenste': 'Musik, Künste', 'soziale-arbeit': 'Soziale Arbeit', sport: 'Sport', 'technik-it': 'Technik, IT', 'wirtschaft-dienstleistungen': 'Wirtschaft' };
+const FHP = { bfh: 'BFH', fhnw: 'FHNW', fho: 'FHO (heute OST + FHGR)', hslu: 'HSLU (damals FHZ)', hesso: 'HES-SO', supsi: 'SUPSI', zfh: 'ZFH (ZHAW, ZHdK, HWZ)' };
+const srLab = (r) => { if (SR_LAB[r]) return SR_LAB[r];
+  const f = String(r).match(/^fhs_([a-z]+)(?:_(.+))?$/);
+  if (f) return `${FHP[f[1]] || f[1]}: Studierende Bachelor/Diplom${f[2] ? ` · ${(META.themen.find((t) => t.id === f[2]) || { label: f[2] }).label}` : ''}`; const m = String(r).match(/^(eintritte_fh|studierende_fh_ba|abschluesse_ba_fh)_(.+)$/);
+  return m ? `${(META.themen.find((t) => t.id === m[2]) || { label: m[2] }).label}: FH-${SR_FB[m[1]]} (Bachelor)` : r; };
 const fhRoot = (f) => (f ? f.split(':').slice(0, 2).join(':') : null);
 async function pageStrategies(sel) {
   if (!STR) { try { STR = await fetch('data/strategien.json').then((r) => r.json()); } catch (e) { return notFound(); } }
@@ -1565,7 +1575,7 @@ async function pageStrategies(sel) {
     <div class="st-beob">${(S.beob || []).map((b, k) => `<div class="st-b" style="--c:${b.farbe || '#1f5fa8'}"><span class="st-bn">${k + 1}</span><b>${esc(b.titel)}</b><p>${esc(b.text)}</p></div>`).join('')}</div>
     <div class="st-fh" role="group" aria-label="Fachhochschule wählen"><span class="muted small">Blick auf</span>
       <a class="st-chip ${fh ? '' : 'on'}" href="#/strategien">alle</a>${FHS.map((f) => `<a class="st-chip ${f === fh ? 'on' : ''}" href="#/strategien/${f.replace('org:', '')}">${esc(kurz(f))}</a>`).join('')}</div>
-    <div id="st-kas"></div><div id="st-zahl"></div><div id="st-bt"></div><div id="st-prog"></div><div id="st-docs"></div></div>`;
+    <div id="st-kas"></div><div id="st-zahl"></div><div id="st-bt"></div><div id="st-prog"></div><div class="grid2 st-g2"><div id="st-pov"></div><div id="st-perr"></div></div><div id="st-pfb"></div><div id="st-pfh"></div><div id="st-docs"></div></div>`;
 
   // ① cascade Bund → Kanton → FH
   const docCard = (d) => { const f = d.form || {}, z = f.anzahl_ziele || 0, q = f.anzahl_quantifizierte_ziele || 0, np = d.nicht_oeffentlich;
@@ -1621,43 +1631,190 @@ async function pageStrategies(sel) {
       paint();
     } });
 
-  // ④ BFS scenarios vs actual
+  // ④ BFS scenarios vs actual – interactive (Plotly, loaded on this page only): main chart, overview of all series, error of the selected series
   const P = S.prog;
   if (P) {
-    const RS = Object.keys(SR_LAB).filter((r) => P.reihen.includes(r));
-    card($('#st-prog'), { title: 'Wie gut die BFS-Szenarien getroffen haben', sub: 'Jede Linie ist eine Ausgabe der BFS-Bildungsszenarien (Referenzszenario), die schwarze Linie das später beobachtete Ist. Szenarien sind keine Ziele: Sie schreiben beobachtete Trends fort, ohne neue Politik.',
-      kz: ['K-STR-03'], src: ['strategien'], srcline: 'Quelle: BFS, Szenarien für das Bildungssystem und für die Hochschulen (Ausgaben 2015–2026, ältere aus den PDF-Publikationen); Ist aus den Vergangenheitsspalten derselben Tabellen',
+    const GR = [['FH', 'Fachhochschulen', [['studierende_fh', 'Studierende'], ['eintritte_fh', 'Eintritte'], ['abschluesse_ba_fh', 'Bachelor-Abschlüsse'], ['abschluesse_ma_fh', 'Master-Abschlüsse']]],
+      ['UH', 'Universitäre Hochschulen', [['studierende_uh', 'Studierende'], ['eintritte_uh', 'Eintritte'], ['abschluesse_ba_uh', 'Bachelor-Abschlüsse'], ['abschluesse_ma_uh', 'Master-Abschlüsse']]],
+      ['Matura', 'Maturitäten', [['maturitaeten_gym', 'gymnasial'], ['maturitaeten_bm', 'Berufsmaturität'], ['maturitaeten_fm', 'Fachmaturität']]]]
+      .map(([k, g, xs]) => [k, g, xs.filter(([r]) => P.reihen.includes(r) && P.linien.some((x) => x[0] === r))]).filter(([, , xs]) => xs.length);
+    const ALL = GR.flatMap(([k, g, xs]) => xs.map(([r, l]) => ({ r, l, k, g })));
+    const sgn = (v, d = 1) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${fmt(Math.abs(v) * 100, d)} %`;
+    // diverging: orange = scenario below the actual value (growth underestimated), teal = above; grey near 0 (no good/bad colours)
+    const UNDER = '#c4631b', OVER = '#1d7f8c', MID = '#eef1f4';
+    const ecol = (v) => (v == null ? '#8b97a1' : v < -0.03 ? UNDER : v > 0.03 ? OVER : '#5b6872');
+    const sparkIst = (r) => { const I = (P.ist.find((x) => x[0] === r) || [, []])[1].filter((p) => p[0] >= 2002); return I.length > 1 ? spark(I.map((p) => p[1]), '#1b2a3a') : ''; };
+    const font = () => ({ family: getComputedStyle(document.body).fontFamily, size: 12, color: '#3d4b57' });
+    const base = () => ({ paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font: font(), separators: ".'", hoverlabel: { bgcolor: '#fff', bordercolor: '#d5dde4', font: { ...font(), color: '#1b2a3a' } } });
+    const cfg = { displayModeBar: false, responsive: true };
+    const SRC2 = 'Quelle: BFS, Szenarien für das Bildungssystem und für die Hochschulen (Ausgaben 2015–2026 aus den Tabellen, 2002–2014 aus den PDF-Publikationen); Ist aus den Vergangenheitsspalten derselben Tabellen';
+    let sel = 'studierende_fh';
+    const listeners = [];
+    const select = (r) => { sel = r; listeners.forEach((f) => f(r)); };
+
+    card($('#st-prog'), { title: 'Wie gut die BFS-Szenarien getroffen haben', sub: `Jede blaue Linie ist eine Ausgabe der BFS-Bildungsszenarien (Referenzszenario), der Punkt markiert ihr erstes Prognosejahr; die schwarze Linie ist das später beobachtete Ist. Fahren Sie über eine Linie für Prognose, Ist und Abweichung. Ausgaben ${P.vintages[0]}–${P.vintages.at(-1)}.`,
+      kz: ['K-STR-03'], src: ['strategien'], srcline: SRC2,
       draw: (el) => {
-        let r = 'studierende_fh';
-        const paint = () => {
-          const L = P.linien.filter((x) => x[0] === r).sort((a, b) => a[1] - b[1]), vy0 = Math.min(...L.map((x) => x[1])) - 3, I = (P.ist.find((x) => x[0] === r) || [, []])[1].filter((p) => p[0] >= vy0), B = (P.band26.find((x) => x[0] === r) || [, []])[1];
-          const ys = [...L.flatMap((x) => x[2].map((p) => p[0])), ...I.map((p) => p[0])], y0 = Math.min(...ys), y1 = Math.max(...ys);
-          const vs = [...L.flatMap((x) => x[2].map((p) => p[1])), ...I.map((p) => p[1]), ...B.flatMap((p) => [p[1], p[2]])], vmax = Math.max(...vs), vmin = Math.min(...vs);
-          const tk = ticksFor(vmax - vmin * 0.9), st = tk[1] - tk[0], lo = Math.max(0, Math.floor(vmin * 0.95 / st) * st), hi = lo + Math.ceil((vmax - lo) / st) * st, T = []; for (let v = lo; v <= hi + 1e-9; v += st) T.push(v);
-          const W = widthOf(el), H = 300, pl = 56, pr = 16, pt = 12, pb = 26, X = (y) => pl + (W - pl - pr) * (y - y0) / Math.max(1, y1 - y0), Y = (v) => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo));
-          const n = L.length, vc = (k) => `hsl(212 ${45 + 25 * k / Math.max(1, n - 1)}% ${78 - 42 * k / Math.max(1, n - 1)}%)`;
-          const pth = (pts) => pts.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
-          const istAt = Object.fromEntries(I.map((p) => [p[0], p[1]]));
-          el.innerHTML = `<div class="st-ctl"><select aria-label="Reihe">${RS.map((k) => `<option value="${k}" ${k === r ? 'selected' : ''}>${esc(SR_LAB[k])}</option>`).join('')}</select>
-            <span class="st-pl"><i class="ist"></i>Ist <i class="vin" style="background:${vc(0)}"></i>älteste Ausgabe <i class="vin" style="background:${vc(n - 1)}"></i>neueste <i class="bnd"></i>Band tief–hoch ${P.vintages.at(-1)}</span></div>
-            <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="BFS-Szenarien und Ist: ${esc(SR_LAB[r])}">
-            ${T.map((t) => `<line class="grid" x1="${pl}" x2="${W - pr}" y1="${Y(t)}" y2="${Y(t)}"/><text class="ax" x="${pl - 6}" y="${Y(t) + 4}" text-anchor="end">${fmt(t)}</text>`).join('')}
-            ${Array.from({ length: y1 - y0 + 1 }, (_, k) => y0 + k).filter((y) => y % 5 === 0).map((y) => `<text class="ax" x="${X(y)}" y="${H - 6}" text-anchor="middle">${y}</text>`).join('')}
-            ${B.length ? `<path d="${pth(B.map((p) => [p[0], p[2]]))}L${[...B].reverse().map((p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('L')}Z" fill="#1f5fa8" fill-opacity=".08"/>` : ''}
-            ${L.map((x, k) => { const e = x[2].filter((p) => istAt[p[0]] != null).map((p) => `${p[0]}: ${fmt(p[1])} (Ist ${fmt(istAt[p[0]])}, ${p[1] >= istAt[p[0]] ? '+' : '−'}${fmt(Math.abs(p[1] / istAt[p[0]] - 1) * 100, 1)} %)`);
-              return `<g class="st-vl" data-tip="${esc(`<b>Ausgabe ${x[1]}</b> (Referenz)<br>${e.length ? e.filter((_, i) => i % Math.ceil(e.length / 6) === 0 || i === e.length - 1).join('<br>') : 'noch kein Ist zum Vergleich'}`)}"><path d="${pth(x[2])}" fill="none" stroke="transparent" stroke-width="10"/><path class="st-vp" d="${pth(x[2])}" fill="none" stroke="${vc(k)}" stroke-width="1.6"/><circle cx="${X(x[2][0][0])}" cy="${Y(x[2][0][1])}" r="2.4" fill="${vc(k)}"/></g>`; }).join('')}
-            <path d="${pth(I)}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
-            ${I.length ? `<text class="lbm" x="${X(I.at(-1)[0]) - 4}" y="${Y(I.at(-1)[1]) - 8}" text-anchor="end">Ist ${fmt(I.at(-1)[1])}</text>` : ''}</svg>`;
-          const gg = P.grp[r] || {}, bd = P.band[r];
-          const row = (h, l) => { const v = gg[h]; if (!v) return ''; const w = Math.min(50, Math.abs(v[0]) * 100 * 2.5); return `<div class="st-er"><span>${l}</span><div class="st-eb"><i class="${v[0] < 0 ? 'neg' : 'pos'}" style="width:${w}%;${v[0] < 0 ? `right:50%` : `left:50%`}"></i><b style="left:50%"></b></div><span class="st-ev">${v[0] > 0 ? '+' : v[0] < 0 ? '−' : ''}${fmt(Math.abs(v[0]) * 100, 1)} %</span><span class="muted small">Ø Betrag ${fmt(v[1] * 100, 1)} % · ${v[2]} Werte</span></div>`; };
-          el.insertAdjacentHTML('beforeend', `<div class="st-err"><h3 class="st-h3">Mittlere Abweichung der Prognose vom Ist</h3>
-            <p class="muted small">Links: Szenario lag unter dem Ist (Wachstum unterschätzt). Rechts: darüber.</p>
-            ${row('0–1', 'nach 0–1 Jahren')}${row('2–4', 'nach 2–4 Jahren')}${row('5–9', 'nach 5–9 Jahren')}
-            ${bd ? `<p class="small">Band «tief–hoch»: Das Ist lag in <b>${bd[1]} von ${bd[0]}</b> Vergleichen <b>über dem Szenario «hoch»</b>${bd[2] ? ` und in ${bd[2]} unter «tief»` : ''}.</p>` : ''}</div>`);
-          $('select', el).onchange = (e) => { r = e.target.value; paint(); };
+        el.innerHTML = `<div class="sp-pick">${GR.map(([, g, xs]) => `<div class="sp-g"><span class="sp-gl">${esc(g)}</span><div class="sp-ts">${xs.map(([k, l]) => { const v = P.grp[k]?.['5–9']?.[0];
+          return `<button type="button" class="sp-t" data-r="${k}" aria-pressed="false" data-tip="${esc(`<b>${esc(srLab(k))}</b><br>mittlere Abweichung nach 5–9 Jahren: ${v == null ? '–' : sgn(v)}`)}"><span class="sp-tl">${esc(l)}</span><b style="color:${ecol(v)}">${v == null ? '–' : sgn(v, 0)}</b>${sparkIst(k)}</button>`; }).join('')}</div></div>`).join('')}
+          <p class="sp-note muted small">Zahl = mittlere Abweichung des Szenarios vom Ist nach 5–9 Jahren · <span style="color:${UNDER}">orange</span> unterschätzt · <span style="color:${OVER}">türkis</span> überschätzt</p></div>
+          <p class="sp-cur"></p><div class="sp-main" aria-label="BFS-Szenarien und Ist"></div>`;
+        const main0 = $('.sp-main', el);
+        const paint = async (r) => {
+          $('.sp-cur', el).innerHTML = `Gezeigt: <b>${esc(srLab(r))}</b>`;
+          el.querySelectorAll('.sp-t').forEach((b) => { b.classList.toggle('on', b.dataset.r === r); b.setAttribute('aria-pressed', b.dataset.r === r); });
+          let Pl; try { Pl = await loadPlotly(); } catch (e) { main0.innerHTML = '<p class="muted">Diagramm konnte nicht geladen werden.</p>'; return; }
+          const L = P.linien.filter((x) => x[0] === r).sort((a, b) => a[1] - b[1]), vy0 = Math.min(...L.map((x) => x[1])) - 2;
+          const I = (P.ist.find((x) => x[0] === r) || [, []])[1].filter((p) => p[0] >= vy0), B = (P.band26.find((x) => x[0] === r) || [, []])[1];
+          const ist = Object.fromEntries(I.map((p) => [p[0], p[1]])), n = L.length;
+          const vc = (k) => `hsl(212, ${40 + 30 * k / Math.max(1, n - 1)}%, ${74 - 44 * k / Math.max(1, n - 1)}%)`;
+          const tr = [];
+          if (B.length) {
+            tr.push({ x: B.map((p) => p[0]), y: B.map((p) => p[1]), mode: 'lines', line: { width: 0 }, hoverinfo: 'skip', showlegend: false });
+            tr.push({ x: B.map((p) => p[0]), y: B.map((p) => p[2]), mode: 'lines', line: { width: 0 }, fill: 'tonexty', fillcolor: 'rgba(31,95,168,.09)', hoverinfo: 'skip', name: `Band tief–hoch ${P.vintages.at(-1)}` });
+          }
+          L.forEach((x, k) => { const pts = x[2];
+            tr.push({ x: pts.map((p) => p[0]), y: pts.map((p) => p[1]), mode: 'lines+markers', name: `Ausgabe ${x[1]}`,
+              line: { color: vc(k), width: 1.8, shape: 'spline', smoothing: 0.4 },
+              marker: { size: pts.map((_, i) => (i === 0 ? 10 : 0)), color: vc(k), line: { color: '#fff', width: 2 } },
+              customdata: pts.map((p) => [x[1], ist[p[0]] == null ? '–' : fmt(ist[p[0]]), ist[p[0]] == null ? '' : `Abweichung ${sgn(p[1] / ist[p[0]] - 1)}`]),
+              hovertemplate: '<b>Ausgabe %{customdata[0]}</b> · %{x}<br>Prognose %{y:,.0f}<br>Ist %{customdata[1]} · %{customdata[2]}<extra></extra>' }); });
+          tr.push({ x: I.map((p) => p[0]), y: I.map((p) => p[1]), mode: 'lines+markers', name: 'Ist', line: { color: '#1b2a3a', width: 3 }, marker: { size: 5, color: '#1b2a3a' },
+            hovertemplate: '<b>Ist</b> %{x}: %{y:,.0f}<extra></extra>' });
+          const last = I.at(-1), fo = font();
+          await Pl.react(main0, tr, { ...base(), height: 380, margin: { l: 64, r: 18, t: 10, b: 36 }, showlegend: false, hovermode: 'closest',
+            xaxis: { showgrid: false, zeroline: false, tickformat: 'd', dtick: 5, ticks: 'outside', ticklen: 4, tickcolor: '#c9d2da', linecolor: '#c9d2da' },
+            yaxis: { gridcolor: '#eef1f4', zeroline: false, tickformat: ',d' },
+            annotations: last ? [{ x: last[0], y: last[1], text: `<b>Ist ${fmt(last[1])}</b>`, showarrow: false, xanchor: 'right', yanchor: 'bottom', yshift: 8, font: { ...fo, color: '#1b2a3a', size: 12 } }] : [] }, cfg);
+          main0.removeAllListeners?.('plotly_hover'); main0.removeAllListeners?.('plotly_unhover');
+          const off = B.length ? 2 : 0;
+          main0.on('plotly_hover', (ev) => { const c = ev.points[0].curveNumber - off; if (c < 0 || c >= n) return;
+            Pl.restyle(main0, { 'line.width': L.map((_, k) => (k === c ? 3.4 : 1.4)), opacity: L.map((_, k) => (k === c ? 1 : 0.35)) }, L.map((_, k) => k + off)); });
+          main0.on('plotly_unhover', () => Pl.restyle(main0, { 'line.width': 1.8, opacity: 1 }, L.map((_, k) => k + off)));
         };
+        el.querySelectorAll('.sp-t').forEach((b) => (b.onclick = () => select(b.dataset.r)));
+        listeners.push(paint);
+      } });
+
+    // overview: all series × horizon (heatmap), click selects the series above
+    card($('#st-pov'), { title: 'Treffsicherheit auf einen Blick', sub: 'Mittlere Abweichung des Referenzszenarios vom Ist, je Kennzahl und Prognosehorizont. Klick auf eine Zeile zeigt die Kennzahl oben.',
+      kz: ['K-STR-03'], src: ['strategien'], srcline: SRC2,
+      table: () => tableHtml(['Kennzahl', 'nach 0–1 J.', 'nach 2–4 J.', 'nach 5–9 J.', 'Vergleiche'], ALL.map((a) => [`${a.k} · ${a.l}`, ...['0–1', '2–4', '5–9'].map((h) => (P.grp[a.r]?.[h] ? sgn(P.grp[a.r][h][0]) : '–')), ['0–1', '2–4', '5–9'].reduce((s2, h) => s2 + (P.grp[a.r]?.[h]?.[2] || 0), 0)])),
+      draw: async (el) => {
+        const rk = ALL.filter((a) => P.grp[a.r]?.['5–9']).map((a) => ({ ...a, v: P.grp[a.r]['5–9'][1] })).sort((a, b) => a.v - b.v);
+        el.innerHTML = `${rk.length ? `<div class="sp-best"><div><span>am treffsichersten</span><b>${esc(rk[0].k)} · ${esc(rk[0].l)}</b><small>Ø ${fmt(rk[0].v * 100, 1)} % daneben nach 5–9 J.</small></div>
+          <div><span>am weitesten daneben</span><b>${esc(rk.at(-1).k)} · ${esc(rk.at(-1).l)}</b><small>Ø ${fmt(rk.at(-1).v * 100, 1)} % daneben nach 5–9 J.</small></div></div>` : ''}<div class="sp-hm"></div>
+          <p class="sp-note muted small"><span class="sp-sw" style="background:${UNDER}"></span>unterschätzt <span class="sp-sw" style="background:${MID}"></span>±0 <span class="sp-sw" style="background:${OVER}"></span>überschätzt · Zahl in der Zelle = mittlere Abweichung</p>`;
+        let Pl; try { Pl = await loadPlotly(); } catch (e) { return; }
+        const H = ['0–1', '2–4', '5–9'], hm = $('.sp-hm', el), rows = [...ALL].reverse();
+        const z = rows.map((a) => H.map((h) => (P.grp[a.r]?.[h] ? P.grp[a.r][h][0] * 100 : null)));
+        const lim = Math.max(5, ...z.flat().filter((v) => v != null).map(Math.abs));
+        const yl = rows.map((a) => `${a.k} · ${a.l}`);
+        const draw = () => Pl.react(hm, [{ type: 'heatmap', z, x: H.map((h) => `nach ${h} J.`), y: yl, zmin: -lim, zmax: lim, zmid: 0, xgap: 3, ygap: 3, showscale: false,
+          colorscale: [[0, UNDER], [0.5, MID], [1, OVER]], hoverongaps: false,
+          text: z.map((row) => row.map((v) => (v == null ? '' : sgn(v / 100)))), texttemplate: '%{text}', textfont: { size: 11 },
+          customdata: rows.map((a) => H.map((h) => (P.grp[a.r]?.[h] ? [fmt(P.grp[a.r][h][1] * 100, 1), P.grp[a.r][h][2]] : ['–', 0]))),
+          hovertemplate: '<b>%{y}</b> · %{x}<br>mittlere Abweichung %{text}<br>Ø Betrag %{customdata[0]} % · %{customdata[1]} Vergleiche<extra></extra>' }],
+        { ...base(), height: 34 + rows.length * 30, margin: { l: 168, r: 8, t: 28, b: 4 },
+          xaxis: { side: 'top', fixedrange: true, showgrid: false }, yaxis: { fixedrange: true, showgrid: false, automargin: true },
+          shapes: rows.map((a, i) => (a.r === sel ? { type: 'rect', xref: 'paper', x0: -0.005, x1: 1.005, y0: i - 0.5, y1: i + 0.5, line: { color: '#7a5c1e', width: 2 }, fillcolor: 'rgba(0,0,0,0)' } : null)).filter(Boolean) }, cfg);
+        await draw();
+        hm.on('plotly_click', (ev) => { const i = rows.findIndex((a) => `${a.k} · ${a.l}` === ev.points[0].y); if (i >= 0) { select(rows[i].r); $('#st-prog').scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+        listeners.push(() => draw());
+      } });
+
+    // error of the selected series by horizon + band
+    card($('#st-perr'), { title: 'Abweichung nach Prognosehorizont', sub: 'Für die oben gewählte Kennzahl: Wie weit lag das Szenario nach 0–1, 2–4 und 5–9 Jahren daneben?',
+      kz: ['K-STR-03'], src: ['strategien'], srcline: SRC2,
+      draw: (el) => {
+        el.innerHTML = '<p class="sp-sel"></p><div class="sp-err"></div><div class="sp-band"></div>';
+        const paint = async (r) => {
+          $('.sp-sel', el).innerHTML = `<b>${esc(srLab(r))}</b>`;
+          let Pl; try { Pl = await loadPlotly(); } catch (e) { return; }
+          const gg = P.grp[r] || {}, H = ['0–1', '2–4', '5–9'].filter((h) => gg[h]), errEl = $('.sp-err', el), fo = font();
+          const mx = Math.max(0.02, ...H.map((h) => Math.abs(gg[h][0]))) * 1.4;
+          await Pl.react(errEl, [{ type: 'bar', orientation: 'h', y: H.map((h) => `nach ${h} J.`), x: H.map((h) => gg[h][0] * 100), marker: { color: H.map((h) => ecol(gg[h][0])), line: { width: 0 } },
+            text: H.map((h) => sgn(gg[h][0])), textposition: 'outside', cliponaxis: false, width: 0.55,
+            customdata: H.map((h) => [fmt(gg[h][1] * 100, 1), gg[h][2]]), hovertemplate: '%{y}: %{text}<br>Ø Betrag %{customdata[0]} % · %{customdata[1]} Vergleiche<extra></extra>' }],
+          { ...base(), height: 190, margin: { l: 80, r: 44, t: 6, b: 34 }, showlegend: false, bargap: 0.35,
+            xaxis: { range: [-mx * 100, mx * 100], zeroline: true, zerolinecolor: '#8b97a1', zerolinewidth: 1.5, gridcolor: '#eef1f4', ticksuffix: ' %', fixedrange: true, title: { text: '← unterschätzt · überschätzt →', font: { ...fo, size: 11 } } },
+            yaxis: { autorange: 'reversed', fixedrange: true } }, cfg);
+          const bd = P.band[r];
+          $('.sp-band', el).innerHTML = bd ? `<div class="sp-bd"><b>${bd[1]}<span> von ${bd[0]}</span></b><p>Vergleichen lag das Ist <b>über dem Szenario «hoch»</b>${bd[2] ? `, ${bd[2]} Mal unter «tief»` : ''} (Ausgaben mit Band tief–hoch).</p></div>` : '<p class="muted small">Für diese Kennzahl gibt es keine Ausgaben mit Band tief–hoch.</p>';
+        };
+        listeners.push(paint);
+      } });
+    // by Fachbereich (FH Bachelor): heatmap Fachbereich × horizon + ranking after 5–9 years; click shows the series above
+    const FBK = [['eintritte_fh', 'Eintritte'], ['studierende_fh_ba', 'Studierende'], ['abschluesse_ba_fh', 'Bachelor-Abschlüsse']];
+    const fbRows = (k) => META.themen.filter((t) => P.grp[`${k}_${t.id}`]).map((t) => ({ r: `${k}_${t.id}`, id: t.id, l: t.label }));
+    if (fbRows('eintritte_fh').length) card($('#st-pfb'), { title: 'Nach Fachbereich: wo das BFS am weitesten daneben lag', sub: 'Fachhochschulen, Bachelor, Referenzszenario, Ausgaben ab 2015. Links je Fachbereich und Prognosehorizont, rechts die Rangfolge nach 5–9 Jahren. Klick auf einen Fachbereich zeigt seine Linien oben.',
+      kz: ['K-STR-03'], src: ['strategien'], srcline: SRC2,
+      table: () => tableHtml(['Fachbereich', 'Kennzahl', 'nach 0–1 J.', 'nach 2–4 J.', 'nach 5–9 J.'], FBK.flatMap(([k, kl]) => fbRows(k).map((a) => [a.l, kl, ...['0–1', '2–4', '5–9'].map((h) => (P.grp[a.r]?.[h] ? sgn(P.grp[a.r][h][0]) : '–'))]))),
+      draw: (el) => {
+        let k = 'eintritte_fh';
+        el.innerHTML = `<div class="st-seg sp-fbk">${FBK.map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join('')}</div><div class="sp-fb2"><div class="sp-fbh"></div><div class="sp-fbr"></div></div>
+          <p class="sp-note muted small"><span class="sp-sw" style="background:${UNDER}"></span>unterschätzt <span class="sp-sw" style="background:${MID}"></span>±0 <span class="sp-sw" style="background:${OVER}"></span>überschätzt · Werte = mittlere Abweichung (Prognose − Ist) ÷ Ist</p>`;
+        const paint = async () => {
+          el.querySelectorAll('.sp-fbk button').forEach((b) => b.classList.toggle('on', b.dataset.v === k));
+          let Pl; try { Pl = await loadPlotly(); } catch (e) { return; }
+          const H = ['0–1', '2–4', '5–9'], rows = fbRows(k), hm = $('.sp-fbh', el), rk = $('.sp-fbr', el);
+          const srt = [...rows].sort((a, b) => (P.grp[b.r]?.['5–9']?.[0] ?? 0) - (P.grp[a.r]?.['5–9']?.[0] ?? 0));  // most overestimated on top … most underestimated at the bottom
+          const z = srt.map((a) => H.map((h) => (P.grp[a.r]?.[h] ? P.grp[a.r][h][0] * 100 : null)));
+          const lim = Math.max(5, ...z.flat().filter((v) => v != null).map(Math.abs));
+          const hgt = 40 + srt.length * 28;
+          await Pl.react(hm, [{ type: 'heatmap', z, x: H.map((h) => `nach ${h} J.`), y: srt.map((a) => a.l), zmin: -lim, zmax: lim, zmid: 0, xgap: 3, ygap: 3, showscale: false,
+            colorscale: [[0, UNDER], [0.5, MID], [1, OVER]], text: z.map((row) => row.map((v) => (v == null ? '' : sgn(v / 100)))), texttemplate: '%{text}', textfont: { size: 11 },
+            customdata: srt.map((a) => H.map((h) => (P.grp[a.r]?.[h] ? [fmt(P.grp[a.r][h][1] * 100, 1), P.grp[a.r][h][2]] : ['–', 0]))),
+            hovertemplate: '<b>%{y}</b> · %{x}<br>mittlere Abweichung %{text}<br>Ø Betrag %{customdata[0]} % · %{customdata[1]} Vergleiche<extra></extra>' }],
+          { ...base(), height: hgt, margin: { l: 210, r: 6, t: 28, b: 4 }, xaxis: { side: 'top', fixedrange: true }, yaxis: { fixedrange: true, autorange: 'reversed', automargin: true } }, cfg);
+          const v59 = srt.map((a) => (P.grp[a.r]?.['5–9']?.[0] ?? 0) * 100), mx = Math.max(5, ...v59.map(Math.abs)) * 1.3;
+          await Pl.react(rk, [{ type: 'bar', orientation: 'h', y: srt.map((a) => a.l), x: v59, marker: { color: v59.map((v) => ecol(v / 100)) }, width: 0.6,
+            text: v59.map((v) => sgn(v / 100)), textposition: 'outside', cliponaxis: false, hovertemplate: '<b>%{y}</b><br>nach 5–9 Jahren: %{text}<extra></extra>' }],
+          { ...base(), height: hgt, margin: { l: 8, r: 46, t: 28, b: 4 }, showlegend: false, bargap: 0.3,
+            xaxis: { side: 'top', range: [-mx, mx], zeroline: true, zerolinecolor: '#8b97a1', zerolinewidth: 1.5, gridcolor: '#eef1f4', ticksuffix: ' %', fixedrange: true },
+            yaxis: { autorange: 'reversed', showticklabels: false, fixedrange: true } }, cfg);
+          const go = (ev) => { const a = srt.find((x) => x.l === ev.points[0].y); if (a) { select(a.r); $('#st-prog').scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
+          hm.removeAllListeners?.('plotly_click'); rk.removeAllListeners?.('plotly_click');
+          hm.on('plotly_click', go); rk.on('plotly_click', go);
+        };
+        el.querySelectorAll('.sp-fbk button').forEach((b) => (b.onclick = () => { k = b.dataset.v; paint(); }));
         paint();
       } });
+    // by FH (editions 2015/2016/2018): FH × horizon, FH × Fachbereich after 5–9 years; click shows the series above
+    const fhKeys = Object.keys(FHP).filter((f) => P.grp[`fhs_${f}`]);
+    if (fhKeys.length) card($('#st-pfh'), { title: 'Nach Fachhochschule: wessen Wachstum das BFS unterschätzt hat',
+      sub: 'Studierende auf Bachelor-/Diplomstufe, Referenzszenario der Ausgaben 2015, 2016 und 2018 (nur diese Ausgaben haben Tabellen je FH). FH in den Grenzen von damals. Rechts je Fachbereich nach 5–9 Jahren. Klick zeigt die Linien oben.',
+      kz: ['K-STR-03'], src: ['strategien'], srcline: 'Quelle: BFS, Szenarien 2015–2024, 2016–2025 und 2018–2027 für die Hochschulen, Tabellen je FH (Referenzszenario); Ist: BFS SHIS, Studierende Diplom + Bachelor, summiert auf die damaligen FH (FHO = OST + FHGR, ZFH = ZHAW + ZHdK + HWZ)',
+      table: () => tableHtml(['FH', 'nach 0–1 J.', 'nach 2–4 J.', 'nach 5–9 J.'], fhKeys.map((f) => [FHP[f], ...['0–1', '2–4', '5–9'].map((h) => (P.grp[`fhs_${f}`]?.[h] ? sgn(P.grp[`fhs_${f}`][h][0]) : '–'))])),
+      draw: async (el) => {
+        el.innerHTML = `<div class="sp-fh2"><div class="sp-fha"></div><div class="sp-fhb"></div></div>
+          <p class="sp-note muted small"><span class="sp-sw" style="background:${UNDER}"></span>unterschätzt <span class="sp-sw" style="background:${MID}"></span>±0 <span class="sp-sw" style="background:${OVER}"></span>überschätzt · leer = Fachbereich an dieser FH nicht geführt</p>`;
+        let Pl; try { Pl = await loadPlotly(); } catch (e) { return; }
+        const H = ['0–1', '2–4', '5–9'], fk = [...fhKeys].sort((a, b) => (P.grp[`fhs_${a}`]['5–9']?.[0] ?? 0) - (P.grp[`fhs_${b}`]['5–9']?.[0] ?? 0));
+        const yl = fk.map((f) => FHP[f]);
+        const hm = (z, x, rows, cd) => ({ type: 'heatmap', z, x, y: yl, zmid: 0, xgap: 3, ygap: 3, showscale: false, hoverongaps: false,
+          colorscale: [[0, UNDER], [0.5, MID], [1, OVER]], customdata: cd });
+        const za = fk.map((f) => H.map((h) => (P.grp[`fhs_${f}`]?.[h] ? P.grp[`fhs_${f}`][h][0] * 100 : null)));
+        const ths = META.themen.filter((t) => fk.some((f) => P.grp[`fhs_${f}_${t.id}`]?.['5–9']));
+        const zb = fk.map((f) => ths.map((t) => { const g = P.grp[`fhs_${f}_${t.id}`]?.['5–9']; return g ? Math.max(-60, Math.min(60, g[0] * 100)) : null; }));
+        const lim = Math.max(5, ...za.flat().filter((v) => v != null).map(Math.abs));
+        const ht = 46 + fk.length * 34;
+        const A = $('.sp-fha', el), Bq = $('.sp-fhb', el);
+        await Pl.react(A, [{ ...hm(za, H.map((h) => `nach ${h} J.`)), zmin: -lim, zmax: lim,
+          text: za.map((r) => r.map((v) => (v == null ? '' : sgn(v / 100)))), texttemplate: '%{text}', textfont: { size: 11 },
+          customdata: fk.map((f) => H.map((h) => [f, P.grp[`fhs_${f}`]?.[h]?.[2] || 0])),
+          hovertemplate: '<b>%{y}</b> · %{x}<br>mittlere Abweichung %{text}<br>%{customdata[1]} Vergleiche<extra></extra>' }],
+        { ...base(), height: ht, margin: { l: 170, r: 4, t: 30, b: 4 }, xaxis: { side: 'top', fixedrange: true }, yaxis: { fixedrange: true, automargin: true } }, cfg);
+        await Pl.react(Bq, [{ ...hm(zb, ths.map((t) => FBS[t.id] || t.label)), zmin: -lim * 2, zmax: lim * 2,
+          customdata: fk.map((f) => ths.map((t) => { const g = P.grp[`fhs_${f}_${t.id}`]?.['5–9']; return [`${f}_${t.id}`, g ? sgn(g[0]) : '–', g ? g[2] : 0, t.label]; })),
+          hovertemplate: '<b>%{y}</b> · %{customdata[3]}<br>nach 5–9 Jahren: %{customdata[1]}<br>%{customdata[2]} Vergleiche<extra></extra>' }],
+        { ...base(), height: ht + 40, margin: { l: 4, r: 4, t: 70, b: 4 }, xaxis: { side: 'top', fixedrange: true, tickangle: -40, tickfont: { size: 10.5 } },
+          yaxis: { fixedrange: true, showticklabels: false } }, cfg);
+        const go = (r) => { if (P.grp[r]) { select(r); $('#st-prog').scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
+        A.on('plotly_click', (ev) => go(`fhs_${ev.points[0].customdata[0]}`));
+        Bq.on('plotly_click', (ev) => go(`fhs_${ev.points[0].customdata[0]}`));
+      } });
+    select(sel);
   }
 
   // ⑤ all documents

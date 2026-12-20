@@ -1052,3 +1052,29 @@ a.pk-person { color: inherit; text-decoration: underline dotted; text-underline-
 .st-tw { overflow-x: auto; } .st-dt2 td { vertical-align: top; font-size: .82rem; } .st-dt2 a { color: var(--ink); }
 @media (max-width: 900px) { .st-beob { grid-template-columns: 1fr; } .st-kas { grid-template-columns: 1fr; } .st-arr { transform: rotate(90deg); } }
 @media (max-width: 640px) { .st-zl li { grid-template-columns: 60px 1fr; } .st-zv, .st-zy { grid-column: 2; text-align: left; } .st-bar { grid-template-columns: 1fr; } .st-er { grid-template-columns: 90px 1fr 56px; } .st-er .small { display: none; } }
+/* Strategien: BFS forecast picker (tiles) and Plotly charts */
+.sp-pick { display: grid; grid-template-columns: 4fr 4fr 3fr; gap: 14px; margin-bottom: 6px; }
+.sp-gl { display: block; font: 600 .74rem var(--fd); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 6px; }
+.sp-ts { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; }
+.sp-t { display: grid; grid-template-rows: auto auto auto; text-align: left; gap: 1px; padding: 7px 9px 4px; border: 1px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; transition: border-color .2s, box-shadow .2s, transform .2s; font: inherit; color: var(--ink); }
+.sp-t:hover { border-color: #7a5c1e; transform: translateY(-1px); }
+.sp-t.on { border-color: #7a5c1e; box-shadow: 0 0 0 2px rgba(122,92,30,.18), 0 6px 16px rgba(122,92,30,.12); }
+.sp-tl { font-size: .74rem; line-height: 1.2; color: var(--muted); } .sp-t.on .sp-tl { color: var(--ink); font-weight: 600; }
+.sp-t b { font: 700 1.05rem var(--fd); } .sp-t svg { width: 100%; height: 18px; opacity: .55; } .sp-t.on svg { opacity: .9; }
+.sp-note { grid-column: 1 / -1; margin: 0; }
+.sp-main { min-height: 380px; margin-top: 6px; }
+.sp-row { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: center; }
+.sp-bd { border-left: 3px solid #1f5fa8; padding: 6px 0 6px 14px; } .sp-bd > b { font: 700 2rem var(--fd); } .sp-bd > b span { font-size: 1rem; color: var(--muted); font-weight: 600; } .sp-bd p { margin: 2px 0 0; font-size: .84rem; line-height: 1.4; }
+@media (max-width: 900px) { .sp-pick { grid-template-columns: 1fr; } .sp-row { grid-template-columns: 1fr; } }
+.st-g2 { align-items: stretch; } .st-g2 > div > .card { height: 100%; }
+.sp-best { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+.sp-best > div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; } .sp-best span { display: block; font-size: .7rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.sp-best b { display: block; font: 600 .95rem var(--fd); margin: 2px 0; } .sp-best small { font-size: .76rem; color: var(--muted); }
+.sp-hm { cursor: pointer; } .sp-sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin: 0 4px 0 8px; border: 1px solid rgba(0,0,0,.06); }
+.sp-sel { margin: 0 0 4px; font-size: .92rem; }
+@media (max-width: 900px) { .st-g2 { grid-template-columns: 1fr; } }
+.sp-cur { margin: 8px 0 0; font-size: .86rem; color: var(--muted); } .sp-cur b { color: var(--ink); }
+.sp-fb2 { display: grid; grid-template-columns: 3fr 2fr; gap: 6px; } .sp-fbh, .sp-fbr { cursor: pointer; }
+@media (max-width: 900px) { .sp-fb2 { grid-template-columns: 1fr; } .sp-fbr { display: none; } }
+.sp-fh2 { display: grid; grid-template-columns: 5fr 6fr; gap: 4px; align-items: end; } .sp-fha, .sp-fhb { cursor: pointer; }
+@media (max-width: 900px) { .sp-fh2 { grid-template-columns: 1fr; } }
