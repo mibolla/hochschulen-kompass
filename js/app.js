@@ -741,6 +741,7 @@ function drawer() {
 }
 
 // unified mapping (ADR-008): participants laut ARAMIS and linked records from the FH repositories, each with its confidence
+const PSITE = { hevs: 'HES-SO Valais-Wallis', hearc: 'HE-Arc', hesso: 'HES-SO', fhgr: 'FH Graubünden' };
 const REPO = { zhaw: 'ZHAW digitalcollection', fhnw: 'FHNW IRF', supsi: 'SUPSI ARIS', ost: 'OST ORIX', hesso: 'HES-SO ArODES', bfh: 'BFH ARBOR', hearc: 'HE-Arc Projekte' };
 const RULE = { 'R-PRJ-04': 'Innosuisse-Projekt: gleiche Personen, Umsetzungspartner, Laufzeit und Inhalt', 'R-ID-01': 'Projektnummer im Förderfeld', 'R-ID-02': 'Projektnummer im Text', 'R-TI-01': 'Titel fast gleich, gleiche FH und Laufzeit', 'R-TI-02': 'Titel ähnlich, gleiche Person, FH und Laufzeit',
   'R-TI-03': 'Titel ähnlich, gleiche FH und Laufzeit', 'R-TI-04': 'Titel entfernt ähnlich, gleiche Person', 'R-PRJ-02': 'gehört zum selben Projekt im Repositorium', 'R-PRJ-03': 'Publikation eines verknüpften FH-Projekts', 'R-MAN': 'von Hand geprüft' };
@@ -812,7 +813,7 @@ function linksHtml(L) {
   if (!L.length) return '';
   return `<h3>Verknüpft bei den Hochschulen <span class="small muted" data-tip="Projektdatenbanken und Repositorien der Hochschulen">(${L.length})</span></h3><ul class="plinks">${L.map(([t, y, fh, url, doi, c, rule, typ]) => { const [bl, cl] = cBand(c);
     return `<li><span class="kb ${cl}" data-tip="${esc(`<b>Zuordnung ${bl}</b> · Konfidenz ${fmt(c, 2)}<br>${esc(RULE[rule] || rule)}<br><span class=tmuted>Regeln: Daten &amp; Methodik</span>`)}">${c >= 0.85 ? '✓' : c >= 0.7 ? '≈' : '?'}</span>
-      <span><a href="${esc(url || '#')}" target="_blank" rel="noopener">${esc(t || '(ohne Titel)')}</a><br><span class="small muted">${typ === 'Project' ? '<b>FH-Projekt</b>' : 'Publikation'}${y ? ` · ${y}` : ''} · ${esc(REPO[fh] || fh)}${doi ? ` · <a href="https://doi.org/${esc(doi)}" target="_blank" rel="noopener">DOI</a>` : ''}</span></span></li>`; }).join('')}</ul>`;
+      <span><a href="${esc(url || '#')}" target="_blank" rel="noopener">${esc(t || '(ohne Titel)')}</a><br><span class="small muted">${typ === 'Project' ? '<b>FH-Projekt</b>' : 'Publikation'}${y ? ` · ${y}` : ''} · ${esc(typ === 'Project' ? `Projektseite ${PSITE[fh] || fh.toUpperCase()}` : REPO[fh] || fh)}${doi ? ` · <a href="https://doi.org/${esc(doi)}" target="_blank" rel="noopener">DOI</a>` : ''}</span></span></li>`; }).join('')}</ul>`;
 }
 
 async function openProject(o, p, li) {
@@ -890,6 +891,7 @@ async function openEuProject(o, p, li) {
     ${q.stichworte ? `<p class="pkw">${q.stichworte.split(/\s*[,;]\s*/).filter(Boolean).slice(0, 20).map((w) => `<span>${esc(w)}</span>`).join('')}</p>` : ''}
     ${q.ch?.length ? `<h3>Beteiligte aus der Schweiz <span class="small muted">(${q.ch.length})</span></h3><ul class="pbet2 pbet-fh">${q.ch.map(([n, ort, r, e, id]) =>
       `<li><span class="pb-tags"><span class="pb-t ${r === 'Koordination' ? '' : 'u'}">${esc(r)}</span></span><span class="pb-tx">${ours(id) ? `<a href="#/org/${short(id)}"><b>${esc(ours(id).kurz)}</b></a> <span class="small muted">${esc(n)}</span>` : `<b>${esc(n)}</b>`}${ort ? ` <span class="small muted">· ${esc(ort)}</span>` : ''}${e ? ` <span class="small muted">· ${eur(e)}</span>` : ''}</span></li>`).join('')}</ul>` : ''}
+    ${linksHtml(q.links || [])}
     <p class="srcline">Quelle: CORDIS, Europäische Kommission (© Europäische Union, CC BY 4.0), Export abgerufen ${dat(META.cordis_stand || '')} · nur Beteiligte aus der Schweiz · Beträge in EUR, nicht umgerechnet</p>`;
 }
 async function openExtProject(o, p, li) {
@@ -914,6 +916,7 @@ async function openExtProject(o, p, li) {
     ${ps.length ? `<h3>Beteiligte laut SNF <span class="small muted">(${ps.length})</span></h3><ul class="pbet2 pbet-fh">${Object.entries(grp).map(([r, xs]) => xs.length > 3
       ? `<li class="pb-group"><span class="pb-tags"><span class="pb-t">${esc(r)}</span></span><span class="pb-many">${xs.map((x) => `<span>${esc(x.name)}${x.sub ? ` <small class="muted">${esc(x.sub)}</small>` : ''}</span>`).join('')}</span></li>`
       : xs.map((x) => `<li><span class="pb-tags"><span class="pb-t">${esc(r)}</span></span><span class="pb-tx">${esc(x.name)}${x.sub ? ` <span class="small muted">· ${esc(x.sub)}</span>` : ''}</span></li>`).join('')).join('')}</ul>` : ''}
+    ${linksHtml(q.links || [])}
     <p class="srcline">Quelle: SNF-Datenportal (data.snf.ch), Export via opendata.swiss · Betrag: bewilligte Summe des ganzen Projekts, nicht nur der Anteil der ${esc(o.kurz)} · Personen nur mit Name, Rolle und Institution</p>`;
 }
 async function projectList(el, o) {
