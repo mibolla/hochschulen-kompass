@@ -909,3 +909,7 @@ a .hk-kt { cursor: pointer; }
 .pa-side{min-width:0}
 .pa-side .card{font-size:.92em}
 @media (max-width:900px){.pa-2col{grid-template-columns:1fr}}
+
+/* sections moved from the start page into their pages */
+.hsec.hsec-in{margin:6px 0 30px;padding:0}
+.hsec.hsec-in .hsec-h h2{font-size:1.2rem}

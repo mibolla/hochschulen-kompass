@@ -256,12 +256,26 @@ const band = (crumbs, eyebrow, title, lead = '') => `<div class="band"><div clas
 const STU_SRC = `Quelle: <a href="${'https://opendata.swiss/de/dataset/studierende-an-den-fachhochschulen-ohne-ph-nach-jahr-fachbereich-studienstufe-geschlecht-und-ho3'}" target="_blank" rel="noopener">BFS, SHIS-studex</a> · FH ohne PH · Stand BFS 24.03.2026`;
 const AR_SRC = 'Quelle: <a href="https://www.aramis.admin.ch" target="_blank" rel="noopener">ARAMIS – www.aramis.admin.ch</a> · FH-Zuordnung über Kontaktadresse';
 
+// sections moved from the start page to their pages (start page stays lean): growth race → Hochschulen, treemap → Fachbereiche, revenues → Finanzierung
+const secRace = (y) => `
+    <section class="hsec hsec-in"><div class="hsec-h"><div><h2>Wie die Fachhochschulen gewachsen sind</h2><p>Studierende im Grundstudium je Hochschule, Wintersemester 2000/01 bis ${sy(y)}. Bis 2022 weist das BFS die Zürcher (ZFH) und Ostschweizer (FHO) Fachhochschulen als Verbund aus.</p></div><div id="rsw" class="ysw-host"></div></div>
+      <div class="card hrace"><div id="race" class="race"></div><p class="srcline">${STU_SRC} · Grundstudium</p></div></section>
+`;
+const secTree = (y) => `
+    <section class="hsec hsec-in"><div class="hsec-h"><div><h2>Zwölf Fachbereiche – ein Blick</h2><p>Fläche = Studierende ${sy(y)}. Farbe = Wachstum der letzten zehn Jahre. Klick öffnet das Barometer.</p></div>
+      <div class="hleg"><span class="sw2" style="background:#c9d7e6"></span>schrumpfend/stabil <span class="sw2" style="background:#1f5fa8"></span>stark wachsend</div></div>
+      <div class="card"><div id="tmap" class="tmap"></div><p class="srcline">${STU_SRC} · Grundstudium</p></div></section>
+`;
+const secLeist = () => `
+    <section class="hsec hsec-in"><div class="hsec-h"><div><h2>Wofür die Fachhochschulen Geld erhalten – und wer zahlt</h2><p>Betriebserlöse ${FIN.jahre.at(-1)}, alle Fachbereiche. Links nach Leistung, rechts nach Geldgeber – dasselbe Geld aus zwei Blickwinkeln, Balkenlänge = Total der Hochschule. Maus über einen Balken zeigt die Verteilung.</p></div></div>
+      <div class="card"><div id="hlei" class="hlei"></div><p class="srcline">${FIN_SRC} · Finanzierungsquellen: <a href="https://disseminate.stats.swiss/rest/data/CH1.HSFIN,DF_HSFIN_FH_FINZQUELLE,1.0.0/all?startPeriod=2000&dimensionAtObservation=AllDimensions" target="_blank" rel="noopener">BFS, Finanzen der FH nach Finanzierungsquelle</a> (K-FIN-05) · ohne HWZ, Kalaidos FH, SBS, CRCS (nicht in der Finanzstatistik) · <a href="#/themen">nach Fachbereich →</a></p></div></section>
+`;
+
 function pageHome() {
   const y = lastYear(), i = yi(y), tot = series()[i], wb = series({ stufen: ['weiterbildung'] })[i], fr = series({ frauen: true })[i] / tot;
   const nAr = arFH().reduce((a, o) => a + o.n.reduce((s, v) => s + v, 0), 0);
   const fy = FIN.jahre.at(-1), fi = FIN.jahre.length - 1;
   const finTot = Object.entries(FIN.werte).reduce((a, [k, v]) => a + (k.split('|')[0] === 'org:andere-fh' ? 0 : v[fi] || 0), 0);
-  const ths = META.themen.filter((t) => t.id !== 'nicht-zuteilbar');
   main.innerHTML = `<section class="h2o"><div class="wrap h2o-g"><div class="h2o-l">
       <div class="h2o-top"><p class="eyebrow">Offene Daten · ${currentOrgs().length} FH · seit 2000</p>
         <div class="search sm"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2"/></svg>
@@ -276,15 +290,7 @@ function pageHome() {
         [fr * 100, 0, ' %', 'Frauenanteil', 'im Grundstudium', '#/themen'], [nAr, 0, '', 'Bundesprojekte mit FH', 'ARAMIS, Start seit 2000', '#/projekte'],
         [finTot / 1e9, 2, ' Mrd.', `Erlöse ${fy} (CHF)`, 'Lehre, Forschung, WB, DL', '#/daten']].map(([v, d, u, l, s2, h]) =>
         `<a class="hk" href="${h}"><b data-to="${v}" data-d="${d}" data-u="${u}">0</b><span>${l}</span><em>${s2}</em></a>`).join('')}
-    </section>
-    <section class="wrap hsec"><div class="hsec-h"><div><h2>Wie die Fachhochschulen gewachsen sind</h2><p>Studierende im Grundstudium je Hochschule, Wintersemester 2000/01 bis ${sy(y)}. Bis 2022 weist das BFS die Zürcher (ZFH) und Ostschweizer (FHO) Fachhochschulen als Verbund aus.</p></div><div id="rsw" class="ysw-host"></div></div>
-      <div class="card hrace"><div id="race" class="race"></div><p class="srcline">${STU_SRC} · Grundstudium · <a href="#/hochschulen">alle Hochschulen →</a></p></div></section>
-    <section class="wrap hsec"><div class="hsec-h"><div><h2>Zwölf Fachbereiche – ein Blick</h2><p>Fläche = Studierende ${sy(y)}. Farbe = Wachstum der letzten zehn Jahre. Klick öffnet das Barometer.</p></div>
-      <div class="hleg"><span class="sw2" style="background:#c9d7e6"></span>schrumpfend/stabil <span class="sw2" style="background:#1f5fa8"></span>stark wachsend</div></div>
-      <div class="card"><div id="tmap" class="tmap"></div><p class="srcline">${STU_SRC} · Grundstudium · <a href="#/themen">alle Fachbereiche →</a></p></div></section>
-    <section class="wrap hsec"><div class="hsec-h"><div><h2>Wofür die Fachhochschulen Geld erhalten – und wer zahlt</h2><p>Betriebserlöse ${FIN.jahre.at(-1)}, alle Fachbereiche. Links nach Leistung, rechts nach Geldgeber – dasselbe Geld aus zwei Blickwinkeln, Balkenlänge = Total der Hochschule. Maus über einen Balken zeigt die Verteilung.</p></div></div>
-      <div class="card"><div id="hlei" class="hlei"></div><p class="srcline">${FIN_SRC} · Finanzierungsquellen: <a href="https://disseminate.stats.swiss/rest/data/CH1.HSFIN,DF_HSFIN_FH_FINZQUELLE,1.0.0/all?startPeriod=2000&dimensionAtObservation=AllDimensions" target="_blank" rel="noopener">BFS, Finanzen der FH nach Finanzierungsquelle</a> (K-FIN-05) · ohne HWZ, Kalaidos FH, SBS, CRCS (nicht in der Finanzstatistik) · <a href="#/themen">nach Fachbereich →</a></p></div></section>
-    <section class="wrap hsec"><h2>Weiter entdecken</h2><div class="hdisc" id="hdisc"></div></section>`;
+    </section>`;
   wireSearch();
   // ---- animated key numbers
   const kp = $('#hkpi'), run = () => kp.querySelectorAll('b[data-to]').forEach((b) => { const to = +b.dataset.to, d = +b.dataset.d, u = b.dataset.u, t0 = performance.now();
@@ -293,24 +299,6 @@ function pageHome() {
   run();
   // ---- map with all campuses
   Promise.all([loadOrg(), loadGeo()]).then(() => homeMap());
-  // ---- race
-  homeRace();
-  // ---- treemap
-  homeTreemap(ths, i);
-  homeLeist();
-  // ---- discover cards with mini charts
-  const arY = AR.jahre, arN = arY.map((_, k) => arFH().reduce((a, o) => a + (o.n[k] || 0), 0));
-  const finSer = FIN.jahre.map((_, k) => Object.entries(FIN.werte).reduce((a, [kk, v]) => a + (kk.startsWith('org:andere-fh') ? 0 : v[k] || 0), 0));
-  const mini = (vals, col = 'var(--brand)', bars = false) => { const W = 200, H = 46, mx = Math.max(...vals, 1);
-    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="dmini">${bars ? vals.map((v, k) => `<rect x="${(W * k / vals.length + 1).toFixed(1)}" y="${(H - H * v / mx).toFixed(1)}" width="${(W / vals.length - 2).toFixed(1)}" height="${(H * v / mx).toFixed(1)}" rx="1.5" fill="${col}"/>`).join('')
-      : `<polyline points="${vals.map((v, k) => `${(W * k / (vals.length - 1)).toFixed(1)},${(H - 2 - (H - 4) * v / mx).toFixed(1)}`).join(' ')}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/>`}</svg>`; };
-  const icons = currentOrgs().slice(0, 8).map((o) => signetImg(o.id, 44)).join('');
-  $('#hdisc').innerHTML = [
-    ['#/hochschulen', 'Hochschulen', `${currentOrgs().length} Steckbriefe mit Studierenden, Fachbereichen, Finanzen und Projekten`, `<div class="dlogos">${icons}</div>`],
-    ['#/projekte', 'Projekte', `${fmt(nAr)} Bundesprojekte nach Thema, Geldgeber und Grösse`, mini(arN.slice(0, -1), 'var(--accent)', true)],
-    ['#/organisation', 'Organisation', 'Departemente, Institute und Standorte – wer deckt welchen Fachbereich ab?', `<div class="dicons">${ths.slice(0, 8).map((t) => fbIcon(t.id, 22)).join('')}</div>`],
-    ['#/daten', 'Daten & Methodik', `Quellen, Kennzahlen, Prüfungen · Erlöse ${FIN.jahre[0]}–${fy}`, mini(finSer, '#2f8a57')],
-  ].map(([h, t, d, v]) => `<a class="dcard" href="${h}"><div class="dviz">${v}</div><b>${t} →</b><span>${d}</span></a>`).join('');
 }
 
 function homeMap() {
@@ -527,6 +515,7 @@ function pageOrgs() {
       <div class="oc-r"><span>${old ? `bis ${esc(o.bis)} · ${fmt(v)} Stud.` : v ? `<b class="oc-n">${fmt(v)}</b> Stud. ${sy(Y)}` : `${sy(Y)} noch nicht einzeln ausgewiesen${o.von ? ` (ab ${esc(o.von)})` : ''}`}</span>${sp}</div></div></a>`; };
   main.innerHTML = band('<a href="#/">Start</a> › Hochschulen', 'Hochschulen', 'Die Fachhochschulen der Schweiz', 'Alle Hochschulen, die das BFS als Fachhochschule führt – mit Studierenden im Grundstudium (Bachelor, Master, Diplom) und ihrer Entwicklung seit 2000. Maus über eine Hochschule zeigt Verlauf, Zusammensetzung, Fachbereiche und Erlöse.')
     + `<div class="wrap page"><div class="orgs" id="orgs-cur">${currentOrgs().map((o) => ocard(o, false)).join('')}</div>
+      ${secRace(y)}
       <h2 style="margin:30px 0 6px;font-size:1.2rem">Frühere Hochschulen und Verbünde</h2><p class="small muted" style="margin-bottom:12px">Aufgeteilt oder in Nachfolgern aufgegangen – ihre Zahlen bleiben für die Zeitreihen erhalten.</p>
       <div class="orgs">${pastOrgs().map((o) => ocard(o, true)).join('')}</div>
       <p class="srcline" style="margin-top:18px">${STU_SRC} · <a href="#/daten">ⓘ Methode</a></p>
@@ -535,6 +524,7 @@ function pageOrgs() {
         return `<a class="xorg" href="#/org/${short(o.id)}">${signetImg(o.id, 30) || ''}<span><b>${esc(o.kurz)}</b> ${o.name.startsWith(o.kurz) ? esc(o.name.slice(o.kurz.length).trim()) : esc(o.name)}<small>${o.typ === 'Forschung' ? 'Forschungsorganisation, keine FH' : 'affiliierte Schule der SUPSI'} · ${fmt(n)} Bundesprojekte seit 2000</small></span><i>→</i></a>`; }).join('')}</div>
       <p class="small muted">Ohne eigene BFS-Zahlen: die FFHS ist in den Zahlen der SUPSI enthalten, CSEM bildet nicht aus. Ihre Projekte zählen nicht zu den FH-Gesamtzahlen.</p>
       <div id="c-hkm" style="margin-top:26px"></div></div>`;
+  homeRace();
   Promise.all([loadHK(), loadOrg()]).then(() => { const el = $('#c-hkm'); if (el && !el.childElementCount) drawHerkunftMatrix(el); });
 }
 
@@ -1054,12 +1044,13 @@ function pageThemes() {
   const dlt = (t, k) => { const b = i - k; return b >= 0 && t.s[b] ? t.s[i] / t.s[b] - 1 : null; };
   const sg = (c) => (c == null ? '–' : `${c >= 0 ? '+' : ''}${pct(c, 0)}`);
   main.innerHTML = band('<a href="#/">Start</a> › Fachbereiche', 'Themen', 'Fachbereiche im Vergleich', `Die zwölf Fachbereiche der Fachhochschulen nach BFS, Studierende ${sy(y)}. Maus über eine Kachel zeigt Verlauf, Zusammensetzung und die grössten Hochschulen. Klick öffnet das Barometer.`)
-    + `<div class="wrap page"><p class="themes-leg">Je Kachel: Studierende ${sy(y)} und vor 10 Jahren (▲▼) · Balken unten = Erlöse nach Leistung: ${FIN.leistungen.map((l) => `<span><i style="background:${LCOL[l.id]}"></i>${esc(l.label)}</span>`).join('')}</p><div class="themes" id="thg"></div>
+    + `<div class="wrap page">${secTree(y)}<p class="themes-leg">Je Kachel: Studierende ${sy(y)} und vor 10 Jahren (▲▼) · Balken unten = Erlöse nach Leistung: ${FIN.leistungen.map((l) => `<span><i style="background:${LCOL[l.id]}"></i>${esc(l.label)}</span>`).join('')}</p><div class="themes" id="thg"></div>
       <p class="srcline" style="margin-top:18px">${STU_SRC} · Grundstudium (Bachelor, Master, Diplom) · Veränderung gegenüber zehn Jahren davor · <a href="#/daten">ⓘ Methode</a></p>
       <h2 style="margin-top:34px">Erlöse nach Leistung – alle Fachbereiche</h2><p class="muted small" style="margin:-4px 0 12px">Lehre, Forschung, Weiterbildung und Dienstleistungen, summiert über alle Fachbereiche – Betriebserlöse aller Geldgeber gemäss BFS-Finanzstatistik.</p>
       <div id="ftall"></div><div id="fcall"></div>
       <p class="note">Weitere Themen (Energie, Digitalisierung und KI, Gesundheit und Alter …) folgen mit Projekten und Publikationen – siehe Kompass-Taxonomie.</p></div>`;
   finAll();
+  homeTreemap(META.themen.filter((t) => t.id !== 'nicht-zuteilbar'), i);
   const th = [...all].sort((p, q) => q.s[i] - p.s[i]);
   $('#thg').innerHTML = th.map((t, r) => {
     const v = t.s[i], fh = orgs.map((o) => ({ o, v: series({ org: o.id, thema: t.id })[i] })).filter((d) => d.v > 0).sort((p, q) => q.v - p.v);
@@ -1218,8 +1209,9 @@ function pageFinance() {
         <div class="tile"><div class="v">${pct(bu / T, 0)}</div><div class="l">Bund</div><div class="d">Grundbeiträge ${pct(ref.g.bund / T, 0)} · Forschungsförderung ${pct(ref.g.foerderung / T, 0)}</div></div>
         <div class="tile"><div class="v">${pct(ref.g.gebuehren / T, 0)}</div><div class="l">Studierende</div><div class="d">Studien- und Weiterbildungsgebühren</div></div>
         <div class="tile"><div class="v">${pct(ref.g.dritte / T, 0)}</div><div class="l">Dritte</div><div class="d">Aufträge, Private, übrige Erträge</div></div></div>
-      <div id="fi-flow"></div><div id="fi-rules"></div><div id="fi-bund"></div><div id="fi-mix"></div><div id="fi-kt"></div><div id="fi-ts"></div><div id="fi-chk"></div><div class="grid2"><div id="fi-tarif"></div><div id="fi-geb"></div></div></div>`;
+      ${secLeist()}<div id="fi-flow"></div><div id="fi-rules"></div><div id="fi-bund"></div><div id="fi-mix"></div><div id="fi-kt"></div><div id="fi-ts"></div><div id="fi-chk"></div><div class="grid2"><div id="fi-tarif"></div><div id="fi-geb"></div></div></div>`;
 
+  homeLeist();
   // ① flow, interactive: FH × Fachbereich. Six funder groups (K-FIN-05) exist per FH only and are not linked to activities;
   // the revenue table (K-FIN-04) links three funders (Kantone, Bund, Dritte) to the four activities, also per Fachbereich.
   const G3 = FIN.geldgeber, G3COL = { kanton: GCOL.traeger, bund: GCOL.bund, dritte: GCOL.dritte }, fyI = FIN.jahre.indexOf(fy);
