@@ -556,7 +556,7 @@ function pageOrg(id) {
       <div class="tile"><div class="v">${pct(w[lastI] / s[lastI], 0)}</div><div class="l">Frauenanteil</div><div class="d">Grundstudium ${sy(STU.jahre[lastI])}</div></div>
       <div class="tile"><div class="v">${fmt(wb[lastI])}</div><div class="l">in der Weiterbildung</div><div class="d">${sy(STU.jahre[lastI])}</div></div></div>
       <p class="srcline" style="border:0;margin:0 0 14px">${STU_SRC} · <a href="#" id="ti">ⓘ Methode</a></p>${logoSrc(o)}<div id="nwbox">${nwOrgBox(o)}</div>
-      <div class="grid2"><div id="c1"></div><div id="c2"></div></div><div id="c5"></div><div id="c-hk"></div><div class="grid2"><div id="c3"></div><div id="c3b"></div></div><div id="c4"></div><div id="c6"></div></div>`);
+      <div class="grid2"><div id="c1"></div><div id="c2"></div></div><div id="c5"></div><div id="c-hk"></div><div class="grid2"><div id="c3"></div><div id="c3b"></div></div><div id="c4"></div><div id="c-sa"></div><div id="c6"></div></div>`);
   if (aff) { if (ar) { orgArCards(o, ar); projectList($('#c4'), o); } if (o.typ === 'Forschung') researchCards(o); return; }
   finReports(null, $('#c6'), o.id);
   loadOrg().then(() => { const b = $('#nwbox'); if (b) b.innerHTML = nwOrgBox(o); });
@@ -588,6 +588,63 @@ function pageOrg(id) {
     projectList($('#c4'), o);
     orgChart($('#c5'), o);
   }
+  if (META.arbeiten?.[o.id]) thesisCard($('#c-sa'), o);
+}
+
+// student theses from the FH repository (ADR-012): topics and activity of teaching; no student names
+const TH_STOP = new Set(('der die das und oder für von mit im in am an auf aus bei zur zum zu den dem des ein eine einer eines einem einen als ist wie was wird werden '
+  + 'the of and for in on to with a an by from at as is are how what case study analysis entwicklung untersuchung konzept bachelorarbeit masterarbeit thesis '
+  + 'di e il la le lo gli i del della delle dei degli per con un una nel nella sul sulla da al alla ai tra come caso studio analisi '
+  + 'beispiel einfluss anhand bezug unter durch über nach sowie möglichkeiten bedeutung schweiz swiss switzerland schweizer based using towards within zwischen kontext rolle auswirkungen hinblick dans pour avec des les une sur svizzera ticino ticinese').split(' '));
+async function thesisCard(el, o) {
+  const k = short(o.id), D = await (await fetch(`data/arbeiten/${k}.json`)).json();
+  const all = D.zeilen.map(([t, y, l, d, u]) => ({ t, y, l: D.abschluss[l], d: D.dep[d], u, q: t.toLowerCase() }));
+  const F = { q: '', l: null, d: null, w: null, y0: null, y1: null };
+  const years = [...new Set(all.map((x) => x.y))].sort((a, b) => a - b);
+  const pass = (x, skip) => (!F.q || x.q.includes(F.q)) && (skip === 'l' || !F.l || x.l === F.l) && (skip === 'd' || !F.d || x.d === F.d)
+    && (!F.w || x.q.split(/[^\p{L}\p{N}]+/u).includes(F.w)) && (skip === 'y' || F.y0 == null || (x.y >= F.y0 && x.y <= F.y1));
+  const LC = { Bachelor: '#1f5fa8', Master: '#7fb069', 'ohne Angabe': '#b9c3ca' };
+  card(el, { title: `Studentische Arbeiten der ${o.kurz}`, sub: `${fmt(all.length)} Bachelor- und Masterarbeiten seit 2000 im Repositorium der ${o.kurz} – wozu wird in der Lehre gearbeitet? Begriff anklicken zum Filtern`,
+    src: [], srcline: `Quelle: ${esc(D.quelle)} (Repositorium der Hochschule, OAI-PMH), abgerufen ${dat(D.stand)} · nur veröffentlichte Arbeiten, die Abdeckung schwankt nach Departement und Jahr · ohne Namen der Studierenden · ohne Pädagogische Hochschule`,
+    draw: (b) => {
+      b.innerHTML = `<div class="pf2"><div class="pf2-top"><label class="pf2-q"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2"/></svg>
+          <input type="search" placeholder="Titel oder Stichwort …" aria-label="Arbeiten durchsuchen"></label><span class="pf-n" aria-live="polite"></span><button type="button" class="pf-reset" hidden>Zurücksetzen</button></div>
+        <div class="pf2-grid"><div class="pf2-y"><div class="pf2-lab">Jahr <small>Klick = Jahr · Shift+Klick = Zeitraum</small></div><div class="pf-hist" role="group" aria-label="Jahr"></div>
+          <div class="hist-leg">${D.abschluss.map((l) => `<span><i style="background:${LC[l]}"></i>${l}</span>`).join('')}</div></div><div class="pf-facets pf2-f"></div></div>
+        <div class="pf2-lab" style="margin-top:10px">Häufigste Begriffe in den Titeln</div><div class="thw"></div></div><ul class="plist pscroll"></ul>`;
+      const ul = $('.plist', b), hist = $('.pf-hist', b), fac = $('.pf-facets', b), nEl = $('.pf-n', b), reset = $('.pf-reset', b), tw = $('.thw', b);
+      let f = all, shown = 0;
+      const more = () => { ul.insertAdjacentHTML('beforeend', f.slice(shown, shown + 40).map((x) => `<li><div class="pt"><b>${esc(x.t || '(ohne Titel)')}</b>${x.l !== 'ohne Angabe' ? `<span class="pl-src" style="background:#f1f3f5;color:#4a5963">${esc(x.l)}</span>` : ''}${x.u ? `<a class="arl" href="${esc(x.u)}" target="_blank" rel="noopener" aria-label="Im Repositorium öffnen">↗</a>` : ''}</div><span>${x.y}${x.d !== 'nicht zuordenbar' ? ` · ${esc(x.d)}` : ''}</span></li>`).join('')); shown = Math.min(f.length, shown + 40); };
+      const render = () => {
+        f = all.filter((x) => pass(x));
+        const fy = all.filter((x) => pass(x, 'y')), cnt = Object.fromEntries(years.map((y) => [y, { Bachelor: 0, Master: 0, 'ohne Angabe': 0 }]));
+        fy.forEach((x) => cnt[x.y][x.l]++);
+        const mx = Math.max(1, ...years.map((y) => Object.values(cnt[y]).reduce((a, v) => a + v, 0)));
+        hist.innerHTML = years.map((y) => { const c = cnt[y], t = c.Bachelor + c.Master + c['ohne Angabe'], on = F.y0 == null || (y >= F.y0 && y <= F.y1);
+          return `<button type="button" data-y="${y}" class="${on ? '' : 'off'}" data-tip="<b>${y}</b>: ${fmt(t)} Arbeiten<br>Bachelor ${fmt(c.Bachelor)} · Master ${fmt(c.Master)}${c['ohne Angabe'] ? ` · ohne Angabe ${fmt(c['ohne Angabe'])}` : ''}" aria-label="${y}: ${t} Arbeiten"><b class="stk">${['ohne Angabe', 'Master', 'Bachelor'].map((l) => `<i style="background:${LC[l]};height:${c[l] ? Math.max(2, 40 * c[l] / mx).toFixed(1) : 0}px"></i>`).join('')}</b>${y % 5 === 0 ? `<span>${y}</span>` : ''}</button>`; }).join('');
+        const facet = (key, lab, fld) => { const cc = {}; all.filter((x) => pass(x, key)).forEach((x) => { cc[x[fld]] = (cc[x[fld]] || 0) + 1; });
+          const vals = Object.entries(cc).sort((a, c) => c[1] - a[1]); if (vals.length < 2 && !F[key]) return '';
+          return `<div class="pf2-lab">${lab}</div><span class="chips" role="group" aria-label="${lab}"><button type="button" data-k="${key}" data-v="" aria-pressed="${!F[key]}">alle</button>${vals.map(([v, n]) => `<button type="button" data-k="${key}" data-v="${esc(v)}" aria-pressed="${F[key] === v}">${esc(v.replace(/^Departement |^Hochschule für /, ''))} <small>${fmt(n)}</small></button>`).join('')}</span>`; };
+        fac.innerHTML = facet('l', 'Abschluss', 'l') + facet('d', 'Departement', 'd');
+        // top title words under the current filter (topics)
+        const wc = new Map(); f.forEach((x) => new Set(x.q.split(/[^\p{L}\p{N}]+/u)).forEach((w) => { if (w.length > 3 && !TH_STOP.has(w) && !/^\d+$/.test(w)) wc.set(w, (wc.get(w) || 0) + 1); }));
+        const top = [...wc].sort((a, c) => c[1] - a[1]).slice(0, 28), tm = top[0]?.[1] || 1;
+        tw.innerHTML = (F.w ? `<button type="button" class="on" data-w="">${esc(F.w)} ×</button>` : '') + top.filter(([w]) => w !== F.w).map(([w, n]) => `<button type="button" data-w="${esc(w)}" style="font-size:${(0.76 + 0.4 * n / tm).toFixed(2)}rem" data-tip="«${esc(w)}» in ${fmt(n)} Titeln">${esc(w)}</button>`).join('');
+        nEl.innerHTML = `<b>${fmt(f.length)}</b> von ${fmt(all.length)}${F.y0 != null ? ` · ${F.y0 === F.y1 ? F.y0 : `${F.y0}–${F.y1}`}` : ''}`;
+        reset.hidden = !(F.q || F.l || F.d || F.w || F.y0 != null);
+        ul.innerHTML = f.length ? '' : '<li class="muted">Keine Arbeiten für diese Auswahl</li>'; shown = 0; ul.scrollTop = 0; more();
+      };
+      fac.onclick = (e) => { const c = e.target.closest('[data-k]'); if (!c) return; F[c.dataset.k] = c.dataset.v || null; render(); };
+      tw.onclick = (e) => { const c = e.target.closest('[data-w]'); if (!c) return; F.w = c.dataset.w || null; render(); };
+      hist.onclick = (e) => { const bt = e.target.closest('button[data-y]'); if (!bt) return; const y = +bt.dataset.y;
+        if (e.shiftKey && F.y0 != null) { F.y0 = Math.min(F.y0, y); F.y1 = Math.max(F.y1, y); } else if (F.y0 === y && F.y1 === y) { F.y0 = F.y1 = null; } else { F.y0 = F.y1 = y; } render(); };
+      $('input', b).oninput = (e) => { F.q = e.target.value.toLowerCase(); render(); };
+      reset.onclick = () => { Object.assign(F, { q: '', l: null, d: null, w: null, y0: null, y1: null }); $('input', b).value = ''; render(); };
+      ul.onscroll = () => { if (ul.scrollTop + ul.clientHeight > ul.scrollHeight - 200) more(); };
+      render();
+    },
+    table: () => tableHtml(['Jahr', 'Bachelor', 'Master', 'ohne Angabe'], years.slice().reverse().map((y) => [y, ...D.abschluss.map((l) => all.filter((x) => x.y === y && x.l === l).length)])),
+  });
 }
 function affBlock(o) {
   if (o.typ === 'Forschung') return `<div class="wrap page"><div class="affbox"><div><b>Forschungsorganisation – keine Fachhochschule</b>
