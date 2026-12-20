@@ -913,3 +913,10 @@ a .hk-kt { cursor: pointer; }
 /* sections moved from the start page into their pages */
 .hsec.hsec-in{margin:6px 0 30px;padding:0}
 .hsec.hsec-in .hsec-h h2{font-size:1.2rem}
+
+/* type switch FH · Universitäten · ETH-Bereich (ADR-016) */
+.typsw { margin: 4px 0 16px; }
+.typsw .seg { font-size: .9rem; }
+.typsw .seg a { padding: 5px 14px; border-radius: 999px; color: var(--muted); text-decoration: none; }
+.typsw .seg a:hover { color: var(--ink); }
+.typsw .seg a[aria-current="page"] { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(16, 24, 40, .12); }

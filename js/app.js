@@ -14,7 +14,8 @@ const store = { get mine() { return ''; }, set mine(v) {} }; // «Meine FH» rem
 try { localStorage.removeItem('hk-mine'); } catch (e) { /* ignore */ }
 
 // ---------- data access
-const orgById = (id) => META.orgs.find((o) => o.id === id);
+const orgById = (id) => META.orgs.find((o) => o.id === id) || META.uh?.find((o) => o.id === id); // universities/ETH domain kept apart from META.orgs (ADR-016)
+const isUH = (o) => o && ['UH', 'ETH-Bereich'].includes(o.typ);
 const short = (id) => id.replace('org:', '');
 const themeLabel = (t) => (META.themen.find((x) => x.id === t) || {}).label || t;
 function series({ org = null, thema = null, stufen = GRUND, frauen = false } = {}) {
@@ -503,7 +504,8 @@ function orgTip(o, rank, nRank) {
     <div class="tv-t">Grösste Fachbereiche</div>${top}${fb.length > 5 ? `<div class="tv-more">+ ${fb.length - 5} weitere</div>` : ''}
     ${fin}<div class="tv-more">${wb ? `${fmt(wb)} in der Weiterbildung (MAS, DAS, CAS)` : ''}${nAr ? `${wb ? ' · ' : ''}${fmt(nAr)} ARAMIS-Projekte` : ''}</div></div>`;
 }
-function pageOrgs() {
+function pageOrgs(a) {
+  if (a === 'uh' || a === 'eth') return pageUhList(a);
   const y = lastYear(), mine = store.mine;
   let Y = y;
   const RK = currentOrgs().map((o) => ({ id: o.id, v: series({ org: o.id })[yi(y)] })).filter((d) => d.v > 0).sort((a, b) => b.v - a.v).map((d) => d.id);
@@ -514,7 +516,7 @@ function pageOrgs() {
     return `<a class="orgcard ${o.id === mine ? 'me' : ''} ${old ? 'old' : ''}" href="#/org/${short(o.id)}"${tip ? ` data-tip="${esc(tip)}"` : ''}>${logo(o)}<div><b>${esc(o.name)}</b>
       <div class="oc-r"><span>${old ? `bis ${esc(o.bis)} · ${fmt(v)} Stud.` : v ? `<b class="oc-n">${fmt(v)}</b> Stud. ${sy(Y)}` : `${sy(Y)} noch nicht einzeln ausgewiesen${o.von ? ` (ab ${esc(o.von)})` : ''}`}</span>${sp}</div></div></a>`; };
   main.innerHTML = band('<a href="#/">Start</a> › Hochschulen', 'Hochschulen', 'Die Fachhochschulen der Schweiz', 'Alle Hochschulen, die das BFS als Fachhochschule führt – mit Studierenden im Grundstudium (Bachelor, Master, Diplom) und ihrer Entwicklung seit 2000. Maus über eine Hochschule zeigt Verlauf, Zusammensetzung, Fachbereiche und Erlöse.')
-    + `<div class="wrap page"><div class="orgs" id="orgs-cur">${currentOrgs().map((o) => ocard(o, false)).join('')}</div>
+    + `<div class="wrap page">${typeSwitch('fh')}<div class="orgs" id="orgs-cur">${currentOrgs().map((o) => ocard(o, false)).join('')}</div>
       ${secRace(y)}
       <h2 style="margin:30px 0 6px;font-size:1.2rem">Frühere Hochschulen und Verbünde</h2><p class="small muted" style="margin-bottom:12px">Aufgeteilt oder in Nachfolgern aufgegangen – ihre Zahlen bleiben für die Zeitreihen erhalten.</p>
       <div class="orgs">${pastOrgs().map((o) => ocard(o, true)).join('')}</div>
@@ -528,8 +530,54 @@ function pageOrgs() {
   Promise.all([loadHK(), loadOrg()]).then(() => { const el = $('#c-hkm'); if (el && !el.childElementCount) drawHerkunftMatrix(el); });
 }
 
+// ---------- universities and ETH domain (ADR-016, stage 1): own list and page, never mixed into the FH totals
+const typeSwitch = (cur) => `<nav class="typsw" aria-label="Hochschultyp"><span class="seg">${[['fh', 'Fachhochschulen', ''], ['uh', 'Universitäten', 'uh'], ['eth', 'ETH-Bereich', 'eth']]
+  .map(([k, l, h]) => `<a href="#/hochschulen${h ? '/' + h : ''}"${k === cur ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</span></nav>`;
+const UH_SRC = `Quellen: <a href="https://data.snf.ch" target="_blank" rel="noopener">SNF-Datenportal</a>, <a href="https://cordis.europa.eu" target="_blank" rel="noopener">CORDIS</a> (© Europäische Union, CC BY 4.0), <a href="https://www.aramis.admin.ch" target="_blank" rel="noopener">ARAMIS</a> · Zuordnung über Forschungsinstitution (SNF), Namen der Teilnehmenden (EU) und Kontaktadresse (ARAMIS)`;
+function pageUhList(a) {
+  const T = a === 'eth' ? 'ETH-Bereich' : 'UH', yrs = META.uh_jahre || [];
+  const L = (META.uh || []).filter((o) => o.typ === T).sort((x, y) => y.snf_lead - x.snf_lead);
+  const oc = (o) => `<a class="orgcard" href="#/org/${short(o.id)}">${logo(o)}<div><b>${esc(o.name)}</b>
+    <div class="oc-r"><span data-tip="SNF-Projekte mit der Hochschule als Forschungsinstitution (Hauptinstitution), Start ab 2000"><b class="oc-n">${fmt(o.snf_lead)}</b> SNF-Projekte</span><div class="spk">${spark(o.snf_jahr)}<small>${yrs[0]}–${yrs.at(-1)}</small></div></div>
+    <div class="small muted">${fmt(META.uh_cordis?.[o.id] || 0)} EU-Projekte · ${fmt(META.uh_aramis?.[o.id] || 0)} ARAMIS-Projekte · ${esc(o.traeger)}</div></div></a>`;
+  const V = META.typvergleich || {}, SL = { snf: 'SNF (Projekte mit Beteiligung)', cordis: 'EU-Programme (CORDIS)', aramis: 'ARAMIS (Bund, u. a. Innosuisse)' };
+  main.innerHTML = band('<a href="#/">Start</a> › Hochschulen', 'Hochschulen', T === 'UH' ? 'Die kantonalen Universitäten' : 'Der ETH-Bereich',
+    T === 'UH' ? 'Die zehn kantonalen Universitäten der Schweiz – mit ihren Forschungsprojekten bei SNF, EU und Bund seit 2000.' : 'ETH Zürich, EPFL und die vier Forschungsanstalten PSI, WSL, Empa und Eawag – mit ihren Forschungsprojekten bei SNF, EU und Bund seit 2000.')
+    + `<div class="wrap page">${typeSwitch(a)}
+      <p class="note">Erste Stufe: Projekte aus SNF, EU-Programmen und ARAMIS. Studierende, Personal und Finanzen (BFS) folgen; die FH-Zahlen bleiben davon unberührt – nichts wird über die Hochschultypen hinweg addiert.</p>
+      <div class="orgs">${L.map(oc).join('')}</div><p class="srcline">${UH_SRC}</p>
+      <h2 class="h-sub">Fachhochschulen, Universitäten und ETH-Bereich im Vergleich</h2><div id="c-tv"></div></div>`;
+  card($('#c-tv'), { title: 'Wie viele Projekte haben Beteiligte aus welchem Hochschultyp?', sub: 'Projekte mit Start ab 2000, je Quelle; ein Projekt mit mehreren Typen zählt bei jedem',
+    srcline: UH_SRC,
+    draw: (b) => { b.innerHTML = tableHtml(['Quelle', 'Fachhochschulen', 'Universitäten', 'ETH-Bereich', 'davon FH zusammen mit UH/ETH'],
+      Object.entries(V).map(([k, v]) => [SL[k] || k, fmt(v.FH), fmt(v.UH), fmt(v['ETH-Bereich']), fmt(v['FH+UH/ETH'])]))
+      + '<p class="small muted">«Fachhochschulen» = öffentliche und private FH ohne CSEM. SNF: Beteiligung als Hauptinstitution oder über Gesuchstellende und Partner (diese nach heutiger Zugehörigkeit).</p>'; } });
+}
+function pageUh(o) {
+  const yrs = META.uh_jahre || [], eth = o.typ === 'ETH-Bereich', k = eth ? 'eth' : 'uh';
+  const nS = META.uh_snf?.[o.id] || 0, nE = META.uh_cordis?.[o.id] || 0, nA = META.uh_aramis?.[o.id] || 0;
+  main.innerHTML = band(`<a href="#/">Start</a> › <a href="#/hochschulen/${k}">Hochschulen</a> › ${esc(o.kurz)}`, `${eth ? 'ETH-Bereich' : 'Universität'} · ${esc(o.traeger)}`, esc(o.name),
+    `Forschungsprojekte der ${esc(o.kurz)} bei SNF, EU und Bund seit 2000.`)
+    + `<div class="wrap page">${typeSwitch(k)}<div class="tiles">
+      <div class="tile"><div class="v">${fmt(o.snf_lead)}</div><div class="l">SNF-Projekte als Hauptinstitution</div><div class="d">${fmt(nS)} mit Beteiligung, seit 2000</div></div>
+      <div class="tile"><div class="v">${fmt(o.snf_chf / 1e6)} Mio.</div><div class="l">CHF vom SNF bewilligt</div><div class="d">Projekte als Hauptinstitution</div></div>
+      <div class="tile"><div class="v">${fmt(nE)}</div><div class="l">EU-Projekte</div><div class="d">Forschungsrahmenprogramme FP5 – Horizon Europe</div></div>
+      <div class="tile"><div class="v">${fmt(nA)}</div><div class="l">ARAMIS-Projekte</div><div class="d">Bund, u. a. Innosuisse</div></div></div>
+      <p class="note small">Erste Stufe (ADR-016): Projekte. Studierende, Personal und Finanzen (BFS), Fakultäten und Publikationen folgen. Zusammenfassungen stehen beim SNF bzw. in CORDIS (verlinkt).</p>
+      <div id="c-u1"></div><div id="c4"></div></div>`;
+  const W = 760, H = 180, mx = Math.max(...o.snf_jahr, 1), bw = (W - 40) / Math.max(yrs.length, 1);
+  card($('#c-u1'), { title: `Wie viele SNF-Projekte leitet die ${o.kurz}?`, sub: 'Projekte mit der Hochschule als Forschungsinstitution, nach Startjahr', srcline: 'Quelle: <a href="https://data.snf.ch" target="_blank" rel="noopener">SNF-Datenportal</a>',
+    draw: (b) => { b.innerHTML = `<svg viewBox="0 0 ${W} ${H + 22}" style="width:100%" role="img" aria-label="SNF-Projekte nach Startjahr">${o.snf_jahr.map((v, i) => { const h = (H - 10) * v / mx;
+      return `<rect x="${36 + i * bw + 1}" y="${H - h}" width="${Math.max(bw - 2, 1)}" height="${h}" rx="2" fill="var(--brand)" data-tip="${yrs[i]}: ${fmt(v)} Projekte"/>`; }).join('')}
+      ${yrs.filter((y) => y % 5 === 0).map((y) => `<text x="${36 + (y - yrs[0]) * bw + bw / 2}" y="${H + 16}" text-anchor="middle" font-size="11" fill="var(--muted)">${y}</text>`).join('')}
+      <text x="30" y="14" text-anchor="end" font-size="11" fill="var(--muted)">${fmt(mx)}</text><line x1="36" x2="${W}" y1="${H}" y2="${H}" stroke="var(--line)"/></svg>`; },
+    table: () => tableHtml(['Startjahr', 'Projekte'], yrs.map((y, i) => [y, fmt(o.snf_jahr[i])])) });
+  projectList($('#c4'), o);
+}
+
 function pageOrg(id) {
   const o = orgById(`org:${id}`); if (!o) return notFound();
+  if (isUH(o)) return pageUh(o);
   const y = lastYear(), s = series({ org: o.id }), wb = series({ org: o.id, stufen: ['weiterbildung'] }), w = series({ org: o.id, frauen: true });
   const first = s.findIndex((v) => v > 0), lastI = o.bis ? yi(+o.bis.slice(0, 4)) : s.length - 1;
   const base = Math.max(first, yi(2015)), ch = s[base] ? s[lastI] / s[base] - 1 : null;
@@ -778,7 +826,7 @@ function betHtml(b) {
   return `<h3>Beteiligte laut ARAMIS <span class="small muted">(${rows.length})</span></h3><ul class="pbet2">${rows.map((x) => `<li><span class="pb-tags">${x.roles.map((r) => `<button type="button" class="pb-t ${ord({ roles: [r] }) === 2 ? 'u' : 'f'}" data-pop="${BETPOP.push({ ...x, role: r }) - 1}" data-tip="${esc(roleTip(r, x))}">${esc(RSHORT[r] || r)}</button>`).join('')}</span>
     <span class="pb-lg">${x.typ === 'FH' && orgById(x.id) ? `<a href="#/org/${short(x.id)}" tabindex="-1" aria-hidden="true">${signetImg(x.id, 18) || ''}</a>` : ''}</span><span class="pb-tx">${x.typ === 'FH' && orgById(x.id) ? `<a class="pb-fh" href="#/org/${short(x.id)}"><b>${esc(x.o)}</b></a>` : x.id && x.typ !== 'FH' ? `<a class="pb-pa" href="#/partner/${encodeURIComponent(x.id)}" title="Partnerseite: alle Projekte mit FH"><b>${esc(x.o || '–')}</b></a>` : `<b>${esc(x.o || '–')}</b>`}${x.typ && x.typ !== 'FH' && x.typ !== 'Andere' ? ` <span class="pb-ty">${esc(x.typ === 'Firma' ? 'Firma · UID' : x.typ)}</span>` : ''}${x.e && x.e.length > 2 ? ` · ${esc(x.e)}` : ''}${x.ort ? ` <span class="muted">· ${esc(x.ort)}</span>` : ''}${x.p ? ` <span class="muted">· ${esc(x.p)}</span>` : ''}</span></li>`).join('')}</ul>`;
 }
-const DEPR = { 'R-DEP-01': 'Kontaktadresse nennt das Departement bzw. die Schule', 'R-DEP-02': 'Institut gehört laut Hochschule zu diesem Departement', 'R-DEP-03': 'Fachgebiet des Instituts passt nur zu diesem Departement', 'R-DEP-04': 'über das verknüpfte FH-Projekt der Hochschule', 'R-DEP-05': 'Titel oder Zusammenfassung nennt das Departement', 'R-DEP-06': 'früherer Schul-, Campus- oder Institutsname bzw. Name der Abteilung, von Hand zugeordnet', 'R-DEP-07': 'Standortadresse gehört zu diesem Departement', 'R-DEP-08': 'die Gesuchstellerin bzw. der Gesuchsteller arbeitet laut Projekten und Publikationen der Hochschule in diesem Departement' };
+const DEPR = { 'R-DEP-01': 'Kontaktadresse nennt das Departement bzw. die Schule', 'R-DEP-02': 'Institut gehört laut Hochschule zu diesem Departement', 'R-DEP-03': 'Fachgebiet des Instituts passt nur zu diesem Departement', 'R-DEP-04': 'über das verknüpfte FH-Projekt der Hochschule', 'R-DEP-05': 'Titel oder Zusammenfassung nennt das Departement', 'R-DEP-06': 'früherer Schul-, Campus- oder Institutsname bzw. Name der Abteilung, von Hand zugeordnet', 'R-DEP-07': 'Standortadresse gehört zu diesem Departement', 'R-DEP-08': 'die Kontaktperson bzw. Gesuchstellerin oder der Gesuchsteller arbeitet laut Projektseiten und Publikationen der Hochschule in diesem Departement' };
 // contact person → department and institute, from FH project pages, FH publications and ARAMIS addresses (ADR-010)
 function kUnitHtml(u) {
   if (!u) return '';
@@ -790,7 +838,7 @@ function kUnitHtml(u) {
 function depHtml(dep, x) {
   if (!dep) return `<span class="muted" data-tip="${esc(`Kein Departement erkennbar${x?.k_einheit ? `<br>Kontaktadresse: ${esc(x.k_einheit)}` : ''}`)}">Departement nicht zuordenbar</span>`;
   const [, name, rule, c, ein] = dep, [bl, cl] = cBand(c);
-  return `<span class="kb ${cl}" data-tip="${esc(`<b>Zuordnung ${bl}</b> · Konfidenz ${fmt(c, 2)}<br>${esc(DEPR[rule] || rule)}${ein && rule !== 'R-DEP-08' ? `<br>${rule === 'R-DEP-04' ? 'Einheit laut Projektseite der Hochschule' : rule === 'R-DEP-05' ? 'Beleg' : 'Angabe der Quelle'}: ${esc(ein)}` : ''}`)}">${c >= 0.85 ? '✓' : '≈'}</span> ${esc(name)}`;
+  return `<span class="kb ${cl}" data-tip="${esc(`<b>Zuordnung ${bl}</b> · Konfidenz ${fmt(c, 2)}<br>${esc(DEPR[rule] || rule)}${ein ? `<br>${rule === 'R-DEP-08' ? 'Institut' : rule === 'R-DEP-04' ? 'Einheit laut Projektseite der Hochschule' : rule === 'R-DEP-05' ? 'Beleg' : 'Angabe der Quelle'}: ${esc(ein)}` : ''}`)}">${c >= 0.85 ? '✓' : '≈'}</span> ${esc(name)}`;
 }
 function textHtml(x, title, aid) {
   const same = (t) => (t || '').trim().toLowerCase() === (title || '').trim().toLowerCase();
@@ -878,7 +926,7 @@ async function openEuProject(o, p, li) {
       <div><dt>Projekt gesamt</dt><dd>${eur(q.kosten_eur)}<br><span class="small muted">EU-Beitrag max. ${eur(q.eu_max_eur)}</span></dd></div>
       ${q.dep ? `<div class="w"><dt>Departement der ${esc(o.kurz)}</dt><dd>${depHtml(q.dep)}</dd></div>` : p._dep && p._dep !== 'nicht zuordenbar' ? `<div class="w"><dt>Departement der ${esc(o.kurz)}</dt><dd>${esc(p._dep)}</dd></div>` : ''}
       ${q.ausschreibung ? `<div class="w"><dt>Ausschreibung</dt><dd>${esc(q.ausschreibung)}</dd></div>` : ''}</dl>
-    <h3>Ziel des Projekts</h3>${q.abstract ? `<div class="pabs-w"><p class="pabs">${esc(q.abstract)}</p></div>` : '<p class="muted">Keine Beschreibung in CORDIS.</p>'}
+    <h3>Ziel des Projekts</h3>${q.abstract ? `<div class="pabs-w"><p class="pabs">${esc(q.abstract)}</p></div>` : (q.ohne_abstract ? `<p class="muted">Die Beschreibung steht auf der ${q.url ? `<a href="${esc(q.url)}" target="_blank" rel="noopener">CORDIS-Seite ↗</a>` : 'CORDIS-Seite'} (für Universitäten und ETH-Bereich hier nicht gespeichert).</p>` : '<p class="muted">Keine Beschreibung in CORDIS.</p>')}
     ${q.stichworte ? `<p class="pkw">${q.stichworte.split(/\s*[,;]\s*/).filter(Boolean).slice(0, 20).map((w) => `<span>${esc(w)}</span>`).join('')}</p>` : ''}
     ${q.ch?.length ? `<h3>Beteiligte aus der Schweiz <span class="small muted">(${q.ch.length})</span></h3><ul class="pbet2 pbet-fh">${q.ch.map(([n, ort, r, e, id]) =>
       `<li><span class="pb-tags"><span class="pb-t ${r === 'Koordination' ? '' : 'u'}">${esc(r)}</span></span><span class="pb-tx">${ours(id) ? `<a href="#/org/${short(id)}"><b>${esc(ours(id).kurz)}</b></a> <span class="small muted">${esc(n)}</span>` : `<b>${esc(n)}</b>`}${ort ? ` <span class="small muted">· ${esc(ort)}</span>` : ''}${e ? ` <span class="small muted">· ${eur(e)}</span>` : ''}</span></li>`).join('')}</ul>` : ''}
@@ -903,7 +951,7 @@ async function openExtProject(o, p, li) {
       <div class="w"><dt>Hauptinstitution laut SNF</dt><dd>${esc(q.institution || '–')}${q.institut ? `<br><span class="small muted">${esc(q.institut)}</span>` : ''}</dd></div>
       ${q.dep ? `<div class="w"><dt>Departement der ${esc(o.kurz)}</dt><dd>${depHtml(q.dep)}</dd></div>` : p._dep && p._dep !== 'nicht zuordenbar' ? `<div class="w"><dt>Departement der ${esc(o.kurz)}</dt><dd>${esc(p._dep)}<br><span class="small muted">zugeordnet über das Institut laut SNF</span></dd></div>` : ''}
       <div class="w"><dt>Disziplin</dt><dd>${esc(q.disziplin || p.geb || '–')}</dd></div></dl>
-    <h3>Zusammenfassung</h3>${q.abstract ? `<div class="pabs-w"><p class="pabs">${esc(q.abstract)}</p></div>` : '<p class="muted">Keine Zusammenfassung im SNF-Datenportal.</p>'}
+    <h3>Zusammenfassung</h3>${q.abstract ? `<div class="pabs-w"><p class="pabs">${esc(q.abstract)}</p></div>` : (q.ohne_abstract ? `<p class="muted">Die Zusammenfassung steht im ${q.url ? `<a href="${esc(q.url)}" target="_blank" rel="noopener">SNF-Datenportal ↗</a>` : 'SNF-Datenportal'} (für Universitäten und ETH-Bereich hier nicht gespeichert).</p>` : '<p class="muted">Keine Zusammenfassung im SNF-Datenportal.</p>')}
     ${q.stichworte ? `<p class="pkw">${q.stichworte.split(/\s*;\s*/).filter(Boolean).map((w) => `<span>${esc(w)}</span>`).join('')}</p>` : ''}
     ${ps.length ? `<h3>Beteiligte laut SNF <span class="small muted">(${ps.length})</span></h3><ul class="pbet2 pbet-fh">${Object.entries(grp).map(([r, xs]) => xs.length > 3
       ? `<li class="pb-group"><span class="pb-tags"><span class="pb-t">${esc(r)}</span></span><span class="pb-many">${xs.map((x) => `<span>${esc(x.name)}${x.sub ? ` <small class="muted">${esc(x.sub)}</small>` : ''}</span>`).join('')}</span></li>`
@@ -924,7 +972,7 @@ async function projectList(el, o) {
   const EXT = { s: { key: 'snf', lab: 'SNF', ag: 'SNF' }, e: { key: 'cordis', lab: 'EU (CORDIS)', ag: 'EU-Programme' } };
   const extRows = [];
   for (const [x, E] of Object.entries(EXT)) {
-    if (!META[E.key]?.[o.id]) continue;
+    if (!META[E.key]?.[o.id] && !META['uh_' + E.key]?.[o.id]) continue;
     EXTD[E.key + k] ??= await (await fetch(`data/${E.key}/${k}.json`)).json();
     extRows.push(...EXTD[E.key + k].map(([nr, titel, start, ende, chf, instr, rolle, konf, st, dep, geb, eur]) => ({ _ext: x, nr, titel, start, ende, chf, eur, geldgeber: E.ag, _g: E.ag,
       status: st === 'laufend' ? 'In Bearbeitung' : 'Abgeschlossen', _y: +String(start).slice(0, 4) || null, _b: null, _src: x, _dep: dep || 'nicht zuordenbar',
@@ -2014,7 +2062,7 @@ function route() {
   document.documentElement.dataset.page = cur || 'start';
   tip.hidden = true;
   if (p === 'nachwuchs' && NWI && main.querySelector('#nwroot .nw-in')) { NWI.go(a, b2); return; } // section jump inside the loaded page
-  ({ '': pageHome, hochschulen: pageOrgs, org: () => pageOrg(a), organisation: pageOrgStructure, projekte: pageProjects, partner: () => pagePartner(a), nachwuchs: () => pageNachwuchs(a, b2), themen: pageThemes, thema: () => pageTheme(a), finanzierung: pageFinance, daten: pageData }[p || ''] || notFound)();
+  ({ '': pageHome, hochschulen: () => pageOrgs(a), org: () => pageOrg(a), organisation: pageOrgStructure, projekte: pageProjects, partner: () => pagePartner(a), nachwuchs: () => pageNachwuchs(a, b2), themen: pageThemes, thema: () => pageTheme(a), finanzierung: pageFinance, daten: pageData }[p || ''] || notFound)();
   if ($('.hx')) requestAnimationFrame(wireHub);
   main.focus({ preventScroll: true }); window.scrollTo(0, 0);
 }
