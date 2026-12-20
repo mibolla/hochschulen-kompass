@@ -830,3 +830,4 @@ a .hk-kt { cursor: pointer; }
 /* affiliated school (FFHS): statistics at the parent FH */
 .affbox { display: flex; gap: 14px; align-items: flex-start; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px; padding: 14px 18px; margin-bottom: 18px; }
 .affbox p { margin: 6px 0 0; font-size: .9rem; line-height: 1.45; }
+.pkontakt2 .pk-unit { display: block; margin-top: 3px; font-size: .78rem; color: var(--muted); cursor: help; }

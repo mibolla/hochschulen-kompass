@@ -684,6 +684,14 @@ function betHtml(b) {
     <span class="pb-lg">${x.typ === 'FH' && orgById(x.id) ? `<a href="#/org/${short(x.id)}" tabindex="-1" aria-hidden="true">${signetImg(x.id, 18) || ''}</a>` : ''}</span><span class="pb-tx">${x.typ === 'FH' && orgById(x.id) ? `<a class="pb-fh" href="#/org/${short(x.id)}"><b>${esc(x.o)}</b></a>` : x.id && x.typ !== 'FH' ? `<a class="pb-pa" href="#/partner/${encodeURIComponent(x.id)}" title="Partnerseite: alle Projekte mit FH"><b>${esc(x.o || '–')}</b></a>` : `<b>${esc(x.o || '–')}</b>`}${x.typ && x.typ !== 'FH' && x.typ !== 'Andere' ? ` <span class="pb-ty">${esc(x.typ === 'Firma' ? 'Firma · UID' : x.typ)}</span>` : ''}${x.e && x.e.length > 2 ? ` · ${esc(x.e)}` : ''}${x.ort ? ` <span class="muted">· ${esc(x.ort)}</span>` : ''}${x.p ? ` <span class="muted">· ${esc(x.p)}</span>` : ''}</span></li>`).join('')}</ul>`;
 }
 const DEPR = { 'R-DEP-01': 'Kontaktadresse nennt das Departement bzw. die Schule', 'R-DEP-02': 'Institut gehört laut Hochschule zu diesem Departement', 'R-DEP-03': 'Fachgebiet des Instituts passt nur zu diesem Departement', 'R-DEP-04': 'über das verknüpfte FH-Projekt der Hochschule', 'R-DEP-05': 'Titel oder Zusammenfassung nennt das Departement', 'R-DEP-06': 'früherer Schul-, Campus- oder Institutsname, von Hand zugeordnet' };
+// contact person → department and institute, from FH project pages, FH publications and ARAMIS addresses (ADR-010)
+function kUnitHtml(u) {
+  if (!u) return '';
+  const [dep, inst, c, np, nb, na, y0, y1] = u, [bl, cl] = cBand(c);
+  const ev = [np ? `${fmt(np)} Projekt${np === 1 ? '' : 'e'} auf der Projektseite der FH` : '', nb ? `${fmt(nb)} Publikation${nb === 1 ? '' : 'en'} im Repositorium der FH` : '', na ? `${fmt(na)} ARAMIS-Kontaktadresse${na === 1 ? '' : 'n'}` : ''].filter(Boolean);
+  const tipT = `<b>Departement und Institut der Kontaktperson</b> · Zuordnung ${bl} (${fmt(c, 2)})<br>Belege: ${ev.join(', ')}${y0 ? `<br>Zeitraum der Belege: ${y0}${y1 && y1 !== y0 ? `–${y1}` : ''}` : ''}<br><span class=tmuted>Häufigste Einheit über alle Belege mit diesem Namen an dieser FH; neuere Belege zählen mehr</span>`;
+  return `<span class="pk-unit" data-tip="${esc(tipT)}"><span class="kb ${cl}">${c >= 0.85 ? '✓' : '≈'}</span> ${[dep, inst].filter(Boolean).map(esc).join(' · ')}</span>`;
+}
 function depHtml(dep, x) {
   if (!dep) return `<span class="muted" data-tip="${esc(`Kein Departement erkennbar${x?.k_einheit ? `<br>Kontaktadresse: ${esc(x.k_einheit)}` : ''}`)}">Departement nicht zuordenbar</span>`;
   const [, name, rule, c, ein] = dep, [bl, cl] = cBand(c);
@@ -717,7 +725,7 @@ async function openProject(o, p, li) {
     body.innerHTML = `<p class="eyebrow">Projekt · ${esc(o.kurz)}</p><h2 id="drawer-h">${esc(p.titel || '(ohne Titel)')}</h2>
       ${other.length ? `<p class="small muted ptitles">${other.map(([l, t]) => `<span class="lang">${l}</span> ${esc(t)}`).join('<br>')}</p>` : ''}
       <p class="pmeta"><span class="pm-nr">${esc(p.nr)}</span><span class="pm-c">${esc(p.geldgeber || '–')}</span><span class="pm-c ${p.status === 'In Bearbeitung' ? 'on' : ''}">${esc(p.status || '–')}</span>${arLink(p, 'In ARAMIS ↗')}</p>
-      ${x && (x.k_org || x.k_name) ? `<div class="pkontakt2">${signetImg(o.id, 28)}<span><b>${esc(x.k_org || '–')}</b>${x.k_einheit ? ` · ${esc(x.k_einheit)}` : ''}${x.k_name ? `<br>${x.k_titel ? `${esc(x.k_titel)} ` : ''}${esc(x.k_name)}` : ''}</span><span class="pk-l2" data-tip="${x.k_name ? 'Kontaktperson und Organisation laut ARAMIS' : 'Organisation laut ARAMIS · seit 2024 nennt ARAMIS keine Kontaktperson mehr'}">Kontakt laut ARAMIS ⓘ</span></div>` : ''}
+      ${x && (x.k_org || x.k_name) ? `<div class="pkontakt2">${signetImg(o.id, 28)}<span><b>${esc(x.k_org || '–')}</b>${x.k_einheit ? ` · ${esc(x.k_einheit)}` : ''}${x.k_name ? `<br>${x.k_titel ? `${esc(x.k_titel)} ` : ''}${esc(x.k_name)}` : ''}${kUnitHtml(x.k_unit)}</span><span class="pk-l2" data-tip="${x.k_name ? 'Kontaktperson und Organisation laut ARAMIS' : 'Organisation laut ARAMIS · seit 2024 nennt ARAMIS keine Kontaktperson mehr'}">Kontakt laut ARAMIS ⓘ</span></div>` : ''}
       <dl class="facts2">${F.map(([a, b, w]) => `<div class="${w || ''}"><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
       <h3>Zusammenfassung</h3>${x ? textHtml(x, p.titel, p.aid) : '<p class="muted">Lädt …</p>'}
       ${x ? betHtml(x.bet || []) + linksHtml(x.links || []) : ''}
