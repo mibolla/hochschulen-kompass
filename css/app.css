@@ -959,3 +959,8 @@ a.pk-person { color: inherit; text-decoration: underline dotted; text-underline-
 .ps-qs .ps-q { display: block; width: max-content; margin: 0 0 3px; }
 .ps-open { font: inherit; color: var(--link, #1f5fa8); background: none; border: 0; padding: 0; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .ps-ext { text-decoration: none; font-size: .8rem; color: var(--muted); } .ps-ext:hover { color: var(--link, #1f5fa8); }
+/* partner project list: several FH logos wrap inside their column instead of running over the title */
+.pa-prl li { grid-template-columns: 44px 120px 1fr; }
+.pa-prl .pa-fhs { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; align-content: start; min-width: 0; padding-top: 2px; }
+.pa-prl .pa-fhs a, .pa-prl .pa-fhs span { display: inline-flex; max-width: 100%; }
+@media (max-width: 640px) { .pa-prl li { grid-template-columns: 36px 1fr; } .pa-prl .pa-fhs { grid-column: 2; } }
