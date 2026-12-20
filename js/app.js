@@ -830,10 +830,10 @@ const DEPR = { 'R-DEP-01': 'Kontaktadresse nennt das Departement bzw. die Schule
 // contact person → department and institute, from FH project pages, FH publications and ARAMIS addresses (ADR-010)
 function kUnitHtml(u) {
   if (!u) return '';
-  const [dep, inst, c, np, nb, na, y0, y1] = u, [bl, cl] = cBand(c);
+  const [dep, inst, c, np, nb, na, y0, y1, cc] = u, [bl, cl] = cBand(c);
   const ev = [np ? `${fmt(np)} Projekt${np === 1 ? '' : 'e'} auf der Projektseite der FH` : '', nb ? `${fmt(nb)} Publikation${nb === 1 ? '' : 'en'} im Repositorium der FH` : '', na ? `${fmt(na)} ARAMIS-Kontaktadresse${na === 1 ? '' : 'n'}` : ''].filter(Boolean);
-  const tipT = `<b>Departement und Institut der Kontaktperson</b> · Zuordnung ${bl} (${fmt(c, 2)})<br>Belege: ${ev.join(', ')}${y0 ? `<br>Zeitraum der Belege: ${y0}${y1 && y1 !== y0 ? `–${y1}` : ''}` : ''}<br><span class=tmuted>Häufigste Einheit über alle Belege mit diesem Namen an dieser FH; neuere Belege zählen mehr</span>`;
-  return `<span class="pk-unit" data-tip="${esc(tipT)}"><span class="kb ${cl}">${c >= 0.85 ? '✓' : '≈'}</span> ${[dep, inst].filter(Boolean).map(esc).join(' · ')}</span>`;
+  const tipT = `<b>Departement, Institut${cc ? ' und Kompetenzzentrum' : ''} der Kontaktperson</b> · Zuordnung ${bl} (${fmt(c, 2)})<br>Belege: ${ev.join(', ')}${y0 ? `<br>Zeitraum der Belege: ${y0}${y1 && y1 !== y0 ? `–${y1}` : ''}` : ''}<br><span class=tmuted>Häufigste Einheit über alle Belege mit diesem Namen an dieser FH; neuere Belege zählen mehr. Die Stufen (Institut → Kompetenzzentrum) folgen dem Organigramm aus den Personenprofilen der FH</span>`;
+  return `<span class="pk-unit" data-tip="${esc(tipT)}"><span class="kb ${cl}">${c >= 0.85 ? '✓' : '≈'}</span> ${[dep, inst, cc].filter(Boolean).map(esc).join(' · ')}</span>`;
 }
 function depHtml(dep, x) {
   if (!dep) return `<span class="muted" data-tip="${esc(`Kein Departement erkennbar${x?.k_einheit ? `<br>Kontaktadresse: ${esc(x.k_einheit)}` : ''}`)}">Departement nicht zuordenbar</span>`;
