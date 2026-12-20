@@ -1594,8 +1594,8 @@ async function pageProjects() {
   const PSRC = `Quelle: <a href="https://www.aramis.admin.ch" target="_blank" rel="noopener">ARAMIS – www.aramis.admin.ch</a>, Full Export ${esc(PRJ.stand.split('-').reverse().join('.'))} · FH-Zuordnung über Kontaktadresse · ab 2023 untererfasst · weitere Projekte: Projektdatenbanken und Forschungsportale der FH (ohne Beträge; schon mit ARAMIS verknüpfte nicht doppelt)`;
   const set = (k, v) => { F[k] = F[k] === v ? null : v; draw(); };
 
-  function bars(el, k, title, sub, { order = null, limit = 0, signet = false } = {}) {
-    const a = agg(k); let rows = [...a.entries()].filter(([, v]) => v > 0);
+  function bars(el, k, title, sub, { order = null, limit = 0, signet = false, arOnly = false } = {}) {
+    const a = agg(k); let rows = [...a.entries()].filter(([i, v]) => v > 0 && !(arOnly && /Projektseite der FH/.test(W[k][i] || '')));
     rows.sort((x, y) => (order ? order.indexOf(W[k][x[0]]) - order.indexOf(W[k][y[0]]) : y[1] - x[1]));
     const total = rows.reduce((s, r) => s + r[1], 0), max = Math.max(1, ...rows.map((r) => r[1]));
     let rest = [];
@@ -1705,8 +1705,8 @@ async function pageProjects() {
     ['#pjyear', '#pjorg', '#pjins', '#pjth', '#pjag', '#pjsz', '#pjmap', '#pjlist'].forEach((x) => ($(x).innerHTML = ''));
     years($('#pjyear'));
     bars($('#pjorg'), 'org', 'Welche Hochschulen?', 'Projekte nach Hochschule · CSEM: Forschungsorganisation, keine FH', { signet: true });
-    bars($('#pjins'), 'ins', 'Wer fördert – mit welchem Instrument?', 'Innosuisse-Instrumente (aus der Projektnummer) und weitere Geldgeber', { limit: 9 });
-    bars($('#pjth'), 'th', 'Welche Themen?', 'Innosuisse-Förderbereich aus der Projektnummer, sonst ARAMIS-Bereich', { limit: 10 });
+    bars($('#pjins'), 'ins', 'Wer fördert – mit welchem Instrument?', 'Innosuisse-Instrumente (aus der Projektnummer) und weitere Geldgeber · nur ARAMIS-Projekte', { limit: 9, arOnly: true });
+    bars($('#pjth'), 'th', 'Welche Themen?', 'Innosuisse-Förderbereich aus der Projektnummer, sonst ARAMIS-Bereich · nur ARAMIS-Projekte (die Projektseiten der FH nennen keinen Bereich)', { limit: 10, arOnly: true });
     bars($('#pjag'), 'ag', 'Wer finanziert?', 'ARAMIS: fördernde Bundesstelle · Projektseiten der FH: genannte Geldgeber, gruppiert', { limit: 10 });
     bars($('#pjsz'), 'sz', 'Wie gross sind die Projekte?', 'bewilligte Gesamtkosten', { order: ["< 20'000", "20'000–100'000", "100'000–300'000", "300'000–1 Mio.", '> 1 Mio.', 'ohne Betrag'] });
     landscape($('#pjmap'));
