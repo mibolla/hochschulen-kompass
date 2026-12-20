@@ -868,7 +868,7 @@ async function openProject(o, p, li) {
     body.innerHTML = `<p class="eyebrow">Projekt · ${esc(o.kurz)}</p><h2 id="drawer-h">${esc(p.titel || '(ohne Titel)')}</h2>
       ${other.length ? `<p class="small muted ptitles">${other.map(([l, t]) => `<span class="lang">${l}</span> ${esc(t)}`).join('<br>')}</p>` : ''}
       <p class="pmeta"><span class="pm-nr">${esc(p.nr)}</span><span class="pm-c">${esc(p.geldgeber || '–')}</span><span class="pm-c ${p.status === 'In Bearbeitung' ? 'on' : ''}">${esc(p.status || '–')}</span>${arLink(p, 'In ARAMIS ↗')}</p>
-      ${x && (x.k_org || x.k_name) ? `<div class="pkontakt2">${signetImg(o.id, 28)}<span><b>${esc(x.k_org || '–')}</b>${x.k_einheit ? ` · ${esc(x.k_einheit)}` : ''}${x.k_name ? `<br>${x.k_unit?.[9] ? `<a class="pk-person" href="#/personen/${esc(x.k_unit[9].split('/')[0])}/${encodeURIComponent(x.k_unit[9].split('/').slice(1).join('/'))}" data-tip="Person mit allen Projekten und Einheiten">${esc(x.k_name)}</a>` : esc(x.k_name)}` : ''}${kUnitHtml(x.k_unit)}</span><span class="pk-l2" data-tip="${x.k_name ? 'Kontaktperson und Organisation laut ARAMIS' : 'Organisation laut ARAMIS · seit 2024 nennt ARAMIS keine Kontaktperson mehr'}">Kontakt laut ARAMIS ⓘ</span></div>` : ''}
+      ${x && (x.k_org || x.k_name) ? `<div class="pkontakt2">${signetImg(o.id, 28)}<span><b>${esc(x.k_org || '–')}</b>${x.k_einheit ? ` · ${esc(x.k_einheit)}` : ''}${x.k_name ? `<br>${x.k_unit?.[9] ? `<a class="pk-person" href="#/personen/${esc(x.k_unit[9].split('/')[0])}/${encodeURIComponent(x.k_unit[9].split('/').slice(1).join('/'))}">${esc(x.k_name)}</a>` : esc(x.k_name)}` : ''}${kUnitHtml(x.k_unit)}</span><span class="pk-l2" data-tip="${x.k_name ? 'Kontaktperson und Organisation laut ARAMIS' : 'Organisation laut ARAMIS · seit 2024 nennt ARAMIS keine Kontaktperson mehr'}">Kontakt laut ARAMIS ⓘ</span></div>` : ''}
       <dl class="facts2">${F.map(([a, b, w]) => `<div class="${w || ''}"><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
       <h3>Zusammenfassung</h3>${x ? textHtml(x, p.titel, p.aid) : '<p class="muted">Lädt …</p>'}
       ${x ? betHtml(x.bet || []) + linksHtml(x.links || []) : ''}
@@ -882,11 +882,12 @@ async function openProject(o, p, li) {
 const FHD = {};
 const FH_SRC = (q) => `Quelle: ${esc(q.quelle)}${q.stand ? `, abgerufen ${esc(dat(q.stand))}` : ''} · Projekte, die schon über ARAMIS verknüpft sind, erscheinen dort`;
 // people by role: few → one row each; a role with many people (e.g. 21 × Mitarbeit) → one row, names in columns
-function personRows(ps) {
+function personRows(ps, f) {
+  const pn = (n) => (f ? ` data-pn="${esc(f)}|${esc(n)}"` : '');
   const by = new Map(); ps.forEach(([n, r]) => { if (!by.has(r)) by.set(r, []); by.get(r).push(n); });
   return [...by.entries()].map(([r, ns]) => (ns.length > 3
-    ? `<li class="pb-group"><span class="pb-tags"><span class="pb-t f">${esc(r)}</span><small class="pb-n">${ns.length}</small></span><span class="pb-tx pb-many">${ns.map((n) => `<span>${esc(n)}</span>`).join('')}</span></li>`
-    : ns.map((n) => `<li><span class="pb-tags"><span class="pb-t f">${esc(r)}</span></span><span class="pb-tx">${esc(n)}</span></li>`).join(''))).join('');
+    ? `<li class="pb-group"><span class="pb-tags"><span class="pb-t f">${esc(r)}</span><small class="pb-n">${ns.length}</small></span><span class="pb-tx pb-many">${ns.map((n) => `<span${pn(n)}>${esc(n)}</span>`).join('')}</span></li>`
+    : ns.map((n) => `<li><span class="pb-tags"><span class="pb-t f">${esc(r)}</span></span><span class="pb-tx"><span${pn(n)}>${esc(n)}</span></span></li>`).join(''))).join('');
 }
 async function openFhProject(o, key, li) {
   const [rec, sh] = key.split('#'), k = short(o.id), d = drawer(), body = $('.dbody', d);
@@ -905,7 +906,7 @@ async function openFhProject(o, key, li) {
     <p class="pmeta">${q.akronym ? `<span class="pm-nr">${esc(q.akronym)}</span>` : ''}<span class="pm-c">${esc(q.ag)}</span><span class="pm-c ${lauf ? 'on' : ''}">${lauf ? 'laufend' : 'abgeschlossen'}</span>${q.url ? `<a class="arl" href="${esc(q.url)}" target="_blank" rel="noopener">Projektseite ↗</a>` : ''}</p>
     <dl class="facts2">${F.map(([a, b, w]) => `<div class="${w || ''}"><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
     <h3>Zusammenfassung</h3>${q.abstract ? `<div class="pabs-w"><p class="pabs">${esc(q.abstract)}</p></div>` : '<p class="muted">Keine Zusammenfassung auf der Projektseite.</p>'}
-    ${q.personen.length ? `<h3>Beteiligte laut Projektseite <span class="small muted">(${q.personen.length})</span></h3><ul class="pbet2 pbet-fh">${personRows([...leit, ...rest])}</ul>` : ''}
+    ${q.personen.length ? `<h3>Beteiligte laut Projektseite <span class="small muted">(${q.personen.length})</span></h3><ul class="pbet2 pbet-fh">${personRows([...leit, ...rest], k)}</ul>` : ''}
     ${q.partner.length ? `<h3>Partner laut Projektseite <span class="small muted">(${q.partner.length})</span></h3><ul class="pbet2 pbet-fh">${q.partner.map((n) => `<li><span class="pb-tags"><span class="pb-t u">Partner</span></span><span class="pb-tx"><b>${esc(n)}</b></span></li>`).join('')}</ul>` : ''}
     <p class="srcline">${FH_SRC(q)} · ohne Projektbetrag (die Projektseiten nennen keine Beträge) · Personen nur mit Name und Rolle</p>`;
 }
@@ -2515,3 +2516,69 @@ function route() {
     br.addEventListener('mouseenter', play); br.addEventListener('focus', play); nd.addEventListener('animationend', () => nd.setAttribute('class', 'needle')); }
   addEventListener('hashchange', route); route();
 })();
+
+// ── person hover card (UC-PR-01): a visual profile when the pointer rests on a person name. Data: data/personen/karte/<fh>.json,
+// loaded on the first hover per FH. Only what the person page shows (ADR-017; no photo, e-mail or phone, P-09).
+const PK = {};
+const pkNorm = (s) => String(s).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ');
+const pkLoad = (f) => (PK[f] ??= fetch(`data/personen/karte/${f}.json`).then((r) => (r.ok ? r.json() : null)).then((d) => {
+  if (d) { d.nm = new Map(); Object.entries(d.p).forEach(([k, x]) => d.nm.set(pkNorm(x[0]), k)); } return d; }).catch(() => null));
+const PKI = {
+  fh: '<path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/>',
+  dep: '<path d="m12 3 9 5-9 5-9-5zM3 13l9 5 9-5"/>',
+  inst: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7 15h10"/>',
+  cc: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
+  pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  ok: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>' };
+const pkIc = (k) => `<svg viewBox="0 0 24 24" class="pkc-ic">${PKI[k]}</svg>`;
+const PKSRC = [['FH-Seite', '#7d8790'], ['ARAMIS', '#3d7bbf'], ['SNF', '#d07a35'], ['EU', '#8a5cc4']];
+function pkCard(f, k, d) {
+  const x = d.p[k]; if (!x) return '';
+  const S_ = (i) => (i >= 0 ? d.s[i] : '');
+  const [name, , , , , campus, seit, prof, yrs, src] = x, dep = S_(x[1]), inst = S_(x[2]), cc = S_(x[3]), fn = S_(x[4]);
+  const ini = name.split(/\s+/).filter((w) => /^\p{Lu}/u.test(w)).map((w) => w[0]); const av = (ini[0] || '') + (ini.length > 1 ? ini.at(-1) : '');
+  const lv = [['fh', 'Fachhochschule', orgById(`org:${f}`)?.name || PFHN[f] || f], ['dep', 'Departement', dep], ['inst', 'Institut', inst], ['cc', 'Kompetenzzentrum · Gruppe', cc]].filter((l) => l[2]);
+  const n = yrs.reduce((a, y) => a + y[1], 0), Y1 = new Date().getFullYear(), Y0 = Math.min(2000, ...yrs.map((y) => y[0]));
+  const mx = Math.max(1, ...yrs.map((y) => y[1])), W = 196, H = 34, bw = W / (Y1 - Y0 + 1), by = Object.fromEntries(yrs);
+  const bars = Array.from({ length: Y1 - Y0 + 1 }, (_, i) => { const v = by[Y0 + i] || 0; const h = v ? Math.max(3, (H - 2) * v / mx) : 0;
+    return v ? `<rect x="${(i * bw + 0.5).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${Math.max(1, bw - 1.5).toFixed(1)}" height="${h.toFixed(1)}" rx="1.5"><title>${Y0 + i}: ${v} ${v === 1 ? 'Projekt' : 'Projekte'}</title></rect>` : ''; }).join('');
+  const sx = seit && seit >= Y0 ? (seit - Y0) * bw : null;
+  const tot = src.reduce((a, b) => a + b, 0);
+  return `<div class="pkc-h"><span class="pkc-av">${esc(av)}</span><div class="pkc-nm"><b>${esc(name)}</b>${fn ? `<span>${esc(fn)}</span>` : ''}</div>${signetImg(`org:${f}`, 40)}</div>
+    <ol class="pkc-org">${lv.map(([ic, l, v], i) => `<li style="--i:${i}">${pkIc(ic)}<span><small>${l}</small>${esc(v)}</span></li>`).join('')}</ol>
+    ${n ? `<div class="pkc-act"><div class="pkc-n"><b>${fmt(n)}</b><span>${n === 1 ? 'Projekt' : 'Projekte'}</span></div><div class="pkc-sp"><svg viewBox="0 0 ${W} ${H + 1}" width="${W}" height="${H + 1}" role="img" aria-label="Projekte je Startjahr"><line x1="0" x2="${W}" y1="${H + 0.5}" y2="${H + 0.5}" class="pkc-base"/>${sx != null ? `<line x1="${sx.toFixed(1)}" x2="${sx.toFixed(1)}" y1="0" y2="${H}" class="pkc-seit"/>` : ''}${bars}</svg><span class="pkc-ax"><i>${Y0}</i>${sx != null ? `<i class="pkc-sl" style="left:${(100 * sx / W).toFixed(1)}%">an der FH seit ${seit}</i>` : ''}<i>${Y1}</i></span></div></div>
+    <div class="pkc-src"><span class="pkc-bar">${PKSRC.map(([l, c], i) => (src[i] ? `<i style="flex:${src[i]};background:${c}" title="${l}: ${src[i]}"></i>` : '')).join('')}</span>
+      <span class="pkc-lg">${PKSRC.map(([l, c], i) => (src[i] ? `<span><i style="background:${c}"></i>${l} ${src[i]}</span>` : '')).join('')}</span></div>` : '<p class="pkc-none">Keine Projekte verknüpft.</p>'}
+    <div class="pkc-f">${campus ? `<span>${pkIc('pin')}${esc(campus)}</span>` : ''}${seit ? `<span>${pkIc('cal')}seit ${seit}</span>` : ''}${prof ? `<span class="pkc-ok">${pkIc('ok')}offizielles Profil</span>` : ''}<span class="pkc-go">Klick: alle Projekte →</span></div>`;
+}
+{
+  let timer = null, hideT = null, cur = null;
+  const box = document.createElement('div'); box.className = 'pkc'; box.hidden = true; box.setAttribute('role', 'tooltip'); document.body.append(box);
+  const target = (el) => el?.closest?.('a[href^="#/personen/"], [data-pn]');
+  const resolve = async (t) => {
+    const h = t.getAttribute('href');
+    if (h) { const [f, ...r] = h.slice('#/personen/'.length).split('/'); const k = decodeURIComponent(r.join('/')); const d = await pkLoad(f); return d && d.p[k] ? [f, k, d] : null; }
+    const [f, ...nm] = t.dataset.pn.split('|'); const d = await pkLoad(f); const k = d?.nm.get(pkNorm(nm.join('|'))); return k ? [f, k, d] : null;
+  };
+  const place = (t) => { const r = t.getBoundingClientRect(), bw = box.offsetWidth, bh = box.offsetHeight;
+    let x = Math.min(Math.max(8, r.left), innerWidth - bw - 8), y = r.bottom + 8; if (y + bh > innerHeight - 8) y = Math.max(8, r.top - bh - 8);
+    box.style.left = `${x}px`; box.style.top = `${y}px`; };
+  const show = async (t) => { const res = await resolve(t); if (cur !== t) return;
+    if (!res) { t.classList.add('pk-none'); return; }
+    t.classList.add('pk-hit'); if (!t.matches('a')) { t.tabIndex = 0; t.setAttribute('role', 'link'); t.dataset.go = `#/personen/${res[0]}/${encodeURIComponent(res[1])}`; }
+    box.innerHTML = pkCard(...res); box.hidden = false; box.classList.remove('in'); place(t); requestAnimationFrame(() => box.classList.add('in')); };
+  const hide = () => { clearTimeout(timer); cur = null; box.hidden = true; box.classList.remove('in'); };
+  document.addEventListener('mouseover', (e) => {
+    if (e.target.closest?.('.pkc')) { clearTimeout(hideT); return; }
+    const t = target(e.target); if (!t || t === cur || t.classList.contains('pk-none') || matchMedia('(hover: none)').matches) return;
+    clearTimeout(hideT); clearTimeout(timer); cur = t; timer = setTimeout(() => show(t), 220); });
+  document.addEventListener('mouseout', (e) => { const t = target(e.target) || e.target.closest?.('.pkc'); if (!t) return;
+    if (e.relatedTarget && (t.contains(e.relatedTarget) || box.contains(e.relatedTarget) || (cur && cur.contains(e.relatedTarget)))) return;
+    clearTimeout(timer); clearTimeout(hideT); hideT = setTimeout(hide, 180); });
+  document.addEventListener('focusin', (e) => { const t = target(e.target); if (t && t !== cur) { cur = t; show(t); } });
+  document.addEventListener('focusout', () => { hideT = setTimeout(hide, 180); });
+  document.addEventListener('click', (e) => { const t = e.target.closest?.('[data-go]'); if (t) { hide(); location.hash = t.dataset.go; } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); else if (e.key === 'Enter' && e.target.dataset?.go) location.hash = e.target.dataset.go; });
+  addEventListener('hashchange', hide); addEventListener('scroll', () => { if (!box.hidden) hide(); }, { passive: true, capture: true });
+}

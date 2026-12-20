@@ -1105,3 +1105,28 @@ a.pk-person { color: inherit; text-decoration: underline dotted; text-underline-
 .sp-tw { display: inline-block; width: 12px; color: var(--muted); font-size: .8rem; }
 .sp-sub td { padding: 2px 2px 10px 24px; } .sp-fbb { display: grid; grid-template-columns: 110px 1fr 46px; align-items: center; gap: 8px; width: 100%; max-width: 360px; background: none; border: 0; padding: 2px 0; font: inherit; font-size: .78rem; text-align: left; cursor: pointer; } .sp-fbb:hover span { color: #7a5c1e; }
 .sp-fbb i { margin: 0; } .sp-fbb b { font-size: .76rem; text-align: right; }
+/* person hover card (UC-PR-01) */
+.pkc { position: fixed; z-index: 3000; width: 300px; background: #fff; border: 1px solid #d5dde4; border-radius: 14px; box-shadow: 0 14px 38px rgba(20,35,50,.18); padding: 14px 15px 11px; font-size: .8rem; color: #1b2a3a; opacity: 0; transform: translateY(4px); transition: opacity .15s, transform .15s; }
+.pkc.in { opacity: 1; transform: none; }
+.pkc-ic { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.pkc-h { display: flex; align-items: center; gap: 10px; } .pkc-h .signet { margin-left: auto; align-self: flex-start; }
+.pkc-av { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; flex: none; font: 700 .95rem var(--fd); color: #fff; background: linear-gradient(140deg, #26476b, #1f5fa8); box-shadow: 0 0 0 3px #fff, 0 0 0 4px #c9d6e3; letter-spacing: .02em; }
+.pkc-nm { min-width: 0; } .pkc-nm b { display: block; font: 700 .98rem var(--fd); line-height: 1.2; } .pkc-nm span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); font-size: .75rem; line-height: 1.3; margin-top: 2px; }
+.pkc-org { list-style: none; margin: 12px 0 0; padding: 0; position: relative; }
+.pkc-org li { position: relative; display: flex; gap: 8px; align-items: flex-start; padding: 0 0 7px calc(var(--i) * 10px); }
+.pkc-org li .pkc-ic { color: #7a5c1e; margin-top: 2px; background: #fbf6ec; border-radius: 6px; padding: 3px; width: 21px; height: 21px; }
+.pkc-org li:not(:first-child)::before { content: ''; position: absolute; left: calc(var(--i) * 10px - 6px); top: -4px; width: 9px; height: 13px; border-left: 1.5px solid #d9cdb4; border-bottom: 1.5px solid #d9cdb4; border-bottom-left-radius: 5px; }
+.pkc-org small { display: block; font-size: .64rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); line-height: 1.2; } .pkc-org span { line-height: 1.3; min-width: 0; }
+.pkc-act { display: flex; align-items: flex-end; gap: 12px; border-top: 1px solid #eef1f4; padding-top: 9px; margin-top: 2px; }
+.pkc-n b { display: block; font: 700 1.5rem/1 var(--fd); } .pkc-n span { font-size: .7rem; color: var(--muted); }
+.pkc-sp { position: relative; } .pkc-sp svg { display: block; } .pkc-sp rect { fill: #1f5fa8; } .pkc-base { stroke: #c9d2da; } .pkc-seit { stroke: #7a5c1e; stroke-dasharray: 2 2; }
+.pkc-ax { position: relative; display: flex; justify-content: space-between; font-size: .62rem; color: var(--muted); margin-top: 2px; } .pkc-ax i { font-style: normal; }
+.pkc-ax .pkc-sl { position: absolute; top: 0; transform: translateX(-50%); color: #7a5c1e; white-space: nowrap; background: #fff; padding: 0 3px; }
+.pkc-src { margin-top: 9px; } .pkc-bar { display: flex; gap: 2px; height: 7px; border-radius: 4px; overflow: hidden; } .pkc-bar i { display: block; }
+.pkc-lg { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 5px; font-size: .7rem; color: #3d4b57; } .pkc-lg span { display: inline-flex; align-items: center; gap: 4px; } .pkc-lg i { width: 8px; height: 8px; border-radius: 2px; }
+.pkc-none { margin: 8px 0 0; color: var(--muted); }
+.pkc-f { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; border-top: 1px solid #eef1f4; margin-top: 9px; padding-top: 8px; font-size: .72rem; color: #3d4b57; }
+.pkc-f > span { display: inline-flex; align-items: center; gap: 4px; } .pkc-f .pkc-ic { width: 13px; height: 13px; color: #8b97a1; } .pkc-ok { color: #1d7f8c; } .pkc-ok .pkc-ic { color: #1d7f8c; }
+.pkc-go { margin-left: auto; color: #7a5c1e; font-weight: 600; }
+[data-pn].pk-hit { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; } [data-pn].pk-hit:hover, a.pk-person:hover { color: #7a5c1e; }
+@media (hover: none) { .pkc { display: none; } }
