@@ -884,6 +884,7 @@ async function openEuProject(o, p, li) {
     <dl class="facts2"><div><dt>Laufzeit</dt><dd>${dat(p.start)} – ${dat(p.ende)}</dd></div><div><dt>Rolle der ${esc(o.kurz)}</dt><dd>${esc(p.rolle)}</dd></div>
       <div><dt>EU-Beitrag an die ${esc(o.kurz)}</dt><dd>${eur(p.eur)}${p.rolle === 'Assoziierter Partner' ? '<br><span class="small muted">assoziiert: oft ohne EU-Geld, 2021–2024 meist vom Bund (SBFI) finanziert</span>' : ''}</dd></div>
       <div><dt>Projekt gesamt</dt><dd>${eur(q.kosten_eur)}<br><span class="small muted">EU-Beitrag max. ${eur(q.eu_max_eur)}</span></dd></div>
+      ${p._dep && p._dep !== 'nicht zuordenbar' ? `<div class="w"><dt>Departement der ${esc(o.kurz)}</dt><dd>${esc(p._dep)}</dd></div>` : ''}
       ${q.ausschreibung ? `<div class="w"><dt>Ausschreibung</dt><dd>${esc(q.ausschreibung)}</dd></div>` : ''}</dl>
     <h3>Ziel des Projekts</h3>${q.abstract ? `<div class="pabs-w"><p class="pabs">${esc(q.abstract)}</p></div>` : '<p class="muted">Keine Beschreibung in CORDIS.</p>'}
     ${q.stichworte ? `<p class="pkw">${q.stichworte.split(/\s*[,;]\s*/).filter(Boolean).slice(0, 20).map((w) => `<span>${esc(w)}</span>`).join('')}</p>` : ''}
@@ -906,6 +907,7 @@ async function openExtProject(o, p, li) {
     <dl class="facts2"><div><dt>Laufzeit</dt><dd>${dat(p.start)} – ${dat(p.ende)}</dd></div><div><dt>Bewilligt (ganzes Projekt)</dt><dd>${p.chf ? `CHF ${fmt(p.chf)}` : '–'}</dd></div>
       <div class="w"><dt>Rolle der ${esc(o.kurz)}</dt><dd>${esc(p.rolle)}${p.konf < 1 ? '<br><span class="small muted">abgeleitet aus der heutigen Zugehörigkeit einer beteiligten Person (Personenliste des SNF)</span>' : ''}</dd></div>
       <div class="w"><dt>Hauptinstitution laut SNF</dt><dd>${esc(q.institution || '–')}${q.institut ? `<br><span class="small muted">${esc(q.institut)}</span>` : ''}</dd></div>
+      ${p._dep && p._dep !== 'nicht zuordenbar' ? `<div class="w"><dt>Departement der ${esc(o.kurz)}</dt><dd>${esc(p._dep)}<br><span class="small muted">zugeordnet über das Institut laut SNF</span></dd></div>` : ''}
       <div class="w"><dt>Disziplin</dt><dd>${esc(q.disziplin || p.geb || '–')}</dd></div></dl>
     <h3>Zusammenfassung</h3>${q.abstract ? `<div class="pabs-w"><p class="pabs">${esc(q.abstract)}</p></div>` : '<p class="muted">Keine Zusammenfassung im SNF-Datenportal.</p>'}
     ${q.stichworte ? `<p class="pkw">${q.stichworte.split(/\s*;\s*/).filter(Boolean).map((w) => `<span>${esc(w)}</span>`).join('')}</p>` : ''}
