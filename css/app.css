@@ -837,3 +837,9 @@ a .hk-kt { cursor: pointer; }
 .xorg { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: #fff; border: 1px solid var(--line); border-radius: 12px; text-decoration: none; color: var(--ink); transition: box-shadow .2s, transform .2s; }
 .xorg:hover { box-shadow: 0 8px 22px rgba(27,42,58,.1); transform: translateY(-2px); }
 .xorg span { flex: 1; font-size: .88rem; } .xorg small { display: block; color: var(--muted); font-size: .76rem; margin-top: 2px; } .xorg i { font-style: normal; color: var(--brand); }
+/* many people with the same role: compact, several per line */
+.pbet2 .pb-many { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); column-gap: 12px; row-gap: 2px; }
+.pbet2 .pb-many span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pbet2 .pb-n { display: block; color: var(--muted); font-size: .7rem; margin-top: 2px; }
+/* unit path FH › Departement › Institut › CC */
+.upath i { font-style: normal; color: var(--muted); margin: 0 6px; } .upath a { color: inherit; }

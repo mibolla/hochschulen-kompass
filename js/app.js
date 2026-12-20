@@ -773,6 +773,13 @@ async function openProject(o, p, li) {
 // FH projects from the FHs' own project pages (not in ARAMIS, or not linked to it) – details sharded, loaded on click
 const FHD = {};
 const FH_SRC = (q) => `Quelle: ${esc(q.quelle)}${q.stand ? `, abgerufen ${esc(dat(q.stand))}` : ''} · Projekte, die schon über ARAMIS verknüpft sind, erscheinen dort`;
+// people by role: few → one row each; a role with many people (e.g. 21 × Mitarbeit) → one row, names in columns
+function personRows(ps) {
+  const by = new Map(); ps.forEach(([n, r]) => { if (!by.has(r)) by.set(r, []); by.get(r).push(n); });
+  return [...by.entries()].map(([r, ns]) => (ns.length > 3
+    ? `<li class="pb-group"><span class="pb-tags"><span class="pb-t f">${esc(r)}</span><small class="pb-n">${ns.length}</small></span><span class="pb-tx pb-many">${ns.map((n) => `<span>${esc(n)}</span>`).join('')}</span></li>`
+    : ns.map((n) => `<li><span class="pb-tags"><span class="pb-t f">${esc(r)}</span></span><span class="pb-tx">${esc(n)}</span></li>`).join(''))).join('');
+}
 async function openFhProject(o, key, li) {
   const [rec, sh] = key.split('#'), k = short(o.id), d = drawer(), body = $('.dbody', d);
   document.querySelectorAll('.plist li.sel').forEach((x) => x.classList.remove('sel')); li?.classList.add('sel');
@@ -783,13 +790,13 @@ async function openFhProject(o, key, li) {
   const q = FHD[f][rec]; if (!q) { body.innerHTML = '<p class="muted">Details nicht verfügbar.</p>'; return; }
   const lauf = q.ende && q.ende >= new Date().toISOString().slice(0, 10);
   const F = [['Laufzeit', `${q.start ? dat(q.start) : '–'} – ${q.ende ? dat(q.ende) : '–'}`], ['Geldgeber', esc(q.geldgeber.join(' · ') || '–')],
-    ['Hochschule', `${esc(o.kurz)}${q.einheit ? ` · ${esc(q.einheit)}` : ''}`, 'w']];
+    ['Hochschule', q.pfad?.length ? `<span class="upath">${[`<a href="#/org/${short(o.id)}">${esc(o.kurz)}</a>`, ...q.pfad.map(([t, n]) => `<span data-tip="${esc(t)}">${esc(n)}</span>`)].join('<i>›</i>')}</span>${q.einheit && q.pfad.length < q.einheit.split(' · ').length ? `<br><span class="small muted">laut Projektseite: ${esc(q.einheit)}</span>` : ''}` : `${esc(o.kurz)}${q.einheit ? ` · ${esc(q.einheit)}` : ''}`, 'w']];
   const leit = q.personen.filter((x) => /Leitung/.test(x[1])), rest = q.personen.filter((x) => !/Leitung/.test(x[1]));
   body.innerHTML = `<p class="eyebrow">Projekt · ${esc(o.kurz)} · Projektseite der FH</p><h2 id="drawer-h">${esc(q.titel || '(ohne Titel)')}</h2>
     <p class="pmeta">${q.akronym ? `<span class="pm-nr">${esc(q.akronym)}</span>` : ''}<span class="pm-c">${esc(q.ag)}</span><span class="pm-c ${lauf ? 'on' : ''}">${lauf ? 'laufend' : 'abgeschlossen'}</span>${q.url ? `<a class="arl" href="${esc(q.url)}" target="_blank" rel="noopener">Projektseite ↗</a>` : ''}</p>
     <dl class="facts2">${F.map(([a, b, w]) => `<div class="${w || ''}"><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
     <h3>Zusammenfassung</h3>${q.abstract ? `<p class="pabs">${esc(q.abstract)}</p>` : '<p class="muted">Keine Zusammenfassung auf der Projektseite.</p>'}
-    ${q.personen.length ? `<h3>Beteiligte laut Projektseite <span class="small muted">(${q.personen.length})</span></h3><ul class="pbet2 pbet-fh">${[...leit, ...rest].map(([n, r]) => `<li><span class="pb-tags"><span class="pb-t f">${esc(r)}</span></span><span class="pb-tx">${esc(n)}</span></li>`).join('')}</ul>` : ''}
+    ${q.personen.length ? `<h3>Beteiligte laut Projektseite <span class="small muted">(${q.personen.length})</span></h3><ul class="pbet2 pbet-fh">${personRows([...leit, ...rest])}</ul>` : ''}
     ${q.partner.length ? `<h3>Partner laut Projektseite <span class="small muted">(${q.partner.length})</span></h3><ul class="pbet2 pbet-fh">${q.partner.map((n) => `<li><span class="pb-tags"><span class="pb-t u">Partner</span></span><span class="pb-tx"><b>${esc(n)}</b></span></li>`).join('')}</ul>` : ''}
     <p class="srcline">${FH_SRC(q)} · ohne Projektbetrag (die Projektseiten nennen keine Beträge) · Personen nur mit Name und Rolle</p>`;
 }
