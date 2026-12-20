@@ -711,20 +711,50 @@ async function openProject(o, p, li) {
   try { ARD[k] ??= await (await fetch(`data/aramis/${k}_details.json`)).json(); render(ARD[k][p.nr] || { abstract: '' }); } catch { render({ abstract: '' }); }
 }
 
+// FH projects from the FHs' own project pages (not in ARAMIS, or not linked to it) – details sharded, loaded on click
+const FHD = {};
+const FH_SRC = (q) => `Quelle: ${esc(q.quelle)}${q.stand ? `, abgerufen ${esc(dat(q.stand))}` : ''} · Projekte, die schon über ARAMIS verknüpft sind, erscheinen dort`;
+async function openFhProject(o, key, li) {
+  const [rec, sh] = key.split('#'), k = short(o.id), d = drawer(), body = $('.dbody', d);
+  document.querySelectorAll('.plist li.sel').forEach((x) => x.classList.remove('sel')); li?.classList.add('sel');
+  d._from = li; tip.hidden = true;
+  body.innerHTML = '<p class="muted">Lädt …</p>'; d.hidden = false; $('#drawer-bg').hidden = false; $('.dclose', d).focus({ preventScroll: true }); d.scrollTop = 0;
+  const f = `${k}_${sh}`;
+  try { FHD[f] ??= await (await fetch(`data/fhprojekte/${f}.json`)).json(); } catch { body.innerHTML = '<p class="muted">Details nicht verfügbar.</p>'; return; }
+  const q = FHD[f][rec]; if (!q) { body.innerHTML = '<p class="muted">Details nicht verfügbar.</p>'; return; }
+  const lauf = q.ende && q.ende >= new Date().toISOString().slice(0, 10);
+  const F = [['Laufzeit', `${q.start ? dat(q.start) : '–'} – ${q.ende ? dat(q.ende) : '–'}`], ['Geldgeber', esc(q.geldgeber.join(' · ') || '–')],
+    ['Hochschule', `${esc(o.kurz)}${q.einheit ? ` · ${esc(q.einheit)}` : ''}`, 'w']];
+  const leit = q.personen.filter((x) => /Leitung/.test(x[1])), rest = q.personen.filter((x) => !/Leitung/.test(x[1]));
+  body.innerHTML = `<p class="eyebrow">Projekt · ${esc(o.kurz)} · Projektseite der FH</p><h2 id="drawer-h">${esc(q.titel || '(ohne Titel)')}</h2>
+    <p class="pmeta">${q.akronym ? `<span class="pm-nr">${esc(q.akronym)}</span>` : ''}<span class="pm-c">${esc(q.ag)}</span><span class="pm-c ${lauf ? 'on' : ''}">${lauf ? 'laufend' : 'abgeschlossen'}</span>${q.url ? `<a class="arl" href="${esc(q.url)}" target="_blank" rel="noopener">Projektseite ↗</a>` : ''}</p>
+    <dl class="facts2">${F.map(([a, b, w]) => `<div class="${w || ''}"><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
+    <h3>Zusammenfassung</h3>${q.abstract ? `<p class="pabs">${esc(q.abstract)}</p>` : '<p class="muted">Keine Zusammenfassung auf der Projektseite.</p>'}
+    ${q.personen.length ? `<h3>Beteiligte laut Projektseite <span class="small muted">(${q.personen.length})</span></h3><ul class="pbet2 pbet-fh">${[...leit, ...rest].map(([n, r]) => `<li><span class="pb-tags"><span class="pb-t f">${esc(r)}</span></span><span class="pb-tx">${esc(n)}</span></li>`).join('')}</ul>` : ''}
+    ${q.partner.length ? `<h3>Partner laut Projektseite <span class="small muted">(${q.partner.length})</span></h3><ul class="pbet2 pbet-fh">${q.partner.map((n) => `<li><span class="pb-tags"><span class="pb-t u">Partner</span></span><span class="pb-tx"><b>${esc(n)}</b></span></li>`).join('')}</ul>` : ''}
+    <p class="srcline">${FH_SRC(q)} · ohne Projektbetrag (die Projektseiten nennen keine Beträge) · Personen nur mit Name und Rolle</p>`;
+}
+
 async function projectList(el, o) {
   const k = short(o.id); ARP[k] ??= await (await fetch(`data/aramis/${k}.json`)).json();
-  const all = ARP[k].map((p) => ({ ...p, _y: +String(p.start).slice(0, 4) || null, _b: (p.bereich || '').replace(/^\d+\s*/, '').replace('Förderbereich ', '') || 'ohne Angabe',
-    _s: p.status === 'In Bearbeitung' ? 'laufend' : 'abgeschlossen', _c: p.chf == null ? 'ohne Betrag' : p.chf < 100000 ? '< 100\'000' : p.chf < 1e6 ? '100\'000 – 1 Mio.' : '> 1 Mio.',
-    _q: `${p.titel} ${p.nr} ${p.kurz}`.toLowerCase() }));
-  const F = { q: '', y0: null, y1: null, s: null, b: null, g: null, c: null };
-  const FACETS = [['s', 'Status', '_s'], ['b', 'Bereich', '_b'], ['g', 'Geldgeber', 'geldgeber'], ['c', 'Bewilligt CHF', '_c']];
+  PRJ ??= await fetch('data/projekte.json').then((r) => r.json());
+  const PI = Object.fromEntries(PRJ.felder.map((f, i) => [f, i])), oi = PRJ.werte.org.indexOf(o.id);
+  const fhRows = PRJ.zeilen.filter((z) => z[PI.src] === 1 && z[PI.org] === oi).map((z) => ({ _fh: z[PI.nr], titel: z[PI.titel], start: z[PI.start], ende: z[PI.ende], chf: null,
+    geldgeber: PRJ.werte.ag[z[PI.ag]], status: z[PI.laufend] ? 'In Bearbeitung' : 'Abgeschlossen', _y: z[PI.jahr], _b: 'ohne Angabe (Projektseite der FH)', _src: 'Projektseite der FH' }));
+  const all = [...ARP[k].map((p) => ({ ...p, _y: +String(p.start).slice(0, 4) || null, _b: (p.bereich || '').replace(/^\d+\s*/, '').replace('Förderbereich ', '') || 'ohne Angabe', _src: 'ARAMIS (Bund)' })), ...fhRows]
+    .map((p) => ({ ...p, _s: p.status === 'In Bearbeitung' ? 'laufend' : 'abgeschlossen', _c: p.chf == null ? 'ohne Betrag' : p.chf < 100000 ? '< 100\'000' : p.chf < 1e6 ? '100\'000 – 1 Mio.' : '> 1 Mio.',
+      _q: `${p.titel} ${p.nr || ''} ${p.kurz || ''}`.toLowerCase() }))
+    .sort((a, b) => String(b.start || '').localeCompare(String(a.start || '')));
+  const nAr = ARP[k].length, nFh = fhRows.length;
+  const F = { q: '', y0: null, y1: null, s: null, b: null, g: null, c: null, src: null };
+  const FACETS = [['src', 'Quelle', '_src'], ['s', 'Status', '_s'], ['b', 'Bereich', '_b'], ['g', 'Geldgeber', 'geldgeber'], ['c', 'Bewilligt CHF', '_c']];
   const C_ORDER = ['< 100\'000', '100\'000 – 1 Mio.', '> 1 Mio.', 'ohne Betrag'];
   const pass = (p, skip) => (!F.q || p._q.includes(F.q)) && (skip === 'y' || F.y0 == null || (p._y >= F.y0 && p._y <= F.y1))
     && FACETS.every(([key, , fld]) => skip === key || F[key] == null || p[fld] === F[key]);
   const years = [...new Set(all.map((p) => p._y).filter(Boolean))].sort((a, b) => a - b);
   let f = all, shown = 0, lastY = null;
-  card(el, { title: `Projekte der ${o.kurz} in ARAMIS`, sub: `${fmt(all.length)} Projekte seit 2000 · Maus über ein Projekt für das Wichtigste, Klick für Details`,
-    kz: ['K-PRJ-06'], src: ['aramis'], srcline: AR_SRC,
+  card(el, { title: `Projekte der ${o.kurz}`, sub: `${fmt(all.length)} Projekte seit 2000: ${fmt(nAr)} in ARAMIS (Bund)${nFh ? `, ${fmt(nFh)} weitere von der Projektseite der ${o.kurz}` : ''} · Maus über ein Projekt für das Wichtigste, Klick für Details`,
+    kz: ['K-PRJ-06'], src: ['aramis'], srcline: `${AR_SRC}${nFh ? ' · weitere Projekte: Projektseiten bzw. Forschungsportal der Hochschule (ohne Beträge)' : ''}`,
     draw: (b) => {
       b.innerHTML = `<div class="pf2"><div class="pf2-top"><label class="pf2-q"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2"/></svg>
             <input type="search" placeholder="Titel, Nummer oder Stichwort …" aria-label="Projekte durchsuchen"></label>
@@ -733,7 +763,9 @@ async function projectList(el, o) {
           <div class="pf-facets pf2-f"></div></div></div>
         <ul class="plist pscroll"></ul>`;
       const ul = $('.plist', b), hist = $('.pf-hist', b), fac = $('.pf-facets', b), nEl = $('.pf-n', b), reset = $('.pf-reset', b);
-      const item = (p, i) => `<li tabindex="0" role="button" data-i="${i}" data-tip="${esc(pTip(p))}"><div class="pt"><b>${esc(p.titel || '(ohne Titel)')}</b>${arLink(p)}</div><span>${esc(p.nr)} · ${esc(p.geldgeber)} · ${dat(p.start)} – ${dat(p.ende)} · ${chf(p.chf)} · ${esc(p.status || '')}${p.konf === 'medium' ? ' · Zuordnung mittel' : ''}</span></li>`;
+      const item = (p, i) => (p._fh
+        ? `<li tabindex="0" role="button" data-i="${i}" data-tip="${esc(`<b>${esc(p.titel)}</b><br><span class=tmuted>Projektseite der ${esc(o.kurz)} · ${esc(p.geldgeber)}</span><br>${p.start ? dat(p.start) : '–'} – ${p.ende ? dat(p.ende) : '–'} · ${p._s}<br><span class=tmuted>Klicken für Details</span>`)}"><div class="pt"><b>${esc(p.titel || '(ohne Titel)')}</b><span class="pl-src">FH-Seite</span></div><span>${esc(p.geldgeber)} · ${p.start ? dat(p.start) : '–'} – ${p.ende ? dat(p.ende) : '–'} · ${p._s}</span></li>`
+        : `<li tabindex="0" role="button" data-i="${i}" data-tip="${esc(pTip(p))}"><div class="pt"><b>${esc(p.titel || '(ohne Titel)')}</b>${arLink(p)}</div><span>${esc(p.nr)} · ${esc(p.geldgeber)} · ${dat(p.start)} – ${dat(p.ende)} · ${chf(p.chf)} · ${esc(p.status || '')}${p.konf === 'medium' ? ' · Zuordnung mittel' : ''}</span></li>`);
       const more = () => { if (shown >= f.length) return; ul.insertAdjacentHTML('beforeend', f.slice(shown, shown + 40).map((p, j) => item(p, shown + j)).join('')); shown = Math.min(f.length, shown + 40); };
       const render = () => {
         f = all.filter((p) => pass(p));
@@ -769,11 +801,11 @@ async function projectList(el, o) {
       reset.onclick = () => { Object.keys(F).forEach((x) => (F[x] = x === 'q' ? '' : null)); $('input', b).value = ''; lastY = null; render(); };
       $('input', b).oninput = (e) => { F.q = e.target.value.toLowerCase(); render(); };
       ul.onscroll = () => { if (ul.scrollTop + ul.clientHeight > ul.scrollHeight - 200) more(); };
-      const pick = (e) => { const li = e.target.closest('li[data-i]'); if (li && !e.target.closest('a')) openProject(o, f[+li.dataset.i], li); };
+      const pick = (e) => { const li = e.target.closest('li[data-i]'); if (!li || e.target.closest('a')) return; const p = f[+li.dataset.i]; if (p._fh) openFhProject(o, p._fh, li); else openProject(o, p, li); };
       ul.onclick = pick; ul.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(e); } };
       render();
     },
-    table: () => tableHtml(['Nr.', 'Titel', 'Geldgeber', 'Start', 'Ende', 'CHF', 'Status', 'Bereich'], all.filter((p) => pass(p)).map((p) => [p.nr, p.titel, p.geldgeber, p.start, p.ende, p.chf ?? '', p.status, p._b])) });
+    table: () => tableHtml(['Quelle', 'Nr.', 'Titel', 'Geldgeber', 'Start', 'Ende', 'CHF', 'Status', 'Bereich'], all.filter((p) => pass(p)).map((p) => [p._src, p.nr || '', p.titel, p.geldgeber, p.start, p.ende, p.chf ?? '', p.status, p._b])) });
 }
 
 function finAll() {
@@ -1340,7 +1372,7 @@ async function pagePartner(id) {
 
 async function pageProjects() {
   main.innerHTML = band('<a href="#/">Start</a> › Projekte', 'Projekte', 'Welche Forschungsprojekte machen die Fachhochschulen?',
-    'Alle Projekte mit FH-Beteiligung in ARAMIS, der Forschungsdatenbank des Bundes. Jedes Diagramm ist auch ein Filter: Klick auf einen Balken grenzt alle anderen Ansichten ein.')
+    'Alle Projekte mit FH-Beteiligung in ARAMIS, der Forschungsdatenbank des Bundes, dazu die weiteren Projekte aus den Projektdatenbanken der Fachhochschulen. Jedes Diagramm ist auch ein Filter: Klick auf einen Balken grenzt alle anderen Ansichten ein.')
     + `<div class="wrap page"><div class="pj-bar" id="pjbar"></div><div id="pjtiles"></div>
       <div class="grid2"><div id="pjyear"></div><div id="pjsz"></div></div>
       <div class="grid2"><div id="pjorg"></div><div id="pjins"></div></div>
@@ -1349,10 +1381,10 @@ async function pageProjects() {
       <p class="note">Projektpartner (Firmen, weitere Hochschulen): siehe <a href="#/partner">Partner</a>. Die Beteiligten werden schrittweise von den ARAMIS-Projektseiten abgerufen.</p></div>`;
   PRJ ??= await fetch('data/projekte.json').then((r) => r.json());
   const W = PRJ.werte, Z = PRJ.zeilen, I = Object.fromEntries(PRJ.felder.map((f, i) => [f, i]));
-  const F = { org: null, ag: null, ins: null, fb: null, th: null, sz: null, y0: null, y1: null, q: '', lauf: null };
+  const F = { org: null, ag: null, ins: null, fb: null, th: null, sz: null, src: null, y0: null, y1: null, q: '', lauf: null };
   let M = 'n', lastY = null;
-  const KEYS = ['org', 'ag', 'ins', 'fb', 'th', 'sz'];
-  const LAB = { org: 'Hochschule', ag: 'Geldgeber', ins: 'Instrument', fb: 'Innosuisse-Förderbereich', th: 'Thema', sz: 'Bewilligt CHF' };
+  const KEYS = ['org', 'ag', 'ins', 'fb', 'th', 'sz', 'src'];
+  const LAB = { org: 'Hochschule', ag: 'Geldgeber', ins: 'Instrument', fb: 'Innosuisse-Förderbereich', th: 'Thema', sz: 'Bewilligt CHF', src: 'Quelle' };
   const name = (k, i) => (k === 'org' ? (orgById(W.org[i])?.kurz || W.org[i]) : W[k][i] || 'ohne Angabe');
   const pass = (z, skip) => KEYS.every((k) => skip === k || F[k] == null || z[I[k]] === F[k])
     && (skip === 'y' || F.y0 == null || (z[I.jahr] >= F.y0 && z[I.jahr] <= F.y1))
@@ -1361,7 +1393,7 @@ async function pageProjects() {
   const fmtM = (v) => (M === 'n' ? fmt(v) : v >= 1e6 ? `${fmt(v / 1e6, v >= 1e8 ? 0 : 1)} Mio.` : fmt(v));
   const agg = (k, skip = k) => { const a = new Map(); Z.forEach((z) => { if (pass(z, skip)) a.set(z[I[k]], (a.get(z[I[k]]) || 0) + val(z)); }); return a; };
   const unitL = () => (M === 'n' ? 'Projekte' : 'CHF bewilligt');
-  const PSRC = `Quelle: <a href="https://www.aramis.admin.ch" target="_blank" rel="noopener">ARAMIS – www.aramis.admin.ch</a>, Full Export ${esc(PRJ.stand.split('-').reverse().join('.'))} · FH-Zuordnung über Kontaktadresse · ab 2023 untererfasst`;
+  const PSRC = `Quelle: <a href="https://www.aramis.admin.ch" target="_blank" rel="noopener">ARAMIS – www.aramis.admin.ch</a>, Full Export ${esc(PRJ.stand.split('-').reverse().join('.'))} · FH-Zuordnung über Kontaktadresse · ab 2023 untererfasst · weitere Projekte: Projektdatenbanken und Forschungsportale der FH (ohne Beträge; schon mit ARAMIS verknüpfte nicht doppelt)`;
   const set = (k, v) => { F[k] = F[k] === v ? null : v; draw(); };
 
   function bars(el, k, title, sub, { order = null, limit = 0, signet = false } = {}) {
@@ -1434,7 +1466,11 @@ async function pageProjects() {
       draw: (b) => {
         b.innerHTML = `<div class="pf-top"><input type="search" placeholder="In Titeln und Nummern suchen …" value="${esc(F.q)}" aria-label="Projekte durchsuchen"></div><ul class="plist pscroll"></ul>`;
         const ul = $('.plist', b), inp = $('input', b);
-        const item = (z, i) => `<li tabindex="0" role="button" data-i="${i}" data-tip="${esc(`<b>${esc(z[I.titel])}</b><br><span class=tmuted>${esc(z[I.nr])} · ${esc(name('org', z[I.org]))}</span><br>${dat(z[I.start])} – ${dat(z[I.ende])} · ${z[I.chf] ? 'CHF ' + fmt(z[I.chf]) : 'Betrag nicht angegeben'}<br>${esc(W.ins[z[I.ins]])}${W.fb[z[I.fb]] ? ' · ' + esc(W.fb[z[I.fb]]) : ''} · ${esc(W.th[z[I.th]])}<br><span class=tmuted>Klicken für Details</span>`)}">
+        const item = (z, i) => z[I.src] === 1
+          ? `<li tabindex="0" role="button" data-i="${i}" data-tip="${esc(`<b>${esc(z[I.titel])}</b><br><span class=tmuted>${esc(name('org', z[I.org]))} · Projektseite der FH</span><br>${z[I.start] ? dat(z[I.start]) : '–'} – ${z[I.ende] ? dat(z[I.ende]) : '–'} · ${esc(W.ag[z[I.ag]])}<br><span class=tmuted>Klicken für Details</span>`)}">
+          <div class="pt"><b>${signetImg(W.org[z[I.org]], 32)} ${esc(z[I.titel] || '(ohne Titel)')}</b><span class="pl-src">FH-Seite</span></div>
+          <span>${esc(W.ag[z[I.ag]])} · ${z[I.start] ? dat(z[I.start]) : '–'} – ${z[I.ende] ? dat(z[I.ende]) : '–'}${z[I.laufend] ? ' · laufend' : ''}</span></li>`
+          : `<li tabindex="0" role="button" data-i="${i}" data-tip="${esc(`<b>${esc(z[I.titel])}</b><br><span class=tmuted>${esc(z[I.nr])} · ${esc(name('org', z[I.org]))}</span><br>${dat(z[I.start])} – ${dat(z[I.ende])} · ${z[I.chf] ? 'CHF ' + fmt(z[I.chf]) : 'Betrag nicht angegeben'}<br>${esc(W.ins[z[I.ins]])}${W.fb[z[I.fb]] ? ' · ' + esc(W.fb[z[I.fb]]) : ''} · ${esc(W.th[z[I.th]])}<br><span class=tmuted>Klicken für Details</span>`)}">
           <div class="pt"><b>${signetImg(W.org[z[I.org]], 32)} ${esc(z[I.titel] || '(ohne Titel)')}</b>${arLink({ nr: z[I.nr] })}</div>
           <span>${esc(z[I.nr])} · ${esc(W.ins[z[I.ins]])} · ${dat(z[I.start])} – ${dat(z[I.ende])} · ${chf(z[I.chf])}${z[I.laufend] ? ' · laufend' : ''}</span></li>`;
         const more = () => { if (shown >= f.length) return; ul.insertAdjacentHTML('beforeend', f.slice(shown, shown + 40).map((z, j) => item(z, shown + j)).join('')); shown = Math.min(f.length, shown + 40); };
@@ -1442,10 +1478,11 @@ async function pageProjects() {
         ul.onscroll = () => { if (ul.scrollTop + ul.clientHeight > ul.scrollHeight - 200) more(); };
         let tm; inp.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { F.q = inp.value.toLowerCase(); draw(); $('#pjlist input')?.focus(); }, 250); };
         const pick = async (e) => { const li = e.target.closest('li[data-i]'); if (!li || e.target.closest('a')) return; const z = f[+li.dataset.i], oid = W.org[z[I.org]], k = short(oid);
+          if (z[I.src] === 1) { openFhProject(orgById(oid), z[I.nr], li); return; }
           ARP[k] ??= await (await fetch(`data/aramis/${k}.json`)).json(); const p = ARP[k].find((x) => x.nr === z[I.nr]); if (p) openProject(orgById(oid), p, li); };
         ul.onclick = pick; ul.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(e); } };
       },
-      table: () => tableHtml(['Nr.', 'Titel', 'Hochschule', 'Start', 'CHF', 'Instrument', 'Thema'], f.map((z) => [z[I.nr], z[I.titel], name('org', z[I.org]), z[I.start], z[I.chf] ?? '', W.ins[z[I.ins]], W.th[z[I.th]]])) });
+      table: () => tableHtml(['Quelle', 'Nr.', 'Titel', 'Hochschule', 'Start', 'CHF', 'Instrument', 'Thema'], f.map((z) => [W.src[z[I.src]], z[I.src] === 1 ? '' : z[I.nr], z[I.titel], name('org', z[I.org]), z[I.start], z[I.chf] ?? '', W.ins[z[I.ins]], W.th[z[I.th]]])) });
   }
 
   function draw() {
@@ -1453,14 +1490,17 @@ async function pageProjects() {
     const med = withC.length ? withC[Math.floor(withC.length / 2)] : null, lauf = f.filter((z) => z[I.laufend]).length;
     const act = [...KEYS.filter((k) => F[k] != null).map((k) => [k, `${LAB[k]}: ${name(k, F[k])}`]), ...(F.y0 != null ? [['y', `Start ${F.y0 === F.y1 ? F.y0 : `${F.y0}–${F.y1}`}`]] : []),
       ...(F.lauf != null ? [['lauf', 'nur laufende']] : []), ...(F.q ? [['q', `Suche «${F.q}»`]] : [])];
-    $('#pjbar').innerHTML = `<span class="seg" role="group" aria-label="Messgrösse"><button type="button" data-m="n" aria-pressed="${M === 'n'}">Anzahl Projekte</button><button type="button" data-m="chf" aria-pressed="${M === 'chf'}">Bewilligte CHF</button></span>
+    const nS = [0, 1].map((v) => Z.filter((z) => z[I.src] === v && pass(z, 'src')).length);
+    $('#pjbar').innerHTML = `<span class="seg" role="group" aria-label="Quelle"><button type="button" data-src="" aria-pressed="${F.src == null}">alle Projekte</button><button type="button" data-src="0" aria-pressed="${F.src === 0}" data-tip="Forschungsdatenbank des Bundes: vom Bund geförderte Projekte, mit Beträgen">ARAMIS (Bund) <small>${fmt(nS[0])}</small></button><button type="button" data-src="1" aria-pressed="${F.src === 1}" data-tip="Weitere Projekte aus den Projektdatenbanken der FH: Auftrags-, Dienstleistungs- und intern finanzierte Projekte; ohne Beträge">Projektseiten der FH <small>${fmt(nS[1])}</small></button></span>
+      <span class="seg" role="group" aria-label="Messgrösse"><button type="button" data-m="n" aria-pressed="${M === 'n'}">Anzahl Projekte</button><button type="button" data-m="chf" aria-pressed="${M === 'chf'}">Bewilligte CHF</button></span>
       <span class="pj-act">${act.length ? act.map(([k, l]) => `<button type="button" class="chipf on" data-k="${k}">${esc(l)} ×</button>`).join('') + '<button type="button" class="pf-reset" data-k="all">alle Filter löschen</button>' : '<span class="small muted">Kein Filter aktiv – Klick auf Balken, Jahre oder Felder filtert.</span>'}</span>`;
     $('#pjbar').querySelectorAll('[data-m]').forEach((x) => (x.onclick = () => { M = x.dataset.m; LM = null; draw(); }));
+    $('#pjbar').querySelectorAll('[data-src]').forEach((x) => (x.onclick = () => { F.src = x.dataset.src === '' ? null : +x.dataset.src; draw(); }));
     $('#pjbar').querySelectorAll('[data-k]').forEach((x) => (x.onclick = () => { const k = x.dataset.k;
       if (k === 'all') { Object.keys(F).forEach((y) => (F[y] = y === 'q' ? '' : null)); } else if (k === 'y') { F.y0 = F.y1 = null; } else if (k === 'q') F.q = ''; else F[k] = null; draw(); }));
     $('#pjtiles').innerHTML = `<div class="tiles">
       <div class="tile"><div class="v">${fmt(f.length)}</div><div class="l">Projekte</div><div class="d">seit 2000, mit FH-Beteiligung</div></div>
-      <div class="tile"><div class="v">${fmt(sum / 1e6, sum >= 1e8 ? 0 : 1)} Mio.</div><div class="l">bewilligte Gesamtkosten CHF</div><div class="d">ganzes Projekt, nicht nur Anteil der FH</div></div>
+      <div class="tile"><div class="v">${fmt(sum / 1e6, sum >= 1e8 ? 0 : 1)} Mio.</div><div class="l">bewilligte Gesamtkosten CHF</div><div class="d">ganzes Projekt, nicht nur Anteil der FH · nur ARAMIS</div></div>
       <div class="tile"><div class="v">${med ? fmt(med) : '–'}</div><div class="l">typisches Projekt (Median CHF)</div><div class="d">die Hälfte ist kleiner, die Hälfte grösser</div></div>
       <button type="button" class="tile tbtn ${F.lauf ? 'on' : ''}" id="pjlauf"><div class="v">${fmt(lauf)}</div><div class="l">laufende Projekte</div><div class="d">${F.lauf ? 'Klick: wieder alle zeigen' : 'Klick: nur laufende zeigen'}</div></button></div>`;
     $('#pjlauf').onclick = () => { F.lauf = F.lauf ? null : 1; draw(); };
@@ -1469,7 +1509,7 @@ async function pageProjects() {
     bars($('#pjorg'), 'org', 'Welche Hochschulen?', 'Projekte nach Hochschule', { signet: true });
     bars($('#pjins'), 'ins', 'Wer fördert – mit welchem Instrument?', 'Innosuisse-Instrumente (aus der Projektnummer) und weitere Geldgeber', { limit: 9 });
     bars($('#pjth'), 'th', 'Welche Themen?', 'Innosuisse-Förderbereich aus der Projektnummer, sonst ARAMIS-Bereich', { limit: 10 });
-    bars($('#pjag'), 'ag', 'Welche Bundesstelle?', 'Fördernde Stelle des Bundes laut ARAMIS', { limit: 10 });
+    bars($('#pjag'), 'ag', 'Wer finanziert?', 'ARAMIS: fördernde Bundesstelle · Projektseiten der FH: genannte Geldgeber, gruppiert', { limit: 10 });
     bars($('#pjsz'), 'sz', 'Wie gross sind die Projekte?', 'bewilligte Gesamtkosten', { order: ["< 20'000", "20'000–100'000", "100'000–300'000", "300'000–1 Mio.", '> 1 Mio.', 'ohne Betrag'] });
     landscape($('#pjmap'));
     list($('#pjlist'));

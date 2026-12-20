@@ -824,3 +824,6 @@ a .hk-kt { cursor: pointer; }
 /* participants: fixed columns role | logo | text, so names line up */
 .pbet2 li { display: grid; grid-template-columns: 96px 46px 1fr; column-gap: 8px; align-items: start; }
 .pbet2 .pb-tags { flex-wrap: wrap; row-gap: 3px; } .pbet2 .pb-lg { display: flex; align-items: center; min-height: 17px; } .pbet2 .pb-lg img { height: 16px; width: auto; max-width: 46px; object-fit: contain; }
+/* FH projects from the FHs' own project pages */
+.pl-src { flex: none; font: 600 .62rem var(--fd); text-transform: uppercase; letter-spacing: .03em; padding: 1px 6px; border-radius: 4px; background: #eef3ec; color: #3d6b35; margin-left: 6px; align-self: center; }
+.pbet2.pbet-fh li { grid-template-columns: 96px 1fr; }
