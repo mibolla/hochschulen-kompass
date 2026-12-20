@@ -778,7 +778,7 @@ function betHtml(b) {
   return `<h3>Beteiligte laut ARAMIS <span class="small muted">(${rows.length})</span></h3><ul class="pbet2">${rows.map((x) => `<li><span class="pb-tags">${x.roles.map((r) => `<button type="button" class="pb-t ${ord({ roles: [r] }) === 2 ? 'u' : 'f'}" data-pop="${BETPOP.push({ ...x, role: r }) - 1}" data-tip="${esc(roleTip(r, x))}">${esc(RSHORT[r] || r)}</button>`).join('')}</span>
     <span class="pb-lg">${x.typ === 'FH' && orgById(x.id) ? `<a href="#/org/${short(x.id)}" tabindex="-1" aria-hidden="true">${signetImg(x.id, 18) || ''}</a>` : ''}</span><span class="pb-tx">${x.typ === 'FH' && orgById(x.id) ? `<a class="pb-fh" href="#/org/${short(x.id)}"><b>${esc(x.o)}</b></a>` : x.id && x.typ !== 'FH' ? `<a class="pb-pa" href="#/partner/${encodeURIComponent(x.id)}" title="Partnerseite: alle Projekte mit FH"><b>${esc(x.o || '–')}</b></a>` : `<b>${esc(x.o || '–')}</b>`}${x.typ && x.typ !== 'FH' && x.typ !== 'Andere' ? ` <span class="pb-ty">${esc(x.typ === 'Firma' ? 'Firma · UID' : x.typ)}</span>` : ''}${x.e && x.e.length > 2 ? ` · ${esc(x.e)}` : ''}${x.ort ? ` <span class="muted">· ${esc(x.ort)}</span>` : ''}${x.p ? ` <span class="muted">· ${esc(x.p)}</span>` : ''}</span></li>`).join('')}</ul>`;
 }
-const DEPR = { 'R-DEP-01': 'Kontaktadresse nennt das Departement bzw. die Schule', 'R-DEP-02': 'Institut gehört laut Hochschule zu diesem Departement', 'R-DEP-03': 'Fachgebiet des Instituts passt nur zu diesem Departement', 'R-DEP-04': 'über das verknüpfte FH-Projekt der Hochschule', 'R-DEP-05': 'Titel oder Zusammenfassung nennt das Departement', 'R-DEP-06': 'früherer Schul-, Campus- oder Institutsname, von Hand zugeordnet' };
+const DEPR = { 'R-DEP-01': 'Kontaktadresse nennt das Departement bzw. die Schule', 'R-DEP-02': 'Institut gehört laut Hochschule zu diesem Departement', 'R-DEP-03': 'Fachgebiet des Instituts passt nur zu diesem Departement', 'R-DEP-04': 'über das verknüpfte FH-Projekt der Hochschule', 'R-DEP-05': 'Titel oder Zusammenfassung nennt das Departement', 'R-DEP-06': 'früherer Schul-, Campus- oder Institutsname bzw. Name der Abteilung, von Hand zugeordnet', 'R-DEP-07': 'Standortadresse gehört zu diesem Departement', 'R-DEP-08': 'die Gesuchstellerin bzw. der Gesuchsteller arbeitet laut Projekten und Publikationen der Hochschule in diesem Departement' };
 // contact person → department and institute, from FH project pages, FH publications and ARAMIS addresses (ADR-010)
 function kUnitHtml(u) {
   if (!u) return '';
@@ -790,7 +790,7 @@ function kUnitHtml(u) {
 function depHtml(dep, x) {
   if (!dep) return `<span class="muted" data-tip="${esc(`Kein Departement erkennbar${x?.k_einheit ? `<br>Kontaktadresse: ${esc(x.k_einheit)}` : ''}`)}">Departement nicht zuordenbar</span>`;
   const [, name, rule, c, ein] = dep, [bl, cl] = cBand(c);
-  return `<span class="kb ${cl}" data-tip="${esc(`<b>Zuordnung ${bl}</b> · Konfidenz ${fmt(c, 2)}<br>${esc(DEPR[rule] || rule)}${ein ? `<br>Kontaktadresse: ${esc(ein)}` : ''}`)}">${c >= 0.85 ? '✓' : '≈'}</span> ${esc(name)}`;
+  return `<span class="kb ${cl}" data-tip="${esc(`<b>Zuordnung ${bl}</b> · Konfidenz ${fmt(c, 2)}<br>${esc(DEPR[rule] || rule)}${ein && rule !== 'R-DEP-08' ? `<br>${rule === 'R-DEP-04' ? 'Einheit laut Projektseite der Hochschule' : rule === 'R-DEP-05' ? 'Beleg' : 'Angabe der Quelle'}: ${esc(ein)}` : ''}`)}">${c >= 0.85 ? '✓' : '≈'}</span> ${esc(name)}`;
 }
 function textHtml(x, title, aid) {
   const same = (t) => (t || '').trim().toLowerCase() === (title || '').trim().toLowerCase();
@@ -870,12 +870,13 @@ async function openEuProject(o, p, li) {
   EXTD['cordis' + k + '_d'] ??= await (await fetch(`data/cordis/${k}_details.json`)).json();
   const q = EXTD['cordis' + k + '_d'][p.nr] || {}, eur = (v) => (!v ? '–' : `EUR ${fmt(v)}`);
   const ours = (id) => id && orgById(id);
-  body.innerHTML = `<p class="eyebrow">Projekt · ${esc(o.kurz)} · EU (${esc(q.programm || p.geb)})</p><h2 id="drawer-h">${esc(p.titel || '(ohne Titel)')}</h2>
+  const depN = q.dep?.[1] || (p._dep && p._dep !== 'nicht zuordenbar' ? p._dep : '');
+  body.innerHTML = `<p class="eyebrow">Projekt · ${esc(o.kurz)}${depN ? ` · ${esc(depN.replace(/^(Departement|Dipartimento|Department)\s+/, ''))}` : ''} · EU (${esc(q.programm || p.geb)})</p><h2 id="drawer-h">${esc(p.titel || '(ohne Titel)')}</h2>
     <p class="pmeta">${q.akronym ? `<span class="pm-nr">${esc(q.akronym)}</span>` : ''}<span class="pm-c">${esc(p.instr)}</span><span class="pm-c ${p._s === 'laufend' ? 'on' : ''}">${p._s}</span>${q.url ? `<a class="arl" href="${esc(q.url)}" target="_blank" rel="noopener">CORDIS ↗</a>` : ''}</p>
     <dl class="facts2"><div><dt>Laufzeit</dt><dd>${dat(p.start)} – ${dat(p.ende)}</dd></div><div><dt>Rolle der ${esc(o.kurz)}</dt><dd>${esc(p.rolle)}</dd></div>
       <div><dt>EU-Beitrag an die ${esc(o.kurz)}</dt><dd>${eur(p.eur)}${p.rolle === 'Assoziierter Partner' ? '<br><span class="small muted">assoziiert: oft ohne EU-Geld, 2021–2024 meist vom Bund (SBFI) finanziert</span>' : ''}</dd></div>
       <div><dt>Projekt gesamt</dt><dd>${eur(q.kosten_eur)}<br><span class="small muted">EU-Beitrag max. ${eur(q.eu_max_eur)}</span></dd></div>
-      ${p._dep && p._dep !== 'nicht zuordenbar' ? `<div class="w"><dt>Departement der ${esc(o.kurz)}</dt><dd>${esc(p._dep)}</dd></div>` : ''}
+      ${q.dep ? `<div class="w"><dt>Departement der ${esc(o.kurz)}</dt><dd>${depHtml(q.dep)}</dd></div>` : p._dep && p._dep !== 'nicht zuordenbar' ? `<div class="w"><dt>Departement der ${esc(o.kurz)}</dt><dd>${esc(p._dep)}</dd></div>` : ''}
       ${q.ausschreibung ? `<div class="w"><dt>Ausschreibung</dt><dd>${esc(q.ausschreibung)}</dd></div>` : ''}</dl>
     <h3>Ziel des Projekts</h3>${q.abstract ? `<div class="pabs-w"><p class="pabs">${esc(q.abstract)}</p></div>` : '<p class="muted">Keine Beschreibung in CORDIS.</p>'}
     ${q.stichworte ? `<p class="pkw">${q.stichworte.split(/\s*[,;]\s*/).filter(Boolean).slice(0, 20).map((w) => `<span>${esc(w)}</span>`).join('')}</p>` : ''}
@@ -893,13 +894,14 @@ async function openExtProject(o, p, li) {
   const RS = { 'Gesuchsteller:in': 'Gesuch', 'Mitgesuchsteller:in': 'Mitgesuch', 'Gesuchsteller:in im Ausland': 'Gesuch Ausland', Projektpartner: 'Partner', Praxispartner: 'Praxis', Kontaktperson: 'Kontakt', Mitarbeit: 'Mitarbeit' };
   const ps = (q.personen || []).map(([r, n, inst]) => ({ role: RS[r] || r, name: n, sub: inst }));
   const grp = {}; ps.forEach((x) => (grp[x.role] ??= []).push(x));
-  body.innerHTML = `<p class="eyebrow">Projekt · ${esc(o.kurz)} · SNF</p><h2 id="drawer-h">${esc(p.titel || '(ohne Titel)')}</h2>
+  const depS = q.dep?.[1] || (p._dep && p._dep !== 'nicht zuordenbar' ? p._dep : '');
+  body.innerHTML = `<p class="eyebrow">Projekt · ${esc(o.kurz)}${depS ? ` · ${esc(depS.replace(/^(Departement|Dipartimento|Department)\s+/, ''))}` : ''} · SNF</p><h2 id="drawer-h">${esc(p.titel || '(ohne Titel)')}</h2>
     ${q.titel_en && q.titel_en !== p.titel ? `<p class="small muted">${esc(q.titel_en)}</p>` : ''}
     <p class="pmeta"><span class="pm-nr">${esc(p.nr)}</span><span class="pm-c">${esc(p.instr)}</span><span class="pm-c ${p._s === 'laufend' ? 'on' : ''}">${p._s}</span>${q.url ? `<a class="arl" href="${esc(q.url)}" target="_blank" rel="noopener">SNF-Datenportal ↗</a>` : ''}</p>
     <dl class="facts2"><div><dt>Laufzeit</dt><dd>${dat(p.start)} – ${dat(p.ende)}</dd></div><div><dt>Bewilligt (ganzes Projekt)</dt><dd>${p.chf ? `CHF ${fmt(p.chf)}` : '–'}</dd></div>
       <div class="w"><dt>Rolle der ${esc(o.kurz)}</dt><dd>${esc(p.rolle)}${p.konf < 1 ? '<br><span class="small muted">abgeleitet aus der heutigen Zugehörigkeit einer beteiligten Person (Personenliste des SNF)</span>' : ''}</dd></div>
       <div class="w"><dt>Hauptinstitution laut SNF</dt><dd>${esc(q.institution || '–')}${q.institut ? `<br><span class="small muted">${esc(q.institut)}</span>` : ''}</dd></div>
-      ${p._dep && p._dep !== 'nicht zuordenbar' ? `<div class="w"><dt>Departement der ${esc(o.kurz)}</dt><dd>${esc(p._dep)}<br><span class="small muted">zugeordnet über das Institut laut SNF</span></dd></div>` : ''}
+      ${q.dep ? `<div class="w"><dt>Departement der ${esc(o.kurz)}</dt><dd>${depHtml(q.dep)}</dd></div>` : p._dep && p._dep !== 'nicht zuordenbar' ? `<div class="w"><dt>Departement der ${esc(o.kurz)}</dt><dd>${esc(p._dep)}<br><span class="small muted">zugeordnet über das Institut laut SNF</span></dd></div>` : ''}
       <div class="w"><dt>Disziplin</dt><dd>${esc(q.disziplin || p.geb || '–')}</dd></div></dl>
     <h3>Zusammenfassung</h3>${q.abstract ? `<div class="pabs-w"><p class="pabs">${esc(q.abstract)}</p></div>` : '<p class="muted">Keine Zusammenfassung im SNF-Datenportal.</p>'}
     ${q.stichworte ? `<p class="pkw">${q.stichworte.split(/\s*;\s*/).filter(Boolean).map((w) => `<span>${esc(w)}</span>`).join('')}</p>` : ''}
