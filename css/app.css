@@ -876,3 +876,6 @@ a .hk-kt { cursor: pointer; }
 .thw button { border: 0; background: none; padding: 1px 2px; color: #1f5fa8; cursor: pointer; font-family: var(--fd); }
 .thw button:hover { text-decoration: underline; } .thw button.on { background: #1d2a33; color: #fff; border-radius: 999px; padding: 2px 10px; font-size: .8rem; }
 .plist .pt .arl { margin-left: 8px; }
+/* SNF as third project source (orange) */
+.srcsw .srcb.s.on { color: #a8551b; border-color: #d9822b; background: #fdf3ea; }
+.pf-hist .stk i.s { background: #d9822b; } .hist-leg i.s { background: #d9822b; } .pl-src.s { background: #fdf3ea; color: #a8551b; }
