@@ -1623,9 +1623,9 @@ async function pageProjects() {
     const sel = F[k];
     card(el, { title, sub: `${sub} · ${unitL()}`, kz: ['K-PRJ-07'], src: ['aramis'], srcline: PSRC,
       draw: (b) => {
-        b.innerHTML = `<div class="fbars ${sel != null ? 'has-sel' : ''}">${rows.map(([i, v]) => `<button type="button" class="fb-row ${sel === i ? 'on' : ''}" data-i="${i}"
+        b.innerHTML = `<div class="fbars ${sel != null ? 'has-sel' : ''} ${signet ? 'sig' : ''}">${rows.map(([i, v]) => `<button type="button" class="fb-row ${sel === i ? 'on' : ''}" data-i="${i}"
             data-tip="${esc(`<b>${esc(name(k, i))}</b><br>${fmtM(v)} ${unitL()} · ${pct(v / total, 0)}<br><span class=tmuted>Klick filtert alle Ansichten</span>`)}">
-            <span class="fb-l">${signet && orgById(W.org[i])?.signet ? signetImg(W.org[i], 36) : ''}${k === 'th' ? thIcon(W.th[i], 16, 'fbl') : ''}<span>${esc(name(k, i))}</span></span>
+            <span class="fb-l">${signet && orgById(W.org[i])?.signet ? `${signetImg(W.org[i], 52)}<span class="sr-only">${esc(name(k, i))}</span>` : `${k === 'th' ? thIcon(W.th[i], 16, 'fbl') : ''}<span>${esc(name(k, i))}</span>`}</span>
             <span class="fb-t"><i style="width:${(100 * v / max).toFixed(1)}%"></i></span><span class="fb-v">${fmtM(v)}</span></button>`).join('')}
           ${rest.length ? `<p class="small muted">+ ${rest.length} weitere mit zusammen ${fmtM(rest.reduce((s, r) => s + r[1], 0))} ${unitL()} – in der Tabelle</p>` : ''}</div>`;
         b.querySelectorAll('.fb-row').forEach((r) => (r.onclick = () => set(k, +r.dataset.i)));
