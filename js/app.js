@@ -1572,6 +1572,32 @@ async function orgChart(el, o) {
 let PRJ = null;
 // ---------- Partner (UC-PA-01): which organisations do research with the FH – per ARAMIS participants, companies identified by UID
 let PART;
+// facts box of a partner: register data (UID-Register, Wikidata) and what the ARAMIS projects show about the collaboration
+function paFacts(o, ps) {
+  const uidF = o.uid ? o.uid.replace(/^CHE(\d{3})(\d{3})(\d{3})$/, 'CHE-$1.$2.$3') : null;
+  const yrs = ps.map((q) => +q[4]).filter(Boolean), y0 = yrs.length ? Math.min(...yrs) : null, y1 = yrs.length ? Math.max(...yrs) : null;
+  const cnt = (k) => { const m = {}; ps.forEach((q) => { const v = q[k]; if (v) m[v] = (m[v] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+  const top = (arr, n = 4) => arr.slice(0, n).map(([k, v]) => `${esc(k.replace(/^\d+\s+/, ''))} <span class="muted">${v}</span>`).join(' · ');
+  const roles = Object.entries(o.rn || {}).sort((a, b) => b[1] - a[1]);
+  const row = (k, v, tip) => (v ? `<dt>${k}${tip ? ` <span class="muted" data-tip="${esc(tip)}">ⓘ</span>` : ''}</dt><dd>${v}</dd>` : '');
+  const reg = [
+    row('Rechtsform', o.rf ? esc(o.rf) : ''),
+    row('Sitz', o.ort ? `${esc(o.ort)}${o.kt && !o.ort.endsWith(' ' + o.kt) ? ` (${esc(o.kt)})` : ''}${o.land && o.land !== 'CH' && o.land !== 'Schweiz' ? ` · ${esc(o.land)}` : ''}` : '',
+      o.ort_q === 'ARAMIS' ? 'Ort laut Angaben in ARAMIS' : 'Rechtssitz laut UID-Register'),
+    row('UID', uidF ? `<a href="https://www.uid.admin.ch/Detail.aspx?uid_id=${esc(o.uid)}" target="_blank" rel="noopener">${esc(uidF)} ↗</a>` : ''),
+    row('Status', [o.us, o.hr].filter(Boolean).map(esc).join(' · '), 'Status im UID-Register und im Handelsregister'),
+    row('Mitarbeitende', o.ma ? `${fmt(o.ma)} weltweit` : '', `laut Wikidata${o.ma_j ? ` (${o.ma_j})` : ''}`),
+    row('Website', o.web ? `<a href="${esc(o.web)}" target="_blank" rel="noopener">${esc(o.web.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))} ↗</a>` : ''),
+  ].join('');
+  const co = [
+    row('Zusammenarbeit', y0 ? (y0 === y1 ? `${y0}` : `${y0}–${y1}`) : '', 'Startjahre der gemeinsamen Projekte mit Fachhochschulen'),
+    row('Rolle in den Projekten', roles.map(([k, v]) => `${esc(k)} <span class="muted">${v}</span>`).join(' · '), 'Rolle der Organisation laut Beteiligtenliste in ARAMIS'),
+    row('Themen (ARAMIS-Bereich)', top(cnt(7))),
+    row('Geldgeber', top(cnt(6), 3)),
+  ].join('');
+  return `<div class="pa-facts"><dl>${reg || '<dt>Register</dt><dd class="muted">kein Eintrag im UID-Register gefunden</dd>'}</dl><dl>${co}</dl></div>`;
+}
+
 async function pagePartner(id) {
   PART ??= await fetch('data/partner.json').then((r) => r.json());
   const O = PART.orgs, PR = PART.projekte, byId = Object.fromEntries(O.map((o) => [o.id, o]));
@@ -1592,7 +1618,8 @@ async function pagePartner(id) {
     const coL = Object.entries(co).sort((a, b) => b[1] - a[1]).slice(0, 15);
     const sum = ps.reduce((a, q) => a + (q[5] || 0), 0);
     el.innerHTML = `<p class="small"><a href="#/partner">← alle Partner</a></p>
-      <div class="pa-head">${logo(o, 56)}<div><h2>${esc(o.n)}</h2><p class="small muted">${esc(TY[o.t] || o.t)}${o.rf ? ` · ${esc(o.rf)}` : ''}${o.ort ? ` · Sitz ${esc(o.ort)}${o.kt && !o.ort.endsWith(' ' + o.kt) ? ` (${esc(o.kt)})` : ''}` : ''}${o.uid ? ` · <a href="https://www.uid.admin.ch/Detail.aspx?uid_id=${esc(o.uid)}" target="_blank" rel="noopener">${esc(o.uid.replace(/^CHE(\d{3})(\d{3})(\d{3})$/, 'CHE-$1.$2.$3'))} ↗</a>` : ''}${o.ma ? ` · <span data-tip="Mitarbeitende weltweit laut Wikidata${o.ma_j ? ` (${esc(o.ma_j)})` : ''}">${fmt(o.ma)} Mitarbeitende</span>` : ''}${o.web ? ` · <a href="${esc(o.web)}" target="_blank" rel="noopener">Website ↗</a>` : ''}</p></div></div>
+      <div class="pa-head">${logo(o, 56)}<div><h2>${esc(o.n)}</h2><p class="small muted">${esc(TY[o.t] || o.t)}${o.rf ? ` · ${esc(o.rf)}` : ''}${o.ort ? ` · ${esc(o.ort)}` : ''}</p></div></div>
+      ${paFacts(o, ps)}
       <div class="tiles3"><div class="tile"><b>${ps.length}</b><span>Projekte mit FH</span></div><div class="tile"><b>${Object.keys(fhc).length}</b><span>Fachhochschulen</span></div><div class="tile"><b>${chfR(sum)}</b><span>bewilligt (Projekt total)</span></div></div>
       <div class="pa-2col"><div class="pa-mainc"><div id="pa-fh"></div><div id="pa-pr"></div></div><aside class="pa-side"><div id="pa-co"></div></aside></div>`;
     card($('#pa-fh'), { title: `Mit welchen Fachhochschulen?`, sub: 'Anzahl gemeinsamer Projekte', src: ['aramis'], srcline: AR_SRC,

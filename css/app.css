@@ -920,3 +920,9 @@ a .hk-kt { cursor: pointer; }
 .typsw .seg a { padding: 5px 14px; border-radius: 999px; color: var(--muted); text-decoration: none; }
 .typsw .seg a:hover { color: var(--ink); }
 .typsw .seg a[aria-current="page"] { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(16, 24, 40, .12); }
+
+/* partner facts (UC partner) */
+.pa-facts{display:grid;grid-template-columns:1fr 1fr;gap:6px 28px;background:#fff;border:1px solid var(--line,#e3e8ec);border-radius:10px;padding:14px 18px;margin:10px 0 16px}
+.pa-facts dl{display:grid;grid-template-columns:max-content 1fr;gap:5px 14px;margin:0;font-size:.88rem;align-content:start}
+.pa-facts dt{color:var(--muted,#5b6872)}.pa-facts dd{margin:0}
+@media (max-width:760px){.pa-facts{grid-template-columns:1fr}}
