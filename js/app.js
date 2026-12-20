@@ -1593,6 +1593,56 @@ async function pagePartner(id) {
   draw();
 }
 
+
+// «Schweiz in EU-Programmen» (UC-FO-01): CORDIS, all Swiss participations as context, FH highlighted; independent of the filters above
+const EU_G = { FH: ['Fachhochschulen', '#1f5fa8'], CSEM: ['CSEM', '#178f7c'], 'Hochschulen & Forschung': ['übrige Hochschulen & Forschung', '#5d6b75'],
+  Unternehmen: ['Unternehmen', '#8f9ba3'], andere: ['öffentliche Hand & andere', '#b9c2c8'], 'ohne Typ': ['ohne Typangabe (v. a. FP5/FP6)', '#dde2e6'] };
+const EU_R = [['koord', 'Koordination', '#5b3fa6'], ['partner', 'Partner', '#8b6fd1'], ['assoz', 'assoziierter Partner', '#c9bcec']];
+async function euOverview(el) {
+  let U;
+  try { U = await (await fetch('data/cordis/uebersicht.json')).json(); } catch (e) { return; }
+  const eurF = (v) => (v >= 1e6 ? `${fmt(v / 1e6, 1)} Mio.` : fmt(v));
+  const src = `Quelle: CORDIS, Europäische Kommission (© Europäische Union, CC BY 4.0), Export abgerufen ${dat(U.stand)} · nur Beteiligte mit Sitz in der Schweiz · Programme FP5 bis Horizon Europe`;
+  const T = U.total;
+  el.innerHTML = `<h2 class="sec">Schweiz in EU-Programmen</h2>
+    <p class="small muted sec-lead">Alle Beteiligungen von Organisationen in der Schweiz an EU-Forschungsprojekten seit FP5 (1998): ${fmt(T.teilnahmen)} Beteiligungen in ${fmt(T.projekte)} Projekten, davon ${fmt(T.fh_teilnahmen)} der Fachhochschulen (${fmt(100 * T.fh_teilnahmen / T.teilnahmen, 1)} %). Unabhängig von den Filtern oben.</p>
+    <div id="eu-y"></div><div class="grid2"><div id="eu-r"></div><div id="eu-e"></div></div>`;
+  const Y = U.jahre; let euAll = true;
+  const euYcfg = { title: 'Wer aus der Schweiz ist an EU-Projekten beteiligt?', sub: 'Beteiligungen nach Startjahr des Projekts · Fachhochschulen unten, übrige Akteure grau zum Vergleich · 2021–2024 war die Schweiz bei Horizon Europe nicht assoziiert', src: [], srcline: src,
+    draw: (b) => {
+      const G = euAll ? U.gruppen : ['FH', 'CSEM'];
+      const W = widthOf(b, 900), H = 250, pl = 46, pr = 8, pt = 10, pb = 24, n = Y.length;
+      const tot = Y.map((_, i) => G.reduce((a, g) => a + U.jy[g][i], 0)), tk = ticksFor(Math.max(...tot, 1)), top = tk.at(-1);
+      const bw = (W - pl - pr) / n, yv = (v) => (H - pb) - (H - pt - pb) * v / top;
+      b.innerHTML = `<div class="eu-top"><div class="seg" role="group" aria-label="Akteure"><button type="button" aria-pressed="${euAll}" data-a="1">alle Akteure</button><button type="button" aria-pressed="${!euAll}" data-a="0">nur Fachhochschulen &amp; CSEM</button></div>
+        <div class="hist-leg">${G.map((g) => `<span><i style="background:${EU_G[g][1]}"></i>${esc(EU_G[g][0])}</span>`).join('')}</div></div>
+        <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gestapelte Säulen: Schweizer Beteiligungen an EU-Projekten nach Jahr und Akteur">
+        ${tk.map((t) => `<line class="grid" x1="${pl}" x2="${W - pr}" y1="${yv(t)}" y2="${yv(t)}"/><text class="ax" x="${pl - 6}" y="${yv(t) + 4}" text-anchor="end">${fmt(t)}</text>`).join('')}
+        ${Y.map((y, i) => { let acc = 0; const x = pl + i * bw + 1;
+          const segs = G.map((g) => { const v = U.jy[g][i]; if (!v) return ''; const y1 = yv(acc), y0 = yv(acc + v); acc += v;
+            return `<rect x="${x}" y="${y0}" width="${Math.max(1, bw - 2)}" height="${Math.max(0, y1 - y0 - (acc < tot[i] ? 1.5 : 0))}" fill="${EU_G[g][1]}" ${g === 'FH' && acc === v ? '' : ''}/>`; }).join('');
+          const tip = `<b>${y}</b>: ${fmt(tot[i])} Beteiligungen<br>${G.filter((g) => U.jy[g][i]).map((g) => `${esc(EU_G[g][0])}: ${fmt(U.jy[g][i])}`).join('<br>')}`;
+          return `<g data-tip="${esc(tip)}"><rect x="${x - 1}" y="${pt}" width="${bw}" height="${H - pt - pb}" fill="transparent"/>${segs}${y % 5 === 0 ? `<text class="ax" x="${x + bw / 2 - 1}" y="${H - 6}" text-anchor="middle">${y}</text>` : ''}</g>`; }).join('')}
+        </svg>`;
+      b.querySelectorAll('.seg button').forEach((x) => (x.onclick = () => { euAll = x.dataset.a === '1'; $('#eu-y').innerHTML = ''; card($('#eu-y'), euYcfg); }));
+    },
+    table: () => tableHtml(['Startjahr', ...U.gruppen.map((g) => EU_G[g][0]), 'Total'], Y.map((y, i) => [y, ...U.gruppen.map((g) => U.jy[g][i]), U.gruppen.reduce((a, g) => a + U.jy[g][i], 0)])) };
+  card($('#eu-y'), euYcfg);
+  const mx = Math.max(1, ...U.fh.map((f) => f.n));
+  card($('#eu-r'), { title: 'Welche Hochschulen – in welcher Rolle?', sub: 'EU-Projekte je Hochschule nach Rolle · assoziiert: 2021–2024 meist vom Bund (SBFI) statt der EU finanziert', src: [], srcline: src,
+    draw: (b) => {
+      b.innerHTML = `<div class="hist-leg">${EU_R.map(([, l, c]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>
+        <div class="eu-rows">${U.fh.map((f) => { const o = orgById(f.id);
+          const tip = `<b>${esc(o?.kurz || f.id)}</b>: ${fmt(f.n)} EU-Projekte<br>${EU_R.map(([k, l]) => `${l}: ${fmt(f[k])}`).join('<br>')}<br>${U.programme.filter((p) => f.prog[p]).map((p) => `${p}: ${f.prog[p]}`).join(' · ')}`;
+          return `<a class="eu-row" href="#/org/${short(f.id)}" data-tip="${esc(tip)}"><span class="eu-l">${signetImg(f.id, 52) || `<span>${esc(o?.kurz || f.id)}</span>`}<span class="sr-only">${esc(o?.kurz || f.id)}</span></span>
+            <span class="eu-b">${EU_R.map(([k, , c]) => (f[k] ? `<i style="width:${(100 * f[k] / mx).toFixed(2)}%;background:${c}"></i>` : '')).join('')}</span><span class="eu-v">${fmt(f.n)}</span></a>`; }).join('')}</div>`;
+    },
+    table: () => tableHtml(['Hochschule', 'EU-Projekte', ...EU_R.map(([, l]) => l), ...U.programme], U.fh.map((f) => [orgById(f.id)?.kurz || f.id, f.n, ...EU_R.map(([k]) => f[k]), ...U.programme.map((p) => f.prog[p] || 0)])) });
+  const eu = U.fh.filter((f) => f.eur > 0).sort((a, b) => b.eur - a.eur);
+  card($('#eu-e'), { title: 'Wie viel EU-Geld?', sub: 'EU-Beitrag an die Hochschule, Summe aller Projekte seit FP5, EUR (nicht umgerechnet) · ohne die Bundesfinanzierung 2021–2024', src: [], srcline: src,
+    draw: (b) => barsH(b, eu.map((f) => ({ id: f.id, label: orgById(f.id)?.kurz || f.id, value: f.eur, href: `#/org/${short(f.id)}`, extra: `${fmt(f.n)} Projekte` })), { unit: 'EUR', valueFmt: eurF }),
+    table: () => tableHtml(['Hochschule', 'EU-Beitrag EUR', 'Projekte'], eu.map((f) => [orgById(f.id)?.kurz || f.id, f.eur, f.n])) });
+}
 async function pageProjects() {
   main.innerHTML = band('<a href="#/">Start</a> › Projekte', 'Projekte', 'Welche Forschungsprojekte machen die Fachhochschulen?',
     'Alle Projekte mit FH-Beteiligung in ARAMIS, der Forschungsdatenbank des Bundes, dazu die weiteren Projekte aus den Projektdatenbanken der Fachhochschulen. Jedes Diagramm ist auch ein Filter: Klick auf einen Balken grenzt alle anderen Ansichten ein.')
@@ -1601,7 +1651,9 @@ async function pageProjects() {
       <div class="grid2"><div id="pjorg"></div><div id="pjins"></div></div>
       <div class="grid2"><div id="pjth"></div><div id="pjag"></div></div>
       <div id="pjmap"></div><div id="pjlist"></div>
-      <p class="note">Projektpartner (Firmen, weitere Hochschulen): siehe <a href="#/partner">Partner</a>. Die Beteiligten werden schrittweise von den ARAMIS-Projektseiten abgerufen.</p></div>`;
+      <p class="note">Projektpartner (Firmen, weitere Hochschulen): siehe <a href="#/partner">Partner</a>. Die Beteiligten werden schrittweise von den ARAMIS-Projektseiten abgerufen.</p>
+      <section id="pjeu"></section></div>`;
+  euOverview($('#pjeu'));
   PRJ ??= await fetch('data/projekte.json').then((r) => r.json());
   const W = PRJ.werte, Z = PRJ.zeilen, I = Object.fromEntries(PRJ.felder.map((f, i) => [f, i]));
   const F = { org: null, ag: null, ins: null, fb: null, th: null, sz: null, src: null, y0: null, y1: null, q: '', lauf: null };

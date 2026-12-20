@@ -893,3 +893,10 @@ a .hk-kt { cursor: pointer; }
 /* «Welche Hochschulen?»: logo only, narrow label column */
 .fbars.sig .fb-row { grid-template-columns: 64px 1fr 74px; min-height: 34px; } .fbars.sig .fb-l { justify-content: center; } .fbars.sig .fb-l img.signet { width: 52px; height: 26px; object-fit: contain; }
 .fbars.sig .fb-row.on .fb-l img.signet { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+
+/* Schweiz in EU-Programmen */
+.eu-rows { display: grid; gap: 4px; margin-top: 6px; } .eu-row { display: grid; grid-template-columns: 64px 1fr 52px; gap: 8px; align-items: center; min-height: 32px; color: inherit; text-decoration: none; border-radius: 6px; padding: 0 4px; }
+.eu-row:hover { background: #f1f4f7; } .eu-l { display: flex; justify-content: center; } .eu-l img.signet { width: 52px; height: 26px; object-fit: contain; }
+.eu-b { display: flex; gap: 2px; height: 16px; } .eu-b i { display: block; height: 100%; } .eu-b i:last-child { border-radius: 0 4px 4px 0; } .eu-v { font-variant-numeric: tabular-nums; font-size: .84rem; }
+#pjeu .hist-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.eu-top { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin-bottom: 4px; }
