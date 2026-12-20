@@ -1182,3 +1182,14 @@ a.pk-person { color: inherit; text-decoration: underline dotted; text-underline-
 @media (max-width: 860px) { .pv-ks { grid-template-columns: repeat(2, 1fr); } }
 .pv-ks { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); } .pv-l .pv-t, .pv-l .pv-t:not(:hover) { text-decoration: none; }
 .pv-yr { overflow: visible; margin-bottom: 18px; }
+/* partner hover card */
+.pac-logo { max-width: 64px; max-height: 40px; object-fit: contain; flex: none; } .pac-logo.dark { background: #26323f; padding: 3px; border-radius: 4px; }
+.pac-av { border-radius: 10px; background: linear-gradient(140deg, #6b2e4a, #b5476b); }
+.pac-tags { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 10px 0 2px; font-size: .72rem; color: #3d4b57; } .pac-tags > span { display: inline-flex; align-items: center; gap: 4px; } .pac-tags .pkc-ic { width: 13px; height: 13px; color: #8b97a1; }
+.pac-warn { color: #a3361a; font-weight: 600; }
+.pac-chf { display: block; font-size: .7rem; font-weight: 600; color: #1b2a3a; margin-top: 2px; }
+.pac-fh span { display: inline-flex; align-items: center; gap: 5px; } .pac-fh .signet { height: 9px; width: auto; }
+.pac-roles { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; } .pac-roles span { font-size: .68rem; background: #f6f8fa; border-radius: 999px; padding: 1px 8px; color: #3d4b57; }
+.pb-pa:hover, a[href^="#/partner/org"]:hover { color: #b5476b; }
+/* project drawer: summary in the same size as the other drawer text */
+#drawer .pabs-w { font-size: .88rem; line-height: 1.5; } #drawer .pabs-w.clamp { max-height: 14em; }

@@ -2605,9 +2605,11 @@ function pkCard(f, k, d) {
 {
   let timer = null, hideT = null, cur = null;
   const box = document.createElement('div'); box.className = 'pkc'; box.hidden = true; box.setAttribute('role', 'tooltip'); document.body.append(box);
-  const target = (el) => el?.closest?.('a[href^="#/personen/"], [data-pn]');
+  const target = (el) => el?.closest?.('a[href^="#/personen/"], [data-pn], a[href^="#/partner/org"]');
   const resolve = async (t) => {
     const h = t.getAttribute('href');
+    if (h && h.startsWith('#/partner/')) { const id = decodeURIComponent(h.slice('#/partner/'.length)); PART ??= await fetch('data/partner.json').then((r) => r.json()).catch(() => ({ orgs: [], projekte: [] }));
+      PART._by ??= Object.fromEntries(PART.orgs.map((o) => [o.id, o])); return PART._by[id] ? ['partner', PART._by[id]] : null; }
     if (h) { const [f, ...r] = h.slice('#/personen/'.length).split('/'); const k = decodeURIComponent(r.join('/')); const d = await pkLoad(f); return d && d.p[k] ? [f, k, d] : null; }
     const [f, ...nm] = t.dataset.pn.split('|'); const d = await pkLoad(f); const k = d?.nm.get(pkNorm(nm.join('|'))); return k ? [f, k, d] : null;
   };
@@ -2617,7 +2619,7 @@ function pkCard(f, k, d) {
   const show = async (t) => { const res = await resolve(t); if (cur !== t) return;
     if (!res) { t.classList.add('pk-none'); return; }
     t.classList.add('pk-hit'); if (!t.matches('a')) { t.tabIndex = 0; t.setAttribute('role', 'link'); t.dataset.go = `#/personen/${res[0]}/${encodeURIComponent(res[1])}`; }
-    box.innerHTML = pkCard(...res); box.hidden = false; box.classList.remove('in'); place(t); requestAnimationFrame(() => box.classList.add('in')); };
+    box.innerHTML = res[0] === 'partner' ? paCard(res[1]) : pkCard(...res); box.hidden = false; box.classList.remove('in'); place(t); requestAnimationFrame(() => box.classList.add('in')); };
   const hide = () => { clearTimeout(timer); cur = null; box.hidden = true; box.classList.remove('in'); };
   document.addEventListener('mouseover', (e) => {
     if (e.target.closest?.('.pkc')) { clearTimeout(hideT); return; }
@@ -2635,3 +2637,26 @@ function pkCard(f, k, d) {
 
 // unit hover card box (person page)
 let PUC_ = null; const PUC = () => { if (!PUC_) { PUC_ = document.createElement('div'); PUC_.className = 'pkc puc'; PUC_.hidden = true; document.body.append(PUC_); addEventListener('hashchange', () => { PUC_.hidden = true; }); } return PUC_; };
+
+// partner hover card (UC-KO-01): logo, type, place, register, projects per year, FH, roles, funders
+function paCard(o) {
+  const P = (o.p || []).map((i) => PART.projekte[i]).filter(Boolean); // [nr, aid, titel, fhs, jahr, chf, geldgeber, bereich]
+  const n = P.length, chf = P.reduce((a, q) => a + (+q[5] || 0), 0), ys = P.map((q) => +q[4]).filter(Boolean);
+  const Y1 = new Date().getFullYear(), Y0 = Math.min(2000, ...ys), W = 196, H = 34, by = {}; ys.forEach((y) => { by[y] = (by[y] || 0) + 1; });
+  const mx = Math.max(1, ...Object.values(by)), bw = W / (Y1 - Y0 + 1);
+  const bars = Object.entries(by).map(([y, v]) => { const h = Math.max(3, (H - 2) * v / mx); return `<rect x="${((y - Y0) * bw + 0.5).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${Math.max(1, bw - 1.5).toFixed(1)}" height="${h.toFixed(1)}" rx="1.5"><title>${y}: ${v}</title></rect>`; }).join('');
+  const fh = {}; P.forEach((q) => (q[3] || []).forEach((f) => { fh[f] = (fh[f] || 0) + 1; }));
+  const fhs = Object.entries(fh).sort((a, b) => b[1] - a[1]).slice(0, 5), fmx = fhs[0]?.[1] || 1;
+  const gg = {}; P.forEach((q) => { const g = q[6] || 'unbekannt'; gg[g] = (gg[g] || 0) + 1; });
+  const GC = ['#3d7bbf', '#d07a35', '#8a5cc4', '#2f8a57', '#7d8790'], gl = Object.entries(gg).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const ini = (o.n || '?').replace(/^[^A-Za-zÀ-ÿ]+/, '').slice(0, 2);
+  const typ = o.t === 'Firma' ? 'Firma' : o.t === 'Hochschule/Forschung' ? 'Hochschule / Forschung' : 'Organisation';
+  const reg = o.uid ? `<span class="pkc-ok">${pkIc('ok')}UID ${esc(o.uid.replace(/^CHE(\d{3})(\d{3})(\d{3})$/, 'CHE-$1.$2.$3'))}</span>` : '';
+  return `<div class="pkc-h">${o.logo ? `<img class="pac-logo${o.logo_hell ? ' dark' : ''}" src="${esc(o.logo)}" alt="">` : `<span class="pkc-av pac-av">${esc(ini)}</span>`}<div class="pkc-nm"><b>${esc(o.n)}</b><span>${esc([typ, o.rf].filter(Boolean).join(' · '))}</span></div></div>
+    <div class="pac-tags">${o.ort ? `<span>${pkIc('pin')}${esc(o.ort)}${o.kt ? ` ${esc(o.kt)}` : ''}${o.land && o.land !== 'CH' ? ` · ${esc(o.land)}` : ''}</span>` : ''}${reg}${o.us && o.us !== 'aktiv' ? `<span class="pac-warn">${esc(o.us)}</span>` : ''}${o.ma ? `<span>${fmt(o.ma)} Mitarbeitende${o.ma_j ? ` (${o.ma_j})` : ''}</span>` : ''}</div>
+    ${n ? `<div class="pkc-act"><div class="pkc-n"><b>${fmt(n)}</b><span>${n === 1 ? 'Projekt' : 'Projekte'} mit FH</span>${chf ? `<span class="pac-chf">${chf >= 1e6 ? `${fmt(chf / 1e6, 1)} Mio.` : `${fmt(Math.round(chf / 1e3))}'000`} CHF</span>` : ''}</div><div class="pkc-sp"><svg viewBox="0 0 ${W} ${H + 1}" width="${W}" height="${H + 1}" role="img" aria-label="Projekte je Startjahr"><line x1="0" x2="${W}" y1="${H + 0.5}" y2="${H + 0.5}" class="pkc-base"/>${bars}</svg><span class="pkc-ax"><i>${Y0}</i><i>${Y1}</i></span></div></div>
+    <div class="puc-t">mit welchen Fachhochschulen</div>${fhs.map(([f, v]) => `<div class="puc-b pac-fh"><span>${signetImg(f, 18) || ''}${esc(orgById(f)?.kurz || f)}</span><i><em style="width:${(100 * v / fmx).toFixed(0)}%"></em></i><b>${v}</b></div>`).join('')}
+    <div class="puc-t">Geldgeber der Projekte</div><span class="pkc-bar">${gl.map(([g, v], i) => `<i style="flex:${v};background:${GC[i]}"></i>`).join('')}</span><span class="pkc-lg">${gl.map(([g, v], i) => `<span><i style="background:${GC[i]}"></i>${esc(g)} ${v}</span>`).join('')}</span>
+    ${o.rn ? `<div class="pac-roles">${Object.entries(o.rn).sort((a, b) => b[1] - a[1]).map(([r, v]) => `<span>${esc(r)} <b>${v}</b></span>`).join('')}</div>` : ''}` : '<p class="pkc-none">Keine Projekte verknüpft.</p>'}
+    <div class="pkc-f">${o.web ? `<span>${esc(o.web.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</span>` : ''}<span class="pkc-go">Klick: Partnerseite →</span></div>`;
+}
