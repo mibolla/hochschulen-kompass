@@ -926,3 +926,4 @@ a .hk-kt { cursor: pointer; }
 .pa-facts dl{display:grid;grid-template-columns:max-content 1fr;gap:5px 14px;margin:0;font-size:.88rem;align-content:start}
 .pa-facts dt{color:var(--muted,#5b6872)}.pa-facts dd{margin:0}
 @media (max-width:760px){.pa-facts{grid-template-columns:1fr}}
+.pa-prl .pa-chf { color: var(--ink, #1f2328); font-weight: 600; }
