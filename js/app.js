@@ -1529,6 +1529,147 @@ async function pagePersons(fh, key) {
   $('#ps-cov').innerHTML = `<div class="ps-tw"><table class="ps-t"><thead><tr><th>FH</th><th class="n">Personen</th><th class="n">mit Profil</th><th class="n">Departement</th><th class="n">Institut</th><th class="n">Kompetenzzentrum</th><th class="n">Campus</th><th class="n">seit</th><th class="n">mit Projekten</th><th class="n">mit ARAMIS</th></tr></thead><tbody>${cov.map((c) => `<tr><td>${PFHN[c[0]] || c[0]}</td><td class="n">${fmt(c[1])}</td>${c.slice(2).map((v) => `<td class="n">${fmt(v)} <span class="muted small">${pct(v, c[1])}</span></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
+// ---------- Strategien (UC-HL-03): what Bund, cantons and FH want – and what became of it. Data: data/strategien.json (manual analysis, quote + page per item)
+let STR = null;
+const SE_COL = { Bund: '#0b3a6e', Kanton: '#d9822b', FH: '#1f5fa8' };
+const BEW = [['erreicht', '#2f8a57', '✓'], ['teilweise', '#d9a21b', '◐'], ['nicht erreicht', '#b5341c', '✕'], ['nicht beurteilbar', '#8b97a1', '?']];
+const SR_LAB = { studierende_fh: 'FH-Studierende (Bachelor und Master)', eintritte_fh: 'FH-Eintritte (Bachelor)', abschluesse_ba_fh: 'FH-Bachelorabschlüsse', abschluesse_ma_fh: 'FH-Masterabschlüsse',
+  studierende_uh: 'UH-Studierende (Bachelor und Master)', eintritte_uh: 'UH-Eintritte', abschluesse_ba_uh: 'UH-Bachelorabschlüsse', abschluesse_ma_uh: 'UH-Masterabschlüsse',
+  maturitaeten_bm: 'Berufsmaturitäten', maturitaeten_gym: 'Gymnasiale Maturitäten', maturitaeten_fm: 'Fachmaturitäten' };
+const fhRoot = (f) => (f ? f.split(':').slice(0, 2).join(':') : null);
+async function pageStrategies(sel) {
+  if (!STR) { try { STR = await fetch('data/strategien.json').then((r) => r.json()); } catch (e) { return notFound(); } }
+  const S = STR, D = Object.fromEntries(S.docs.map((d) => [d.id, d]));
+  const FHS = [...new Set(S.docs.filter((d) => d.fh).map((d) => fhRoot(d.fh)))].filter((f) => orgById(f))
+    .sort((a, b) => S.docs.filter((d) => fhRoot(d.fh) === b).length - S.docs.filter((d) => fhRoot(d.fh) === a).length);
+  const fh = sel && FHS.includes(`org:${sel}`) ? `org:${sel}` : '';
+  const kurz = (f) => orgById(f)?.kurz || (f || '').replace('org:', '').toUpperCase();
+  const inSel = (f) => !fh || fhRoot(f) === fh;
+  const SRC = 'Quelle: eigene Auswertung der veröffentlichten Dokumente von Bund, swissuniversities, Kantonen und Fachhochschulen (Zitat und Fundstelle je Eintrag)';
+  // headline numbers
+  const qz = (lv) => { const ds = S.docs.filter((d) => d.ebene === lv && !d.nicht_oeffentlich), z = ds.reduce((a, d) => a + (d.form.anzahl_ziele || 0), 0), q = ds.reduce((a, d) => a + (d.form.anzahl_quantifizierte_ziele || 0), 0); return [q, z]; };
+  const nb = (lv) => S.bt.filter((b) => !lv || b.ebene === lv);
+  const reached = (arr) => arr.filter((b) => b.bewertung === 'erreicht').length, judged = (arr) => arr.filter((b) => b.bewertung !== 'nicht beurteilbar').length;
+  const g = S.prog?.grp?.studierende_fh?.['5–9'];
+  main.innerHTML = band('<a href="#/">Start</a> › Strategien', 'Strategien', 'Was wollen Bund, Kantone und Fachhochschulen – und was wird daraus?',
+    `Bund, Kantone und Fachhochschulen schreiben Strategien, Leistungsaufträge und Ziele. Hier stehen sie nebeneinander: wer wen steuert, welche Ziele eine Zahl haben, was aus den Zielen früherer Perioden wurde und wie gut die BFS-Szenarien die Zahl der Studierenden vorausgesagt haben. Jeder Eintrag nennt Dokument und Fundstelle. Stand der Auswertung ${esc(S.stand.split('-').reverse().join('.'))}.`)
+    + `<div class="wrap page st">
+    <div class="ps-tiles">${[
+      [fmt(S.docs.length), 'Dokumente ausgewertet', `${S.docs.filter((d) => d.nicht_oeffentlich).length} davon nicht öffentlich`],
+      [pct(qz('FH')[0] / Math.max(1, qz('FH')[1]), 0), 'der FH-Ziele mit Zahl', `Kantone ${pct(qz('Kanton')[0] / Math.max(1, qz('Kanton')[1]), 0)} · Bund ${pct(qz('Bund')[0] / Math.max(1, qz('Bund')[1]), 0)}`],
+      [fmt(S.bt.length), 'frühere Ziele geprüft', `${reached(S.bt)} erreicht, ${S.bt.filter((b) => b.bewertung === 'nicht erreicht').length} verfehlt`],
+      [pct(reached(nb()) / Math.max(1, judged(nb())), 0), 'erreicht', 'von den beurteilbaren Zielen'],
+      [g ? `${g[0] > 0 ? '+' : '−'}${fmt(Math.abs(g[0]) * 100, 1)} %` : '–', 'BFS-Prognose FH-Studierende', 'mittlere Abweichung nach 5–9 Jahren'],
+      [S.prog ? fmt(S.prog.vintages.length) : '–', 'BFS-Szenario-Ausgaben', S.prog ? `${S.prog.vintages[0]}–${S.prog.vintages.at(-1)} gegen das Ist` : '']]
+      .map(([a, b, c]) => `<div><b>${a}</b><span>${b}</span>${c ? `<small>${c}</small>` : ''}</div>`).join('')}</div>
+    <div class="st-beob">${(S.beob || []).map((b, k) => `<div class="st-b" style="--c:${b.farbe || '#1f5fa8'}"><span class="st-bn">${k + 1}</span><b>${esc(b.titel)}</b><p>${esc(b.text)}</p></div>`).join('')}</div>
+    <div class="st-fh" role="group" aria-label="Fachhochschule wählen"><span class="muted small">Blick auf</span>
+      <a class="st-chip ${fh ? '' : 'on'}" href="#/strategien">alle</a>${FHS.map((f) => `<a class="st-chip ${f === fh ? 'on' : ''}" href="#/strategien/${f.replace('org:', '')}">${esc(kurz(f))}</a>`).join('')}</div>
+    <div id="st-kas"></div><div id="st-zahl"></div><div id="st-bt"></div><div id="st-prog"></div><div id="st-docs"></div></div>`;
+
+  // ① cascade Bund → Kanton → FH
+  const docCard = (d) => { const f = d.form || {}, z = f.anzahl_ziele || 0, q = f.anzahl_quantifizierte_ziele || 0, np = d.nicht_oeffentlich;
+    return `<div class="st-d ${np ? 'np' : ''}" style="--c:${SE_COL[d.ebene] || '#5b6872'}">
+      <div class="st-dt">${np ? esc(d.titel) : `<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.titel)} ↗</a>`}</div>
+      <div class="st-dm">${esc(d.akteur || '')}${d.periode ? ` · ${esc(d.periode)}` : ''}${f.umfang_seiten ? ` · ${fmt(f.umfang_seiten)} S.` : ''}</div>
+      ${np ? `<div class="st-np" data-tip="${esc(esc(d.nicht_oeffentlich))}">Text nicht öffentlich</div>` : z ? `<div class="st-q" data-tip="${esc(`${q} von ${z} Zielen mit Zahl (K-STR-01)`)}"><u><i style="width:${(100 * q / z).toFixed(0)}%"></i></u><span>${q} / ${z} Ziele mit Zahl</span></div>` : ''}
+    </div>`; };
+  card($('#st-kas'), { title: fh ? `Wer steuert ${kurz(fh)}?` : 'Wer steuert wen?', sub: 'Von links nach rechts: Bund und swissuniversities → Trägerkantone → Fachhochschule. Balken = Anteil der Ziele mit Zahl. Klick auf den Titel öffnet das Dokument.',
+    kz: ['K-STR-01'], src: ['strategien'], srcline: SRC,
+    draw: (el) => {
+      const col = (lv) => S.docs.filter((d) => d.ebene === lv && (lv === 'Bund' || inSel(d.fh))).sort((a, b) => String(b.periode).localeCompare(String(a.periode)));
+      const posi = S.pos.filter((p) => inSel(p.fh));
+      el.innerHTML = `<div class="st-kas">${['Bund', 'Kanton', 'FH'].map((lv, k) => `<div class="st-col"><h3 style="--c:${SE_COL[lv]}">${['Bund und swissuniversities', 'Kantone', 'Fachhochschule'][k]} <span class="muted">${col(lv).length}</span></h3>
+        <div class="st-ds">${col(lv).slice(0, fh || lv === 'Bund' ? 99 : 8).map(docCard).join('')}${!fh && lv !== 'Bund' && col(lv).length > 8 ? `<p class="muted small">… und ${col(lv).length - 8} weitere – Hochschule oben wählen</p>` : ''}</div></div>`).join('<div class="st-arr" aria-hidden="true">→</div>')}</div>
+        ${posi.length ? `<h3 class="st-h3">Positionierung in eigenen Worten</h3><div class="st-pos">${posi.slice(0, fh ? 9 : 4).map((p) => `<div><b>${esc(kurz(fhRoot(p.fh)))}</b> <q>${esc(p.claim)}</q>${(p.schwerpunkte || []).length ? `<div class="st-tags">${p.schwerpunkte.map((x) => `<span>${esc(x)}</span>`).join('')}</div>` : ''}<small class="muted">${esc(p.fundstelle || '')}</small></div>`).join('')}</div>` : ''}`;
+    } });
+
+  // ② goals with a number
+  const ZQ = S.comps.filter((c) => c[6] === 'Kennzahl/Ziel mit Zahl' && D[c[0]] && (D[c[0]].ebene === 'Bund' ? !fh : inSel(D[c[0]].fh)));
+  card($('#st-zahl'), { title: 'Welche Ziele eine Zahl haben', sub: `${fmt(ZQ.length)} Ziele mit Sollwert, Quote oder Betrag${fh ? ` für ${esc(kurz(fh))}` : ''}. Zahlen stehen vor allem in den Leistungsaufträgen der Kantone, kaum in den Strategien der FH. Fahren Sie über ein Ziel für das Zitat.`,
+    kz: ['K-STR-01'], src: ['strategien'], srcline: SRC,
+    table: () => tableHtml(['Ebene', 'Ziel', 'Zahl', 'Zieljahr', 'Dokument', 'Fundstelle'], ZQ.map((c) => [D[c[0]].ebene, c[1], c[7] == null ? '' : `${c[7]} ${c[8] || ''}`, c[9] || '', D[c[0]].titel, c[3] || ''])),
+    draw: (el) => {
+      let lv = '', all = false;
+      const paint = () => { const R = ZQ.filter((c) => !lv || D[c[0]].ebene === lv), show = all ? R : R.slice(0, 14);
+        el.innerHTML = `<div class="st-seg">${[['', 'alle'], ['Bund', 'Bund'], ['Kanton', 'Kantone'], ['FH', 'FH']].map(([v, l]) => `<button type="button" data-v="${v}" class="${v === lv ? 'on' : ''}">${l} <span>${ZQ.filter((c) => !v || D[c[0]].ebene === v).length}</span></button>`).join('')}</div>
+        <ul class="st-zl">${show.map((c) => { const d = D[c[0]]; return `<li data-tip="${esc(`<b>${esc(d.titel)}</b><br>«${esc(c[2] || '')}»<br><span class='muted'>${esc(c[3] || '')}</span>`)}">
+          <span class="st-lv" style="--c:${SE_COL[d.ebene]}">${esc(d.ebene === 'FH' || d.ebene === 'Kanton' ? kurz(fhRoot(d.fh)) : 'Bund')}</span>
+          <span class="st-zt">${esc(c[1])}</span><b class="st-zv">${c[7] == null ? '' : esc(`${typeof c[7] === 'number' ? fmt(c[7], c[7] % 1 ? 1 : 0) : c[7]}${c[8] ? ` ${c[8]}` : ''}`)}</b><span class="muted st-zy">${c[9] ? esc(c[9]) : ''}</span>
+          <span class="muted st-zd">${esc(d.ebene === 'Kanton' ? 'Leistungsauftrag/Kanton' : d.ebene === 'FH' ? 'Strategie FH' : d.akteur || '')} · ${esc(d.periode || '')}</span></li>`; }).join('')}</ul>
+        ${R.length > 14 ? `<button type="button" class="st-more">${all ? 'weniger zeigen' : `alle ${R.length} zeigen`}</button>` : ''}`;
+        el.querySelectorAll('.st-seg button').forEach((b) => (b.onclick = () => { lv = b.dataset.v; all = false; paint(); }));
+        const m = $('.st-more', el); if (m) m.onclick = () => { all = !all; paint(); }; };
+      paint();
+    } });
+
+  // ③ backtest of earlier goals
+  const BT = S.bt.filter((b) => (b.ebene === 'Bund' ? !fh : inSel(b.fh)));
+  card($('#st-bt'), { title: 'Was aus den Zielen früherer Perioden wurde', sub: 'Ziele abgeschlossener Perioden, geprüft am Bericht des Akteurs oder an öffentlichen Zahlen. Jede Bewertung nennt ihren Beleg.',
+    kz: ['K-STR-02'], src: ['strategien'], srcline: SRC,
+    table: () => tableHtml(['Ebene', 'FH', 'Periode', 'Ziel', 'Bewertung', 'Ergebnis laut Quelle', 'Beleg'], BT.map((b) => [b.ebene, b.fh ? kurz(fhRoot(b.fh)) : '', b.periode || '', b.ziel || '', b.bewertung || '', b.ergebnis_laut_quelle || '', b.beleg || ''])),
+    draw: (el) => {
+      let f = '';
+      const bar = (arr, lab) => { const n = arr.length || 1; return `<div class="st-bar"><span class="st-bl">${lab} <span class="muted">${arr.length}</span></span><div class="st-bs">${BEW.map(([k, c]) => { const v = arr.filter((b) => b.bewertung === k).length; return v ? `<i style="flex:${v};background:${c}" data-tip="${esc(`${lab}: ${v} ${k}`)}">${v / n >= 0.09 ? v : ''}</i>` : ''; }).join('')}</div></div>`; };
+      const paint = () => { const R = BT.filter((b) => !f || b.bewertung === f);
+        el.innerHTML = `<div class="st-bars">${(fh ? [['FH', 'Fachhochschule'], ['Kanton', 'Kantone']] : [['Bund', 'Bund'], ['Kanton', 'Kantone'], ['FH', 'Fachhochschulen']]).map(([lv, l]) => bar(BT.filter((b) => b.ebene === lv), l)).join('')}</div>
+        <div class="st-leg">${BEW.map(([k, c, ic]) => `<button type="button" data-v="${k}" class="${f === k ? 'on' : ''}"><i style="background:${c}">${ic}</i>${k} <span class="muted">${BT.filter((b) => b.bewertung === k).length}</span></button>`).join('')}${f ? '<button type="button" data-v="">alle zeigen</button>' : ''}</div>
+        <ul class="st-btl">${R.map((b) => { const [, c, ic] = BEW.find((x) => x[0] === b.bewertung) || BEW[3]; return `<li><span class="st-bw" style="--c:${c}" title="${esc(b.bewertung)}">${ic}</span>
+          <div><b>${esc(b.ziel || '')}</b> <span class="muted small">${esc(b.ebene === 'Bund' ? 'Bund' : kurz(fhRoot(b.fh)))} · ${esc(b.periode || '')}</span>
+          <p>${esc(b.ergebnis_laut_quelle || '')}</p><small class="muted">${esc(b.bewertung || '')} · Beleg: ${b.beleg_url ? `<a href="${esc(b.beleg_url)}" target="_blank" rel="noopener">${esc(b.beleg || 'Quelle')} ↗</a>` : esc(b.beleg || '–')}</small></div></li>`; }).join('') || '<li class="muted">Keine geprüften Ziele für diese Auswahl.</li>'}</ul>`;
+        el.querySelectorAll('.st-leg button').forEach((b) => (b.onclick = () => { f = f === b.dataset.v ? '' : b.dataset.v; paint(); })); };
+      paint();
+    } });
+
+  // ④ BFS scenarios vs actual
+  const P = S.prog;
+  if (P) {
+    const RS = Object.keys(SR_LAB).filter((r) => P.reihen.includes(r));
+    card($('#st-prog'), { title: 'Wie gut die BFS-Szenarien getroffen haben', sub: 'Jede Linie ist eine Ausgabe der BFS-Bildungsszenarien (Referenzszenario), die schwarze Linie das später beobachtete Ist. Szenarien sind keine Ziele: Sie schreiben beobachtete Trends fort, ohne neue Politik.',
+      kz: ['K-STR-03'], src: ['strategien'], srcline: 'Quelle: BFS, Szenarien für das Bildungssystem und für die Hochschulen (Ausgaben 2015–2026, ältere aus den PDF-Publikationen); Ist aus den Vergangenheitsspalten derselben Tabellen',
+      draw: (el) => {
+        let r = 'studierende_fh';
+        const paint = () => {
+          const L = P.linien.filter((x) => x[0] === r).sort((a, b) => a[1] - b[1]), vy0 = Math.min(...L.map((x) => x[1])) - 3, I = (P.ist.find((x) => x[0] === r) || [, []])[1].filter((p) => p[0] >= vy0), B = (P.band26.find((x) => x[0] === r) || [, []])[1];
+          const ys = [...L.flatMap((x) => x[2].map((p) => p[0])), ...I.map((p) => p[0])], y0 = Math.min(...ys), y1 = Math.max(...ys);
+          const vs = [...L.flatMap((x) => x[2].map((p) => p[1])), ...I.map((p) => p[1]), ...B.flatMap((p) => [p[1], p[2]])], vmax = Math.max(...vs), vmin = Math.min(...vs);
+          const tk = ticksFor(vmax - vmin * 0.9), st = tk[1] - tk[0], lo = Math.max(0, Math.floor(vmin * 0.95 / st) * st), hi = lo + Math.ceil((vmax - lo) / st) * st, T = []; for (let v = lo; v <= hi + 1e-9; v += st) T.push(v);
+          const W = widthOf(el), H = 300, pl = 56, pr = 16, pt = 12, pb = 26, X = (y) => pl + (W - pl - pr) * (y - y0) / Math.max(1, y1 - y0), Y = (v) => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo));
+          const n = L.length, vc = (k) => `hsl(212 ${45 + 25 * k / Math.max(1, n - 1)}% ${78 - 42 * k / Math.max(1, n - 1)}%)`;
+          const pth = (pts) => pts.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
+          const istAt = Object.fromEntries(I.map((p) => [p[0], p[1]]));
+          el.innerHTML = `<div class="st-ctl"><select aria-label="Reihe">${RS.map((k) => `<option value="${k}" ${k === r ? 'selected' : ''}>${esc(SR_LAB[k])}</option>`).join('')}</select>
+            <span class="st-pl"><i class="ist"></i>Ist <i class="vin" style="background:${vc(0)}"></i>älteste Ausgabe <i class="vin" style="background:${vc(n - 1)}"></i>neueste <i class="bnd"></i>Band tief–hoch ${P.vintages.at(-1)}</span></div>
+            <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="BFS-Szenarien und Ist: ${esc(SR_LAB[r])}">
+            ${T.map((t) => `<line class="grid" x1="${pl}" x2="${W - pr}" y1="${Y(t)}" y2="${Y(t)}"/><text class="ax" x="${pl - 6}" y="${Y(t) + 4}" text-anchor="end">${fmt(t)}</text>`).join('')}
+            ${Array.from({ length: y1 - y0 + 1 }, (_, k) => y0 + k).filter((y) => y % 5 === 0).map((y) => `<text class="ax" x="${X(y)}" y="${H - 6}" text-anchor="middle">${y}</text>`).join('')}
+            ${B.length ? `<path d="${pth(B.map((p) => [p[0], p[2]]))}L${[...B].reverse().map((p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('L')}Z" fill="#1f5fa8" fill-opacity=".08"/>` : ''}
+            ${L.map((x, k) => { const e = x[2].filter((p) => istAt[p[0]] != null).map((p) => `${p[0]}: ${fmt(p[1])} (Ist ${fmt(istAt[p[0]])}, ${p[1] >= istAt[p[0]] ? '+' : '−'}${fmt(Math.abs(p[1] / istAt[p[0]] - 1) * 100, 1)} %)`);
+              return `<g class="st-vl" data-tip="${esc(`<b>Ausgabe ${x[1]}</b> (Referenz)<br>${e.length ? e.filter((_, i) => i % Math.ceil(e.length / 6) === 0 || i === e.length - 1).join('<br>') : 'noch kein Ist zum Vergleich'}`)}"><path d="${pth(x[2])}" fill="none" stroke="transparent" stroke-width="10"/><path class="st-vp" d="${pth(x[2])}" fill="none" stroke="${vc(k)}" stroke-width="1.6"/><circle cx="${X(x[2][0][0])}" cy="${Y(x[2][0][1])}" r="2.4" fill="${vc(k)}"/></g>`; }).join('')}
+            <path d="${pth(I)}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
+            ${I.length ? `<text class="lbm" x="${X(I.at(-1)[0]) - 4}" y="${Y(I.at(-1)[1]) - 8}" text-anchor="end">Ist ${fmt(I.at(-1)[1])}</text>` : ''}</svg>`;
+          const gg = P.grp[r] || {}, bd = P.band[r];
+          const row = (h, l) => { const v = gg[h]; if (!v) return ''; const w = Math.min(50, Math.abs(v[0]) * 100 * 2.5); return `<div class="st-er"><span>${l}</span><div class="st-eb"><i class="${v[0] < 0 ? 'neg' : 'pos'}" style="width:${w}%;${v[0] < 0 ? `right:50%` : `left:50%`}"></i><b style="left:50%"></b></div><span class="st-ev">${v[0] > 0 ? '+' : v[0] < 0 ? '−' : ''}${fmt(Math.abs(v[0]) * 100, 1)} %</span><span class="muted small">Ø Betrag ${fmt(v[1] * 100, 1)} % · ${v[2]} Werte</span></div>`; };
+          el.insertAdjacentHTML('beforeend', `<div class="st-err"><h3 class="st-h3">Mittlere Abweichung der Prognose vom Ist</h3>
+            <p class="muted small">Links: Szenario lag unter dem Ist (Wachstum unterschätzt). Rechts: darüber.</p>
+            ${row('0–1', 'nach 0–1 Jahren')}${row('2–4', 'nach 2–4 Jahren')}${row('5–9', 'nach 5–9 Jahren')}
+            ${bd ? `<p class="small">Band «tief–hoch»: Das Ist lag in <b>${bd[1]} von ${bd[0]}</b> Vergleichen <b>über dem Szenario «hoch»</b>${bd[2] ? ` und in ${bd[2]} unter «tief»` : ''}.</p>` : ''}</div>`);
+          $('select', el).onchange = (e) => { r = e.target.value; paint(); };
+        };
+        paint();
+      } });
+  }
+
+  // ⑤ all documents
+  const DS = S.docs.filter((d) => (d.ebene === 'Bund' ? true : inSel(d.fh)));
+  card($('#st-docs'), { title: 'Alle ausgewerteten Dokumente', sub: `${fmt(DS.length)} Dokumente${fh ? ` zu ${esc(kurz(fh))} und vom Bund` : ''}. Nicht öffentliche Dokumente sind aufgeführt, weil ihr Fehlen selbst eine Aussage ist.`,
+    kz: ['K-STR-01'], src: ['strategien'], srcline: SRC,
+    draw: (el) => { el.innerHTML = `<div class="st-tw"><table class="tbl st-dt2"><thead><tr><th>Ebene</th><th>Dokument</th><th>Periode</th><th class="r">Seiten</th><th class="r">Ziele</th><th class="r">mit Zahl</th></tr></thead><tbody>
+      ${DS.sort((a, b) => ['Bund', 'Kanton', 'FH'].indexOf(a.ebene) - ['Bund', 'Kanton', 'FH'].indexOf(b.ebene) || String(a.fh).localeCompare(String(b.fh)) || String(b.periode).localeCompare(String(a.periode))).map((d) => `<tr>
+        <td><span class="st-lv" style="--c:${SE_COL[d.ebene]}">${esc(d.ebene === 'Bund' ? 'Bund' : kurz(fhRoot(d.fh)))}</span></td>
+        <td>${d.nicht_oeffentlich ? `${esc(d.titel)} <span class="st-np" data-tip="${esc(esc(d.nicht_oeffentlich))}">nicht öffentlich</span>` : `<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.titel)} ↗</a>`}<div class="muted small">${esc(d.akteur || '')}</div></td>
+        <td>${esc(d.periode || '')}</td><td class="r">${d.form.umfang_seiten ? fmt(d.form.umfang_seiten) : '–'}</td><td class="r">${d.form.anzahl_ziele ?? '–'}</td><td class="r">${d.form.anzahl_quantifizierte_ziele ?? '–'}</td></tr>`).join('')}</tbody></table></div>`; } });
+}
 function notFound() { main.innerHTML = band('<a href="#/">Start</a>', 'Nicht gefunden', 'Diese Seite gibt es nicht', '<a href="#/">Zur Startseite</a>'); }
 
 // ---------- router (M-03: every state in the URL)
@@ -2003,6 +2144,7 @@ const NAV = [
   { id: 'projekte', href: '#/projekte', l: 'Projekte', c: '#e8701a', ic: PI('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>'), d: 'Forschungsprojekte mit Bundesförderung laut ARAMIS: Themen, Grössen, Partner.' },
   { id: 'partner', href: '#/partner', l: 'Partner', c: '#b5476b', ic: PI('<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 19c.5-3.2 2.8-5 5.5-5s5 1.8 5.5 5"/><path d="M13 14.4c.9-.3 1.9-.4 3-.4 2.7 0 5 1.8 5.5 5"/>'), d: 'Mit wem die FH forschen: Firmen (mit UID), Hochschulen und weitere Partner aus ARAMIS – je Partner Projekte, Fachhochschulen und weitere Partner.' },
   { id: 'personen', href: '#/personen', l: 'Personen', c: '#5b6b2f', ic: PI('<circle cx="12" cy="7.5" r="3.5"/><path d="M5 20c.6-4 3.4-6.5 7-6.5s6.4 2.5 7 6.5"/>'), d: 'Wer an den Fachhochschulen arbeitet: Departement, Institut, Kompetenzzentrum, Campus – und an welchen Projekten.' },
+  { id: 'strategien', href: '#/strategien', l: 'Strategien', c: '#7a5c1e', ic: PI('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>'), d: 'Was Bund, Kantone und Fachhochschulen erreichen wollen – Ziele mit Zahl, was aus früheren Zielen wurde, wie gut die BFS-Szenarien trafen.' },
   { id: 'finanzierung', href: '#/finanzierung', l: 'Finanzierung', c: '#0f5e57', ic: PI('<ellipse cx="9" cy="7" rx="5.5" ry="2.5"/><path d="M3.5 7v4c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5V7"/><path d="M9.5 15.4c.9 1.3 3.1 2.1 5.5 2.1 3 0 5.5-1.1 5.5-2.5v-4c0-1.2-1.8-2.2-4.3-2.4"/><path d="M3.5 11v4c0 1.4 2.5 2.5 5.5 2.5"/>'), d: 'Wer die Fachhochschulen bezahlt – und wofür das Geld eingesetzt wird.' },
   { id: 'organisation', href: '#/organisation', l: 'Organisation', c: '#8a63c7', ic: PI('<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>'), d: 'Wie die Hochschulen aufgebaut sind: Departemente, Schulen, Standorte.' },
 ];
@@ -2233,7 +2375,7 @@ function route() {
   document.documentElement.dataset.page = cur || 'start';
   tip.hidden = true;
   if (p === 'nachwuchs' && NWI && main.querySelector('#nwroot .nw-in')) { NWI.go(a, b2); return; } // section jump inside the loaded page
-  ({ '': pageHome, hochschulen: () => pageOrgs(a), org: () => pageOrg(a), organisation: pageOrgStructure, projekte: pageProjects, partner: () => pagePartner(a), personen: () => pagePersons(a, b2), nachwuchs: () => pageNachwuchs(a, b2), themen: pageThemes, thema: () => pageTheme(a), finanzierung: pageFinance, daten: pageData }[p || ''] || notFound)();
+  ({ '': pageHome, hochschulen: () => pageOrgs(a), org: () => pageOrg(a), organisation: pageOrgStructure, projekte: pageProjects, partner: () => pagePartner(a), personen: () => pagePersons(a, b2), strategien: () => pageStrategies(a), nachwuchs: () => pageNachwuchs(a, b2), themen: pageThemes, thema: () => pageTheme(a), finanzierung: pageFinance, daten: pageData }[p || ''] || notFound)();
   if ($('.hx')) requestAnimationFrame(wireHub);
   main.focus({ preventScroll: true }); window.scrollTo(0, 0);
 }
