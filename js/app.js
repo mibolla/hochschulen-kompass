@@ -30,6 +30,9 @@ const lastYear = () => STU.jahre[STU.jahre.length - 1];
 const yi = (y) => STU.jahre.indexOf(y);
 const currentOrgs = () => META.orgs.filter((o) => !o.bis && o.id !== 'org:andere-fh' && series({ org: o.id, stufen: [...GRUND, 'weiterbildung'] }).at(-1) > 0)
   .sort((a, b) => series({ org: b.id }).at(-1) - series({ org: a.id }).at(-1));
+// research organisations (CSEM, ADR-011) have their own page but are not counted as FH in overall project totals
+const isResearch = (id) => orgById(id)?.typ === 'Forschung';
+const arFH = () => Object.entries(AR.org).filter(([id]) => !isResearch(id)).map(([, v]) => v);
 const pastOrgs = () => META.orgs.filter((o) => o.bis);
 
 // ---------- tooltip + info dialog
@@ -255,7 +258,7 @@ const AR_SRC = 'Quelle: <a href="https://www.aramis.admin.ch" target="_blank" re
 
 function pageHome() {
   const y = lastYear(), i = yi(y), tot = series()[i], wb = series({ stufen: ['weiterbildung'] })[i], fr = series({ frauen: true })[i] / tot;
-  const nAr = Object.values(AR.org).reduce((a, o) => a + o.n.reduce((s, v) => s + v, 0), 0);
+  const nAr = arFH().reduce((a, o) => a + o.n.reduce((s, v) => s + v, 0), 0);
   const fy = FIN.jahre.at(-1), fi = FIN.jahre.length - 1;
   const finTot = Object.entries(FIN.werte).reduce((a, [k, v]) => a + (k.split('|')[0] === 'org:andere-fh' ? 0 : v[fi] || 0), 0);
   const ths = META.themen.filter((t) => t.id !== 'nicht-zuteilbar');
@@ -296,7 +299,7 @@ function pageHome() {
   homeTreemap(ths, i);
   homeLeist();
   // ---- discover cards with mini charts
-  const arY = AR.jahre, arN = arY.map((_, k) => Object.values(AR.org).reduce((a, o) => a + (o.n[k] || 0), 0));
+  const arY = AR.jahre, arN = arY.map((_, k) => arFH().reduce((a, o) => a + (o.n[k] || 0), 0));
   const finSer = FIN.jahre.map((_, k) => Object.entries(FIN.werte).reduce((a, [kk, v]) => a + (kk.startsWith('org:andere-fh') ? 0 : v[k] || 0), 0));
   const mini = (vals, col = 'var(--brand)', bars = false) => { const W = 200, H = 46, mx = Math.max(...vals, 1);
     return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="dmini">${bars ? vals.map((v, k) => `<rect x="${(W * k / vals.length + 1).toFixed(1)}" y="${(H - H * v / mx).toFixed(1)}" width="${(W / vals.length - 2).toFixed(1)}" height="${(H * v / mx).toFixed(1)}" rx="1.5" fill="${col}"/>`).join('')
@@ -526,7 +529,12 @@ function pageOrgs() {
     + `<div class="wrap page"><div class="orgs" id="orgs-cur">${currentOrgs().map((o) => ocard(o, false)).join('')}</div>
       <h2 style="margin:30px 0 6px;font-size:1.2rem">Frühere Hochschulen und Verbünde</h2><p class="small muted" style="margin-bottom:12px">Aufgeteilt oder in Nachfolgern aufgegangen – ihre Zahlen bleiben für die Zeitreihen erhalten.</p>
       <div class="orgs">${pastOrgs().map((o) => ocard(o, true)).join('')}</div>
-      <p class="srcline" style="margin-top:18px">${STU_SRC} · <a href="#/daten">ⓘ Methode</a></p><div id="c-hkm" style="margin-top:26px"></div></div>`;
+      <p class="srcline" style="margin-top:18px">${STU_SRC} · <a href="#/daten">ⓘ Methode</a></p>
+      <h2 class="h-sub">Weitere Akteure der angewandten Forschung</h2>
+      <div class="xorgs">${META.orgs.filter((o) => ['FH (affiliiert)', 'Forschung'].includes(o.typ)).map((o) => { const n = AR.org[o.id]?.n?.reduce((a, x) => a + x, 0) || 0;
+        return `<a class="xorg" href="#/org/${short(o.id)}">${signetImg(o.id, 30) || ''}<span><b>${esc(o.kurz)}</b> ${o.name.startsWith(o.kurz) ? esc(o.name.slice(o.kurz.length).trim()) : esc(o.name)}<small>${o.typ === 'Forschung' ? 'Forschungsorganisation, keine FH' : 'affiliierte Schule der SUPSI'} · ${fmt(n)} Bundesprojekte seit 2000</small></span><i>→</i></a>`; }).join('')}</div>
+      <p class="small muted">Ohne eigene BFS-Zahlen: die FFHS ist in den Zahlen der SUPSI enthalten, CSEM bildet nicht aus. Ihre Projekte zählen nicht zu den FH-Gesamtzahlen.</p>
+      <div id="c-hkm" style="margin-top:26px"></div></div>`;
   Promise.all([loadHK(), loadOrg()]).then(() => { const el = $('#c-hkm'); if (el && !el.childElementCount) drawHerkunftMatrix(el); });
 }
 
@@ -538,8 +546,8 @@ function pageOrg(id) {
   const pred = META.orgs.filter((x) => x.nachfolger.includes(o.id));
   const ar = AR.org[o.id];
   // affiliated school without own BFS code (FFHS → SUPSI, ADR-009): own projects, statistics only at the parent FH
-  const aff = /affiliiert/i.test(o.traeger || '') && !s.some((v) => v > 0);
-  main.innerHTML = band(`<a href="#/">Start</a> › <a href="#/hochschulen">Hochschulen</a> › ${esc(o.kurz)}`, `Hochschule · ${esc(o.traeger || '')}`, o.logo ? `<span class="titlerow">${logo(o, true)}<span>${esc(o.name)}</span></span>` : esc(o.name),
+  const aff = (/affiliiert/i.test(o.traeger || '') || o.typ === 'Forschung') && !s.some((v) => v > 0);
+  main.innerHTML = band(`<a href="#/">Start</a> › <a href="#/hochschulen">Hochschulen</a> › ${esc(o.kurz)}`, `${o.typ === 'Forschung' ? 'Forschungsorganisation' : 'Hochschule'} · ${esc(o.traeger || '')}`, o.logo ? `<span class="titlerow">${logo(o, true)}<span>${esc(o.name)}</span></span>` : esc(o.name),
     [o.bem, pred.length ? `Vorgänger: ${pred.map((p) => `<a href="#/org/${short(p.id)}">${esc(p.kurz)}</a>`).join(', ')}` : '',
       o.nachfolger.length ? `Nachfolger: ${o.nachfolger.map((n) => `<a href="#/org/${short(n)}">${esc(orgById(n)?.kurz || n)}</a>`).join(', ')}` : ''].filter(Boolean).map(esc2).join(' · '))
     + (aff ? affBlock(o) : `<div class="wrap page"><div class="tiles">
@@ -549,7 +557,7 @@ function pageOrg(id) {
       <div class="tile"><div class="v">${fmt(wb[lastI])}</div><div class="l">in der Weiterbildung</div><div class="d">${sy(STU.jahre[lastI])}</div></div></div>
       <p class="srcline" style="border:0;margin:0 0 14px">${STU_SRC} · <a href="#" id="ti">ⓘ Methode</a></p>${logoSrc(o)}<div id="nwbox">${nwOrgBox(o)}</div>
       <div class="grid2"><div id="c1"></div><div id="c2"></div></div><div id="c5"></div><div id="c-hk"></div><div class="grid2"><div id="c3"></div><div id="c3b"></div></div><div id="c4"></div><div id="c6"></div></div>`);
-  if (aff) { if (ar) { orgArCards(o, ar); projectList($('#c4'), o); } return; }
+  if (aff) { if (ar) { orgArCards(o, ar); projectList($('#c4'), o); } if (o.typ === 'Forschung') researchCards(o); return; }
   finReports(null, $('#c6'), o.id);
   loadOrg().then(() => { const b = $('#nwbox'); if (b) b.innerHTML = nwOrgBox(o); });
   Promise.all([loadHK(), loadGeo(), loadOrg()]).then(() => { const el = $('#c-hk'); if (el && !el.childElementCount) drawHerkunft(el, o); });
@@ -582,12 +590,39 @@ function pageOrg(id) {
   }
 }
 function affBlock(o) {
+  if (o.typ === 'Forschung') return `<div class="wrap page"><div class="affbox"><div><b>Forschungsorganisation – keine Fachhochschule</b>
+    <p>${esc(o.kurz)} ist eine private Forschungs- und Technologieorganisation, die der Bund als Forschungseinrichtung von nationaler Bedeutung unterstützt (Art. 15 FIFG). Sie bildet nicht aus; es gibt deshalb keine Studierenden- oder Finanzzahlen des BFS.
+    Der Kompass führt ${esc(o.kurz)} als wichtigen Akteur der angewandten Forschung: Projekte, Themen und die Zusammenarbeit mit den Fachhochschulen. In den Gesamtzahlen der FH-Projekte ist ${esc(o.kurz)} nicht enthalten.</p>
+    <p class="small muted">Quellen: <a href="https://www.csem.ch" target="_blank" rel="noopener">csem.ch</a> · <a href="https://www.sbfi.admin.ch/sbfi/de/home/forschung-und-innovation/forschung-und-innovation-in-der-schweiz/forschungseinrichtungen-von-nationaler-bedeutung.html" target="_blank" rel="noopener">SBFI, Forschungseinrichtungen von nationaler Bedeutung</a> · Projekte: <a href="https://www.aramis.admin.ch" target="_blank" rel="noopener">ARAMIS</a></p></div></div>
+    <div class="grid2"><div id="c3"></div><div id="c3b"></div></div><div class="grid2"><div id="c-th"></div><div id="c-fh"></div></div><div id="c4"></div></div>`;
   const par = /SUPSI/.test(o.traeger || '') ? orgById('org:supsi') : null;
   return `<div class="wrap page"><div class="affbox">${par ? signetImg(par.id, 34) : ''}<div><b>Affiliierte Schule${par ? ` der <a href="#/org/${short(par.id)}">${esc(par.kurz)}</a>` : ''}</b>
     <p>Die ${esc(o.kurz)} ist eine eigene Organisation (Stiftung) und wird hier eigenständig geführt: Ihre Projekte zählen nur bei der ${esc(o.kurz)}, nicht bei der ${par ? esc(par.kurz) : 'Mutterhochschule'}.
     Studierende, Personal und Finanzen weist das BFS nicht separat aus – sie sind in den Zahlen der ${par ? `<a href="#/org/${short(par.id)}">${esc(par.kurz)}</a>` : 'Mutterhochschule'} enthalten. Die institutionelle Akkreditierung (2021–2028) gilt für die ${par ? esc(par.kurz) : 'Mutterhochschule'} mit der ${esc(o.kurz)}.</p>
     <p class="small muted">Quellen: <a href="https://www.supsi.ch/en/rinnovato-l-accordo-di-affiliazione-tra-la-supsi-e-la-ffhs" target="_blank" rel="noopener">SUPSI, Affiliationsvertrag</a> · <a href="https://www.ffhs.ch/en/ffhs/portrait" target="_blank" rel="noopener">FFHS, Porträt</a> · BFS: keine eigene Hochschulkategorie</p></div></div>
     <div class="grid2"><div id="c3"></div><div id="c3b"></div></div><div id="c4"></div></div>`;
+}
+async function researchCards(o) {
+  PRJ ??= await fetch('data/projekte.json').then((r) => r.json());
+  const I = Object.fromEntries(PRJ.felder.map((f, i) => [f, i])), W = PRJ.werte, oi = W.org.indexOf(o.id), Z = PRJ.zeilen.filter((z) => z[I.org] === oi);
+  const th = {}; Z.forEach((z) => { const t = W.th[z[I.th]]; th[t] = (th[t] || 0) + 1; });
+  const rows = Object.entries(th).sort((a, b) => b[1] - a[1]), tot = Z.length;
+  const PSRC = `Quelle: <a href="https://www.aramis.admin.ch" target="_blank" rel="noopener">ARAMIS – www.aramis.admin.ch</a> · Thema: Innosuisse-Förderbereich aus der Projektnummer, sonst ARAMIS-Bereich`;
+  card($('#c-th'), { title: `In welchen Themen forscht ${o.kurz}?`, sub: `${fmt(tot)} Projekte seit 2000 nach Thema · im Vergleich: Anteil des Themas bei den FH-Projekten`, kz: ['K-PRJ-07'], src: ['aramis'], srcline: PSRC,
+    draw: (b) => { const fhZ = PRJ.zeilen.filter((z) => z[I.src] !== 1 && !isResearch(W.org[z[I.org]])), fth = {}; fhZ.forEach((z) => { const t = W.th[z[I.th]]; fth[t] = (fth[t] || 0) + 1; });
+      barsH(b, rows.slice(0, 10).map(([t, n]) => ({ label: t, value: n, extra: `${pct(n / tot, 0)} · FH ${pct((fth[t] || 0) / fhZ.length, 0)}` })), { unit: 'Projekte' }); },
+    table: () => tableHtml(['Thema', 'Projekte', 'Anteil %'], rows.map(([t, n]) => [t, n, fmt(100 * n / tot, 1)])) });
+  // joint projects with FHs: ARAMIS participants (project pages, still being fetched) – FH named next to CSEM
+  const el = $('#c-fh'); if (!el) return;
+  let P = null; try { P = await fetch('data/partner.json').then((r) => r.json()); } catch { /* no partner data */ }
+  const me = P?.orgs?.find((x) => x.id === o.id);
+  const fhN = {}; (me?.p || []).forEach((i) => (P.projekte[i]?.[3] || []).forEach((f) => { fhN[f] = (fhN[f] || 0) + 1; }));
+  const fr = Object.entries(fhN).sort((a, b) => b[1] - a[1]);
+  card(el, { title: `Mit welchen Fachhochschulen arbeitet ${o.kurz}?`, sub: 'Gemeinsame Projekte laut ARAMIS-Beteiligten · die Beteiligten werden schrittweise abgerufen, die Zahl wächst noch', kz: ['K-PRJ-06'], src: ['aramis'], srcline: PSRC,
+    draw: (b) => { if (!fr.length) { b.innerHTML = '<p class="muted">Noch keine gemeinsamen Projekte erfasst.</p>'; return; }
+      barsH(b, fr.map(([f, n]) => ({ label: orgById(f)?.kurz || f, value: n, href: `#/org/${short(f)}` })), { unit: 'gemeinsame Projekte' });
+      b.insertAdjacentHTML('beforeend', `<p class="small"><a href="#/partner/${encodeURIComponent(o.id)}">Alle gemeinsamen Projekte auf der Partnerseite →</a></p>`); },
+    table: () => tableHtml(['Fachhochschule', 'gemeinsame Projekte'], fr.map(([f, n]) => [orgById(f)?.kurz || f, n])) });
 }
 function orgArCards(o, ar) {
   {
@@ -1523,14 +1558,14 @@ async function pageProjects() {
     $('#pjbar').querySelectorAll('[data-k]').forEach((x) => (x.onclick = () => { const k = x.dataset.k;
       if (k === 'all') { Object.keys(F).forEach((y) => (F[y] = y === 'q' ? '' : null)); } else if (k === 'y') { F.y0 = F.y1 = null; } else if (k === 'q') F.q = ''; else F[k] = null; draw(); }));
     $('#pjtiles').innerHTML = `<div class="tiles">
-      <div class="tile"><div class="v">${fmt(f.length)}</div><div class="l">Projekte</div><div class="d">seit 2000, mit FH-Beteiligung</div></div>
+      <div class="tile"><div class="v">${fmt(f.length)}</div><div class="l">Projekte</div><div class="d">seit 2000, mit FH-Beteiligung${F.org == null ? ' (inkl. CSEM)' : ''}</div></div>
       <div class="tile"><div class="v">${fmt(sum / 1e6, sum >= 1e8 ? 0 : 1)} Mio.</div><div class="l">bewilligte Gesamtkosten CHF</div><div class="d">ganzes Projekt, nicht nur Anteil der FH · nur ARAMIS</div></div>
       <div class="tile"><div class="v">${med ? fmt(med) : '–'}</div><div class="l">typisches Projekt (Median CHF)</div><div class="d">die Hälfte ist kleiner, die Hälfte grösser</div></div>
       <button type="button" class="tile tbtn ${F.lauf ? 'on' : ''}" id="pjlauf"><div class="v">${fmt(lauf)}</div><div class="l">laufende Projekte</div><div class="d">${F.lauf ? 'Klick: wieder alle zeigen' : 'Klick: nur laufende zeigen'}</div></button></div>`;
     $('#pjlauf').onclick = () => { F.lauf = F.lauf ? null : 1; draw(); };
     ['#pjyear', '#pjorg', '#pjins', '#pjth', '#pjag', '#pjsz', '#pjmap', '#pjlist'].forEach((x) => ($(x).innerHTML = ''));
     years($('#pjyear'));
-    bars($('#pjorg'), 'org', 'Welche Hochschulen?', 'Projekte nach Hochschule', { signet: true });
+    bars($('#pjorg'), 'org', 'Welche Hochschulen?', 'Projekte nach Hochschule · CSEM: Forschungsorganisation, keine FH', { signet: true });
     bars($('#pjins'), 'ins', 'Wer fördert – mit welchem Instrument?', 'Innosuisse-Instrumente (aus der Projektnummer) und weitere Geldgeber', { limit: 9 });
     bars($('#pjth'), 'th', 'Welche Themen?', 'Innosuisse-Förderbereich aus der Projektnummer, sonst ARAMIS-Bereich', { limit: 10 });
     bars($('#pjag'), 'ag', 'Wer finanziert?', 'ARAMIS: fördernde Bundesstelle · Projektseiten der FH: genannte Geldgeber, gruppiert', { limit: 10 });
@@ -1557,13 +1592,13 @@ function navPop(n) {
   // small visual per section, computed from the loaded data
   const y = lastYear(), i = yi(y), bar = (v, mx, c) => `<i style="width:${(100 * v / mx).toFixed(1)}%;background:${c}"></i>`;
   let v = '';
-  if (n.id === '') { const nAr = Object.values(AR.org).reduce((a, o) => a + o.n.reduce((s2, x) => s2 + x, 0), 0), fin = FIN?.quellen?.jahre ? fundRow('', FIN.quellen.jahre.at(-1)).total : 0;
+  if (n.id === '') { const nAr = arFH().reduce((a, o) => a + o.n.reduce((s2, x) => s2 + x, 0), 0), fin = FIN?.quellen?.jahre ? fundRow('', FIN.quellen.jahre.at(-1)).total : 0;
     v = `<div class="pp-k">${[[fmt(series()[i]), 'Studierende'], [currentOrgs().length, 'Hochschulen'], [fmt(nAr), 'Projekte'], [fin ? `${fmt(fin / 1e9, 2)} Mrd.` : '–', 'CHF Erlöse']].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>`; }
   if (n.id === 'hochschulen') { const r = currentOrgs().map((o) => ({ o, v: series({ org: o.id })[i] })).filter((d) => d.v).sort((a, b) => b.v - a.v).slice(0, 5);
     v = `<div class="pp-b">${r.map((d) => `<div><span>${signetImg(d.o.id, 36) || esc(d.o.kurz)}</span><u>${bar(d.v, r[0].v, n.c)}</u><b>${fmt(d.v)}</b></div>`).join('')}</div><p class="pp-n">Studierende ${sy(y)} · ${currentOrgs().length} Hochschulen</p>`; }
   if (n.id === 'themen') { const t = META.themen.filter((x) => x.id !== 'nicht-zuteilbar').map((x) => ({ x, v: series({ thema: x.id })[i] })).sort((a, b) => b.v - a.v);
     v = `<div class="pp-ic">${t.map((d) => `<span title="${esc(d.x.label)}" style="--s:${(0.45 + 0.55 * Math.sqrt(d.v / t[0].v)).toFixed(2)}">${fbIcon(d.x.id, 18)}</span>`).join('')}</div><p class="pp-n">Grösster: ${esc(t[0].x.label)} (${fmt(t[0].v)})</p>`; }
-  if (n.id === 'projekte') { const yrs = AR.jahre || [], tot = yrs.map((_, k) => Object.values(AR.org).reduce((a, o) => a + (o.n[k] || 0), 0)), mx = Math.max(...tot, 1);
+  if (n.id === 'projekte') { const yrs = AR.jahre || [], tot = yrs.map((_, k) => arFH().reduce((a, o) => a + (o.n[k] || 0), 0)), mx = Math.max(...tot, 1);
     v = `<div class="pp-sp">${tot.map((x) => `<i style="height:${(100 * x / mx).toFixed(0)}%;background:${n.c}"></i>`).join('')}</div><p class="pp-n">${fmt(tot.reduce((a, x) => a + x, 0))} Projekte nach Startjahr ${yrs[0] || ''}–${yrs.at(-1) || ''} · Quelle ARAMIS</p>`; }
   if (n.id === 'finanzierung' && FIN?.quellen?.jahre) { const fy = FIN.quellen.jahre.at(-1), r = fundRow('', fy);
     v = `<div class="pp-st">${FIN.quellen.gruppen.map((g) => `<i style="flex:${r.g[g.id]};background:${GCOL[g.id]}" title="${esc(g.label)}"></i>`).join('')}</div><div class="pp-lg">${FIN.quellen.gruppen.map((g) => `<span><i style="background:${GCOL[g.id]}"></i>${esc(g.label)} ${pct(r.g[g.id] / r.total, 0)}</span>`).join('')}</div><p class="pp-n">${fmt(r.total / 1e9, 2)} Mrd. CHF ${fy}</p>`; }
@@ -1582,7 +1617,7 @@ const HX = [ // id, row (t = top, b = bottom), verb, inward flow, teaser
   ['partner', 'b', 'arbeitet mit', false, 'Firmen und Institutionen, mit denen die Fachhochschulen forschen und ihre Ergebnisse umsetzen.']];
 function homeHub() {
   const N = Object.fromEntries(NAV.map((n) => [n.id, n]));
-  const nAr = Object.values(AR.org).reduce((a, o) => a + o.n.reduce((s2, x) => s2 + x, 0), 0), fin = FIN?.quellen?.jahre ? fundRow('', FIN.quellen.jahre.at(-1)).total : 0;
+  const nAr = arFH().reduce((a, o) => a + o.n.reduce((s2, x) => s2 + x, 0), 0), fin = FIN?.quellen?.jahre ? fundRow('', FIN.quellen.jahre.at(-1)).total : 0;
   const SUB = { nachwuchs: 'Matura, Lehre, 2035', themen: '12 Fachbereiche', projekte: `${fmt(nAr)} Projekte`, organisation: 'Departemente, Schulen', finanzierung: fin ? `${fmt(fin / 1e9, 2)} Mrd. CHF` : 'Geldgeber', partner: 'Firmen, Institutionen' };
   const node = (id, cls, sub, i) => { const n = N[id]; return `<a class="hx-n ${cls}" data-id="${id}" href="${n.href}" style="--c:${n.c};--i:${i}"><span class="hx-ic">${n.ic}</span><span class="hx-t">${esc(n.l)}</span><small>${sub}</small></a>`; };
   const row = (r) => HX.map((h, i) => [h, i]).filter(([h]) => h[1] === r).map(([h, i]) => node(h[0], '', SUB[h[0]], i + 1)).join('');

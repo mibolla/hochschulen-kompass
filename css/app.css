@@ -831,3 +831,9 @@ a .hk-kt { cursor: pointer; }
 .affbox { display: flex; gap: 14px; align-items: flex-start; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px; padding: 14px 18px; margin-bottom: 18px; }
 .affbox p { margin: 6px 0 0; font-size: .9rem; line-height: 1.45; }
 .pkontakt2 .pk-unit { display: block; margin-top: 3px; font-size: .78rem; color: var(--muted); cursor: help; }
+/* further applied-research actors on the Hochschulen overview (FFHS, CSEM) */
+.h-sub { font: 600 1.05rem var(--fd); margin: 26px 0 10px; }
+.xorgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+.xorg { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: #fff; border: 1px solid var(--line); border-radius: 12px; text-decoration: none; color: var(--ink); transition: box-shadow .2s, transform .2s; }
+.xorg:hover { box-shadow: 0 8px 22px rgba(27,42,58,.1); transform: translateY(-2px); }
+.xorg span { flex: 1; font-size: .88rem; } .xorg small { display: block; color: var(--muted); font-size: .76rem; margin-top: 2px; } .xorg i { font-style: normal; color: var(--brand); }
