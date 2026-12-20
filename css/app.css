@@ -827,3 +827,6 @@ a .hk-kt { cursor: pointer; }
 /* FH projects from the FHs' own project pages */
 .pl-src { flex: none; font: 600 .62rem var(--fd); text-transform: uppercase; letter-spacing: .03em; padding: 1px 6px; border-radius: 4px; background: #eef3ec; color: #3d6b35; margin-left: 6px; align-self: center; }
 .pbet2.pbet-fh li { grid-template-columns: 96px 1fr; }
+/* affiliated school (FFHS): statistics at the parent FH */
+.affbox { display: flex; gap: 14px; align-items: flex-start; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px; padding: 14px 18px; margin-bottom: 18px; }
+.affbox p { margin: 6px 0 0; font-size: .9rem; line-height: 1.45; }

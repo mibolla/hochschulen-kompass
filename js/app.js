@@ -537,16 +537,19 @@ function pageOrg(id) {
   const base = Math.max(first, yi(2015)), ch = s[base] ? s[lastI] / s[base] - 1 : null;
   const pred = META.orgs.filter((x) => x.nachfolger.includes(o.id));
   const ar = AR.org[o.id];
+  // affiliated school without own BFS code (FFHS → SUPSI, ADR-009): own projects, statistics only at the parent FH
+  const aff = /affiliiert/i.test(o.traeger || '') && !s.some((v) => v > 0);
   main.innerHTML = band(`<a href="#/">Start</a> › <a href="#/hochschulen">Hochschulen</a> › ${esc(o.kurz)}`, `Hochschule · ${esc(o.traeger || '')}`, o.logo ? `<span class="titlerow">${logo(o, true)}<span>${esc(o.name)}</span></span>` : esc(o.name),
     [o.bem, pred.length ? `Vorgänger: ${pred.map((p) => `<a href="#/org/${short(p.id)}">${esc(p.kurz)}</a>`).join(', ')}` : '',
       o.nachfolger.length ? `Nachfolger: ${o.nachfolger.map((n) => `<a href="#/org/${short(n)}">${esc(orgById(n)?.kurz || n)}</a>`).join(', ')}` : ''].filter(Boolean).map(esc2).join(' · '))
-    + `<div class="wrap page"><div class="tiles">
+    + (aff ? affBlock(o) : `<div class="wrap page"><div class="tiles">
       <div class="tile"><div class="v">${fmt(s[lastI])}</div><div class="l">Studierende ${sy(STU.jahre[lastI])}</div><div class="d">Bachelor, Master, Diplom</div></div>
       <div class="tile"><div class="v">${ch == null ? '–' : (ch >= 0 ? '+' : '') + pct(ch, 0)}</div><div class="l">Veränderung seit ${sy(STU.jahre[base])}</div><div class="d">Grundstudium</div></div>
       <div class="tile"><div class="v">${pct(w[lastI] / s[lastI], 0)}</div><div class="l">Frauenanteil</div><div class="d">Grundstudium ${sy(STU.jahre[lastI])}</div></div>
       <div class="tile"><div class="v">${fmt(wb[lastI])}</div><div class="l">in der Weiterbildung</div><div class="d">${sy(STU.jahre[lastI])}</div></div></div>
       <p class="srcline" style="border:0;margin:0 0 14px">${STU_SRC} · <a href="#" id="ti">ⓘ Methode</a></p>${logoSrc(o)}<div id="nwbox">${nwOrgBox(o)}</div>
-      <div class="grid2"><div id="c1"></div><div id="c2"></div></div><div id="c5"></div><div id="c-hk"></div><div class="grid2"><div id="c3"></div><div id="c3b"></div></div><div id="c4"></div><div id="c6"></div></div>`;
+      <div class="grid2"><div id="c1"></div><div id="c2"></div></div><div id="c5"></div><div id="c-hk"></div><div class="grid2"><div id="c3"></div><div id="c3b"></div></div><div id="c4"></div><div id="c6"></div></div>`);
+  if (aff) { if (ar) { orgArCards(o, ar); projectList($('#c4'), o); } return; }
   finReports(null, $('#c6'), o.id);
   loadOrg().then(() => { const b = $('#nwbox'); if (b) b.innerHTML = nwOrgBox(o); });
   Promise.all([loadHK(), loadGeo(), loadOrg()]).then(() => { const el = $('#c-hk'); if (el && !el.childElementCount) drawHerkunft(el, o); });
@@ -573,6 +576,21 @@ function pageOrg(id) {
       if (fbYears.length > 1) yearSwitch($('.ysw-wrap', b), fbYears, fbY, paint); paint(fbY); },
     table: () => { const { r, tot } = fbAt(fbY); return `<p class="small muted">Studienjahr ${sy(fbY)}</p>` + tableHtml(['Fachbereich', 'Studierende', 'Anteil %'], r.map((d) => [d.label, d.value, fmt(100 * d.value / tot, 1)])); } });
   if (ar) {
+    orgArCards(o, ar);
+    projectList($('#c4'), o);
+    orgChart($('#c5'), o);
+  }
+}
+function affBlock(o) {
+  const par = /SUPSI/.test(o.traeger || '') ? orgById('org:supsi') : null;
+  return `<div class="wrap page"><div class="affbox">${par ? signetImg(par.id, 34) : ''}<div><b>Affiliierte Schule${par ? ` der <a href="#/org/${short(par.id)}">${esc(par.kurz)}</a>` : ''}</b>
+    <p>Die ${esc(o.kurz)} ist eine eigene Organisation (Stiftung) und wird hier eigenständig geführt: Ihre Projekte zählen nur bei der ${esc(o.kurz)}, nicht bei der ${par ? esc(par.kurz) : 'Mutterhochschule'}.
+    Studierende, Personal und Finanzen weist das BFS nicht separat aus – sie sind in den Zahlen der ${par ? `<a href="#/org/${short(par.id)}">${esc(par.kurz)}</a>` : 'Mutterhochschule'} enthalten. Die institutionelle Akkreditierung (2021–2028) gilt für die ${par ? esc(par.kurz) : 'Mutterhochschule'} mit der ${esc(o.kurz)}.</p>
+    <p class="small muted">Quellen: <a href="https://www.supsi.ch/en/rinnovato-l-accordo-di-affiliazione-tra-la-supsi-e-la-ffhs" target="_blank" rel="noopener">SUPSI, Affiliationsvertrag</a> · <a href="https://www.ffhs.ch/en/ffhs/portrait" target="_blank" rel="noopener">FFHS, Porträt</a> · BFS: keine eigene Hochschulkategorie</p></div></div>
+    <div class="grid2"><div id="c3"></div><div id="c3b"></div></div><div id="c4"></div></div>`;
+}
+function orgArCards(o, ar) {
+  {
     card($('#c3'), { title: `Wie viele Bundesprojekte mit der ${o.kurz} starten pro Jahr?`, sub: 'In ARAMIS erfasste Projekte mit FH-Kontakt, nach Startjahr (vor allem Innosuisse)', kz: ['K-PRJ-06'], src: ['aramis'], srcline: AR_SRC,
       draw: (b) => { cols(b, AR.jahre, ar.n, { unit: 'Projekte', hatchFrom: 2023 }); b.insertAdjacentHTML('beforeend', '<p class="warn">Ab 2023 untererfasst (schraffiert): neuere Innosuisse-Einträge nennen oft nur Person oder Firma als Kontakt. Vollständige Zuordnung über die «Beteiligten» ist in Arbeit.</p>'); },
       table: () => tableHtml(['Startjahr', 'Projekte', 'Bewilligte Gesamtkosten CHF'], AR.jahre.map((yy, k) => [String(yy), ar.n[k], ar.chf[k]])) });
@@ -580,8 +598,6 @@ function pageOrg(id) {
     card($('#c3b'), { title: `Wie viel Geld ist bewilligt?`, sub: `Bewilligte Gesamtkosten der Projekte nach Startjahr, CHF · Geldgeber: ${esc(gg)}`, kz: ['K-PRJ-06'], src: ['aramis'], srcline: AR_SRC,
       draw: (b) => cols(b, AR.jahre, ar.chf.map((v) => v || 0), { unit: '', valueFmt: chf, axisFmt: (v) => (v >= 1e6 ? `${fmt(v / 1e6, v % 1e6 ? 1 : 0)} Mio.` : fmt(v)), hatchFrom: 2023, integer: false }),
       table: () => tableHtml(['Startjahr', 'Projekte', 'Bewilligte Gesamtkosten CHF'], AR.jahre.map((yy, k) => [String(yy), ar.n[k], ar.chf[k]])) });
-    projectList($('#c4'), o);
-    orgChart($('#c5'), o);
   }
 }
 const esc2 = (s) => (s.includes('<a ') ? s : esc(s));
