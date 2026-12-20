@@ -667,13 +667,25 @@ function drawer() {
     $('.dclose', d).onclick = close; $('#drawer-bg').onclick = close;
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !d.hidden) close(); });
     window.addEventListener('hashchange', () => { d.hidden = true; $('#drawer-bg').hidden = true; });
+    // long descriptions: first 10 lines, «Weiterlesen» shows the full text
+    const clampAbs = () => d.querySelectorAll('.pabs-w:not([data-cl])').forEach((w) => {
+      w.dataset.cl = '1'; w.classList.add('clamp');
+      requestAnimationFrame(() => {
+        if (w.scrollHeight <= w.clientHeight + 4) { w.classList.remove('clamp'); return; }
+        w.insertAdjacentHTML('afterend', '<button type="button" class="pabs-more" aria-expanded="false">Weiterlesen <span aria-hidden="true">▾</span></button>');
+        const bt = w.nextElementSibling;
+        bt.onclick = () => { const open = w.classList.toggle('clamp') === false; bt.setAttribute('aria-expanded', open);
+          bt.innerHTML = open ? 'Weniger anzeigen <span aria-hidden="true">▴</span>' : 'Weiterlesen <span aria-hidden="true">▾</span>'; };
+      });
+    });
+    new MutationObserver(clampAbs).observe($('.dbody', d), { childList: true, subtree: true });
   }
   return d;
 }
 
 // unified mapping (ADR-008): participants laut ARAMIS and linked records from the FH repositories, each with its confidence
 const REPO = { zhaw: 'ZHAW digitalcollection', fhnw: 'FHNW IRF', supsi: 'SUPSI ARIS', ost: 'OST ORIX', hesso: 'HES-SO ArODES', bfh: 'BFH ARBOR', hearc: 'HE-Arc Projekte' };
-const RULE = { 'R-ID-01': 'Projektnummer im Förderfeld', 'R-ID-02': 'Projektnummer im Text', 'R-TI-01': 'Titel fast gleich, gleiche FH und Laufzeit', 'R-TI-02': 'Titel ähnlich, gleiche Person, FH und Laufzeit',
+const RULE = { 'R-PRJ-04': 'Innosuisse-Projekt: gleiche Personen, Umsetzungspartner, Laufzeit und Inhalt', 'R-ID-01': 'Projektnummer im Förderfeld', 'R-ID-02': 'Projektnummer im Text', 'R-TI-01': 'Titel fast gleich, gleiche FH und Laufzeit', 'R-TI-02': 'Titel ähnlich, gleiche Person, FH und Laufzeit',
   'R-TI-03': 'Titel ähnlich, gleiche FH und Laufzeit', 'R-TI-04': 'Titel entfernt ähnlich, gleiche Person', 'R-PRJ-02': 'gehört zum selben Projekt im Repositorium', 'R-PRJ-03': 'Publikation eines verknüpften FH-Projekts', 'R-MAN': 'von Hand geprüft' };
 const cBand = (c) => (c >= 0.85 ? ['sicher', 'ok'] : c >= 0.7 ? ['wahrscheinlich', 'ex'] : ['möglich', 'op']);
 const ROLE = { Kontaktperson: 'Forschungspartner (Hochschule)', 'Wissenschaftliche Leitung': 'Wissenschaftliche Leitung', Wirtschaftspartner: 'Umsetzungspartner (Wirtschaft)' };
@@ -736,7 +748,7 @@ function textHtml(x, title, aid) {
   const same = (t) => (t || '').trim().toLowerCase() === (title || '').trim().toLowerCase();
   const T = (x.texte || []).filter(([, t]) => !same(t)), ab = T.filter(([k]) => k === 'Abstract' || k === 'Kurzbeschreibung').sort((a, b) => (a[0] === 'Abstract' ? -1 : 1));
   const main = (!same(x.abstract) && x.abstract) || ab[0]?.[1] || '', more = T.filter(([k]) => !['Abstract', 'Kurzbeschreibung'].includes(k));
-  return (main ? main.split(/\n{2,}/).map((t) => `<p>${esc(t)}</p>`).join('') : `<p class="small muted">${x.texte?.length || x.bet?.length ? 'In ARAMIS ist keine Zusammenfassung erfasst.' : 'Noch nicht abgerufen (der Abruf aus ARAMIS läuft schrittweise).'}${aid ? ` <a href="https://www.aramis.admin.ch/Texte/?ProjectID=${+aid}&Sprache=de-CH" target="_blank" rel="noopener">Texte in ARAMIS lesen ↗</a>` : ''}</p>`)
+  return (main ? `<div class="pabs-w">${main.split(/\n{2,}/).map((t) => `<p>${esc(t)}</p>`).join('')}</div>` : `<p class="small muted">${x.texte?.length || x.bet?.length ? 'In ARAMIS ist keine Zusammenfassung erfasst.' : 'Noch nicht abgerufen (der Abruf aus ARAMIS läuft schrittweise).'}${aid ? ` <a href="https://www.aramis.admin.ch/Texte/?ProjectID=${+aid}&Sprache=de-CH" target="_blank" rel="noopener">Texte in ARAMIS lesen ↗</a>` : ''}</p>`)
     + more.map(([k, t]) => k === 'Schlüsselwörter' ? `<p class="pkw">${t.split(/\s*[,;]\s*(?![^()]*\))/).filter(Boolean).map((w) => `<span>${esc(w)}</span>`).join('')}</p>` : `<h4 class="ptx">${esc(k)}</h4><p class="small">${esc(t)}</p>`).join('');
 }
 function linksHtml(L) {
@@ -790,12 +802,13 @@ async function openFhProject(o, key, li) {
   const q = FHD[f][rec]; if (!q) { body.innerHTML = '<p class="muted">Details nicht verfügbar.</p>'; return; }
   const lauf = q.ende && q.ende >= new Date().toISOString().slice(0, 10);
   const F = [['Laufzeit', `${q.start ? dat(q.start) : '–'} – ${q.ende ? dat(q.ende) : '–'}`], ['Geldgeber', esc(q.geldgeber.join(' · ') || '–')],
-    ['Hochschule', q.pfad?.length ? `<span class="upath">${[`<a href="#/org/${short(o.id)}">${esc(o.kurz)}</a>`, ...q.pfad.map(([t, n]) => `<span data-tip="${esc(t)}">${esc(n)}</span>`)].join('<i>›</i>')}</span>${q.einheit && q.pfad.length < q.einheit.split(' · ').length ? `<br><span class="small muted">laut Projektseite: ${esc(q.einheit)}</span>` : ''}` : `${esc(o.kurz)}${q.einheit ? ` · ${esc(q.einheit)}` : ''}`, 'w']];
+    ['Hochschule', q.pfad?.length ? `<span class="upath">${[`<a href="#/org/${short(o.id)}">${esc(o.kurz)}</a>`, ...q.pfad.map(([t, n]) => `<span data-tip="${esc(t)}">${esc(n)}</span>`)].join('<i>›</i>')}</span>${q.einheit && q.pfad.length < q.einheit.split(' · ').length ? `<br><span class="small muted">laut Projektseite: ${esc(q.einheit)}</span>` : ''}` : `${esc(o.kurz)}${q.einheit ? ` · ${esc(q.einheit)}` : ''}`, 'w'],
+    ...(q.aramis ? [['Auch in ARAMIS', `<a href="https://www.aramis.admin.ch/Grunddaten/?ProjectID=${+q.aramis[1]}" target="_blank" rel="noopener">${esc(q.aramis[0])} ↗</a><br><span class="small muted">dasselbe Projekt in der Forschungsdatenbank des Bundes; dort noch ohne Angaben zu Hochschule und Betrag (neu erfasst, noch nicht im Gesamtexport)</span>`, 'w']] : [])];
   const leit = q.personen.filter((x) => /Leitung/.test(x[1])), rest = q.personen.filter((x) => !/Leitung/.test(x[1]));
   body.innerHTML = `<p class="eyebrow">Projekt · ${esc(o.kurz)} · Projektseite der FH</p><h2 id="drawer-h">${esc(q.titel || '(ohne Titel)')}</h2>
     <p class="pmeta">${q.akronym ? `<span class="pm-nr">${esc(q.akronym)}</span>` : ''}<span class="pm-c">${esc(q.ag)}</span><span class="pm-c ${lauf ? 'on' : ''}">${lauf ? 'laufend' : 'abgeschlossen'}</span>${q.url ? `<a class="arl" href="${esc(q.url)}" target="_blank" rel="noopener">Projektseite ↗</a>` : ''}</p>
     <dl class="facts2">${F.map(([a, b, w]) => `<div class="${w || ''}"><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
-    <h3>Zusammenfassung</h3>${q.abstract ? `<p class="pabs">${esc(q.abstract)}</p>` : '<p class="muted">Keine Zusammenfassung auf der Projektseite.</p>'}
+    <h3>Zusammenfassung</h3>${q.abstract ? `<div class="pabs-w"><p class="pabs">${esc(q.abstract)}</p></div>` : '<p class="muted">Keine Zusammenfassung auf der Projektseite.</p>'}
     ${q.personen.length ? `<h3>Beteiligte laut Projektseite <span class="small muted">(${q.personen.length})</span></h3><ul class="pbet2 pbet-fh">${personRows([...leit, ...rest])}</ul>` : ''}
     ${q.partner.length ? `<h3>Partner laut Projektseite <span class="small muted">(${q.partner.length})</span></h3><ul class="pbet2 pbet-fh">${q.partner.map((n) => `<li><span class="pb-tags"><span class="pb-t u">Partner</span></span><span class="pb-tx"><b>${esc(n)}</b></span></li>`).join('')}</ul>` : ''}
     <p class="srcline">${FH_SRC(q)} · ohne Projektbetrag (die Projektseiten nennen keine Beträge) · Personen nur mit Name und Rolle</p>`;
@@ -853,13 +866,14 @@ async function projectList(el, o) {
         const fy = all.filter((p) => pass(p, 'y')), cnt = Object.fromEntries(years.map((y) => [y, { a: 0, f: 0 }])); fy.forEach((p) => { if (p._y in cnt) cnt[p._y][p._src]++; });
         const mx = Math.max(1, ...Object.values(cnt).map((c) => c.a + c.f));
         hist.innerHTML = years.map((y) => { const on = F.y0 == null || (y >= F.y0 && y <= F.y1), c = cnt[y], t = c.a + c.f;
-          return `<button type="button" data-y="${y}" class="${on ? '' : 'off'}" data-tip="<b>${y}</b>: ${fmt(t)} Projekte${c.a && c.f ? `<br>ARAMIS ${fmt(c.a)} · ${esc(o.kurz)}-Seite ${fmt(c.f)}` : ''}<br><span class=tmuted>Klick: nur dieses Jahr · Shift+Klick: Zeitraum</span>" aria-label="${y}: ${t} Projekte"><b class="stk"><i class="f" style="height:${(40 * c.f / mx).toFixed(1)}px"></i><i class="a" style="height:${Math.max(t ? 2 : 0, 40 * c.a / mx).toFixed(1)}px"></i></b>${y % 5 === 0 ? `<span>${y}</span>` : ''}</button>`; }).join('');
+          return `<button type="button" data-y="${y}" class="${on ? '' : 'off'}" data-tip="<b>${y}</b>: ${fmt(t)} Projekte${c.a && c.f ? `<br>ARAMIS ${fmt(c.a)} · ${esc(o.kurz)}-Seite ${fmt(c.f)}` : ''}<br><span class=tmuted>Klick: nur dieses Jahr · Shift+Klick: Zeitraum</span>" aria-label="${y}: ${t} Projekte"><b class="stk"><i class="f" style="height:${(c.f ? Math.max(c.a ? 0 : 2, 40 * c.f / mx) : 0).toFixed(1)}px"></i><i class="a" style="height:${(c.a ? Math.max(2, 40 * c.a / mx) : 0).toFixed(1)}px"></i></b>${y % 5 === 0 ? `<span>${y}</span>` : ''}</button>`; }).join('');
         fac.innerHTML = FACETS.map(([key, lab0, fld, only]) => {
           if (only && !SRC[only]) return '';
           const lab = only && SRC.f && nFh ? `${lab0} <em class="only">nur ARAMIS</em>` : lab0;
           const cc = {}; all.filter((p) => pass(p, key) && (!only || p._src === only)).forEach((p) => { cc[p[fld]] = (cc[p[fld]] || 0) + 1; });
           const vals = Object.entries(cc).sort((x, y2) => (key === 'c' ? C_ORDER.indexOf(x[0]) - C_ORDER.indexOf(y2[0]) : y2[1] - x[1]));
           if (vals.length < 2 && F[key] == null) return '';
+          if (key === 'd' && vals.length <= 9) return `<div class="pf2-lab">${lab}</div><span class="chips" role="group" aria-label="${lab0}"><button type="button" data-k="d" data-v="" aria-pressed="${F.d == null}">alle</button>${vals.map(([v, n]) => `<button type="button" data-k="d" data-v="${esc(v)}" aria-pressed="${F.d === v}">${esc(v.replace(/^Departement /, ''))} <small>${fmt(n)}</small></button>`).join('')}</span>`;
           if (key === 's') return `<div class="pf2-lab">${lab}</div><span class="seg seg-s" role="group" aria-label="${lab}"><button type="button" data-k="s" data-v="" aria-pressed="${F.s == null}">alle</button>${vals.map(([v, n]) => `<button type="button" data-k="s" data-v="${esc(v)}" aria-pressed="${F.s === v}">${esc(v)} <small>${fmt(n)}</small></button>`).join('')}</span>`;
           const mx = Math.max(1, ...vals.map((x) => x[1]));
           return `<div class="pf2-lab">${lab}</div><div class="dd ${F[key] != null ? 'on' : ''}"><button type="button" class="dd-b" data-dd="${key}" aria-expanded="false">${F[key] != null ? esc(F[key]) : `alle <small>${vals.length}</small>`}<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>

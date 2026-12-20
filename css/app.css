@@ -859,3 +859,15 @@ a .hk-kt { cursor: pointer; }
 .pl-src.a { background: #eef4fb; color: #1f5fa8; } .pl-src.f { background: #eef5ec; color: #3d6b35; }
 .pf2-lab .only { font-style: normal; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--faint, #8a969f); margin-left: 4px; }
 .plist .pt .pl-src { margin-left: auto; } .plist .pt .pl-src + a { margin-left: 8px; }
+/* long project descriptions: 10 lines, then «Weiterlesen» */
+.pabs-w { line-height: 1.55; }
+.pabs-w.clamp { max-height: 15.5em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 75%, transparent); mask-image: linear-gradient(#000 75%, transparent); }
+.pabs-w > p { margin: 0 0 .6em; }
+.pabs-more { border: 0; background: none; padding: 2px 0; margin: 2px 0 8px; color: var(--accent, #1f5fa8); font: 600 .88rem var(--fd); cursor: pointer; }
+.pabs-more:hover { text-decoration: underline; }
+/* department chips in the project filter */
+.pf-facets .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.pf-facets .chips button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 3px 10px; font: .8rem var(--fd); color: var(--ink); cursor: pointer; }
+.pf-facets .chips button small { color: var(--muted); margin-left: 2px; }
+.pf-facets .chips button[aria-pressed="true"] { background: var(--ink, #1d2a33); color: #fff; border-color: var(--ink, #1d2a33); }
+.pf-facets .chips button[aria-pressed="true"] small { color: #cfd7dc; }
