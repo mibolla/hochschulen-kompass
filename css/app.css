@@ -882,3 +882,10 @@ a .hk-kt { cursor: pointer; }
 /* EU (CORDIS) as fourth project source (violet) */
 .srcsw .srcb.e.on { color: #5b3f9e; border-color: #7a5cc4; background: #f3effb; }
 .pf-hist .stk i.e { background: #7a5cc4; } .hist-leg i.e { background: #7a5cc4; } .pl-src.e { background: #f3effb; color: #5b3f9e; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* project map: horizontal column labels (icon above, text wraps over max. 3 lines) */
+.pjmap thead th { height: auto; vertical-align: bottom; padding: 0 2px 4px; }
+.pjmap thead th .mxh { flex-direction: column; justify-content: flex-end; gap: 4px; }
+.pjmap thead th span { writing-mode: horizontal-tb; transform: none; max-height: none; white-space: normal; text-align: center; line-height: 1.2; font-size: .7rem;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; hyphens: auto; overflow-wrap: anywhere; }
+.pjmap { table-layout: fixed; } .pjmap thead tr th:first-child { width: 64px; } .pjmap th.fh { text-align: center; padding-right: 4px; }

@@ -1670,7 +1670,7 @@ async function pageProjects() {
       draw: (b) => {
         b.innerHTML = `<div class="pjmap-top"><span class="seg" role="group" aria-label="Messgrösse"><button type="button" data-lm="n" aria-pressed="${lm === 'n'}">Anzahl Projekte</button><button type="button" data-lm="chf" aria-pressed="${lm === 'chf'}">Volumen CHF</button></span></div>
           <div class="omx-wrap"><table class="pjmap"><thead><tr><th></th>${ths.map((t) => `<th title="${esc(W.th[t])}"><div class="mxh"><span>${esc(W.th[t])}</span>${thIcon(W.th[t], 18, 'mx')}</div></th>`).join('')}</tr></thead><tbody>
-          ${os.map((o) => `<tr><th class="fh"><span>${esc(name('org', o))}</span>${signetImg(W.org[o], 48)}</th>${ths.map((t) => { const v = cell.get(`${o}|${t}`) || 0, a = v ? 0.08 + 0.92 * Math.sqrt(v / mx) : 0;
+          ${os.map((o) => `<tr><th class="fh" title="${esc(name('org', o))}" scope="row">${signetImg(W.org[o], 48) ? `${signetImg(W.org[o], 48)}<span class="sr-only">${esc(name('org', o))}</span>` : `<span>${esc(name('org', o))}</span>`}</th>${ths.map((t) => { const v = cell.get(`${o}|${t}`) || 0, a = v ? 0.08 + 0.92 * Math.sqrt(v / mx) : 0;
             return `<td style="--a:${a.toFixed(2)}" class="${a > 0.55 ? 'dk' : ''} ${F.org === o && F.th === t ? 'on' : ''}" data-o="${o}" data-t="${t}" ${v ? `data-tip="${esc(tip(o, t))}"` : ''}>${v ? f1(v) : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
         b.querySelectorAll('[data-lm]').forEach((x) => (x.onclick = () => { LM = x.dataset.lm; landscape(el); }));
         b.querySelectorAll('td[data-o]').forEach((td) => (td.onclick = () => { const o = +td.dataset.o, t = +td.dataset.t; const same = F.org === o && F.th === t; F.org = same ? null : o; F.th = same ? null : t; draw(); }));
