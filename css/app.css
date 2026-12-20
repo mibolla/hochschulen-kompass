@@ -964,3 +964,34 @@ a.pk-person { color: inherit; text-decoration: underline dotted; text-underline-
 .pa-prl .pa-fhs { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; align-content: start; min-width: 0; padding-top: 2px; }
 .pa-prl .pa-fhs a, .pa-prl .pa-fhs span { display: inline-flex; max-width: 100%; }
 @media (max-width: 640px) { .pa-prl li { grid-template-columns: 36px 1fr; } .pa-prl .pa-fhs { grid-column: 2; } }
+/* ---------- home hub v3 (.hx-o): circular – Hochschulen in the centre, perspectives on an orbit, faint cross-links */
+.h2o-g { grid-template-columns: minmax(0, 1.45fr) minmax(0, .85fr); gap: 28px; }
+@media (max-width: 960px) { .h2o-g { grid-template-columns: 1fr; } }
+.hx.hx-o { display: block; position: relative; height: clamp(400px, 44vw, 520px); margin-top: 10px; row-gap: 0; }
+.hx-o .hx-n { animation: none; position: absolute; transform: translate(-50%, -50%) scale(.4); opacity: 0; width: max-content; max-width: 168px; z-index: 2;
+  display: grid; grid-template-columns: 32px auto; column-gap: 8px; padding: 6px 12px 6px 6px; border-radius: 999px; background: rgba(255,255,255,.97);
+  border: 1px solid var(--line); box-shadow: 0 2px 10px rgba(23,35,44,.06); transition: transform .5s cubic-bezier(.2,.9,.3,1.2), opacity .4s, box-shadow .3s, border-color .3s; transition-delay: calc(var(--i) * 70ms); }
+.hx-o.ready .hx-n { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+.hx-o .hx-n .hx-ic { width: 32px; height: 32px; } .hx-o .hx-n .hx-ic svg { width: 17px; height: 17px; }
+.hx-o .hx-t { font-size: .86rem; } .hx-o .hx-n small { font-size: .68rem; }
+.hx-o .hx-c { width: 150px; height: 150px; border-radius: 50%; grid-template-columns: 1fr; justify-items: center; align-content: center; text-align: center; padding: 10px; row-gap: 4px;
+  border: 2px solid var(--c); box-shadow: 0 10px 34px rgba(31,95,168,.18), 0 0 0 10px rgba(31,95,168,.05); z-index: 3; transition-delay: 0ms; }
+.hx-o .hx-c .hx-ic { grid-row: auto; width: 48px; height: 48px; } .hx-o .hx-c .hx-ic svg { width: 25px; height: 25px; } .hx-o .hx-c .hx-t { font-size: 1.05rem; } .hx-o .hx-c small { white-space: normal; }
+.hx-o.ready .hx-n.on, .hx-o .hx-n:hover, .hx-o .hx-n:focus-visible { transform: translate(-50%, -50%) scale(1.07); border-color: var(--c); box-shadow: 0 10px 26px color-mix(in srgb, var(--c) 28%, transparent); transition-delay: 0ms; }
+.hx-o.ready .hx-c.on, .hx-o .hx-c:hover { transform: translate(-50%, -50%) scale(1.03); }
+.hx-o[data-on]:not([data-on=""]):not([data-on="hochschulen"]) .hx-n:not(.on):not(.rel):not(.hx-c) { opacity: .45; }
+.hx-o .hx-n.rel { border-color: color-mix(in srgb, var(--c) 45%, var(--line)); }
+.hx-o .hx-orbit { fill: none; stroke: #dfe6ec; stroke-width: 1; stroke-dasharray: 2 5; }
+.hx-o .hx-orbit.draw { animation: hxfadein 1.2s ease both .2s; } @keyframes hxfadein { from { opacity: 0; } to { opacity: 1; } }
+.hx-o .hx-x { fill: none; stroke: color-mix(in srgb, var(--c) 35%, #e6ebef); stroke-width: 1; opacity: .35; transition: opacity .35s, stroke-width .35s; }
+.hx-o .hx-x.on { opacity: .9; stroke-width: 1.6; stroke: color-mix(in srgb, var(--c) 65%, #e6ebef); }
+.hx-o .hx-xd { fill: var(--c); opacity: 0; transition: opacity .35s; } .hx-o .hx-xd.on { opacity: .9; }
+.hx-o .hx-l .hx-base { stroke-width: 1.6; stroke: color-mix(in srgb, var(--c) 40%, #e3e9ee); }
+.hx-o .hx-l .hx-flow { stroke-width: 1.6; stroke-dasharray: 1 9; }
+.hx-o .hx-l .hx-ln.on .hx-base { stroke-width: 3; stroke: color-mix(in srgb, var(--c) 60%, #e3e9ee); } .hx-o .hx-l .hx-ln.on .hx-flow { stroke-width: 2.4; }
+.hx-o .hx-l .hx-dot { filter: none; }
+.hx-o[data-on]:not([data-on=""]):not([data-on="hochschulen"]) .hx-ln:not(.on) { opacity: .35; }
+.hx-o .hx-v { animation: none; opacity: 0; transition: opacity .3s; font-size: .66rem; } .hx-o .hx-v.on { opacity: 1; }
+@media (max-width: 640px) { .hx.hx-o { height: 380px; } .hx-o .hx-n { grid-template-columns: 1fr; justify-items: center; padding: 5px; border-radius: 14px; } .hx-o .hx-n:not(.hx-c) .hx-t { font-size: .7rem; } .hx-o .hx-n small { display: none; } .hx-o .hx-c { width: 112px; height: 112px; } .hx-o .hx-c small { display: block; } }
+@media (prefers-reduced-motion: reduce) { .hx-o .hx-n { transition: none; } }
+.hx.hx-o[data-on] .hx-v:not(.on) { opacity: 0; }

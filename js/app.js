@@ -2034,17 +2034,17 @@ const HX = [ // id, row (t = top, b = bottom), verb, inward flow, teaser
   ['organisation', 'b', 'gliedert sich in', false, 'Departemente, Schulen und Institute: Wie ist jede Fachhochschule aufgebaut?'],
   ['finanzierung', 'b', 'wird bezahlt von', false, 'Kantone, Bund und Dritte: Wer bezahlt Lehre, Forschung und Weiterbildung – und wie viel?'],
   ['partner', 'b', 'arbeitet mit', false, 'Firmen und Institutionen, mit denen die Fachhochschulen forschen und ihre Ergebnisse umsetzen.']];
+// cross-links between perspectives (shown faintly, lit when one of the two is active): the data are linked with each other
+const HXR = [['projekte', 'partner'], ['projekte', 'personen'], ['personen', 'organisation'], ['projekte', 'finanzierung'], ['themen', 'projekte'], ['nachwuchs', 'themen'], ['partner', 'personen'], ['organisation', 'finanzierung']];
 function homeHub() {
   const N = Object.fromEntries(NAV.map((n) => [n.id, n]));
   const nAr = arFH().reduce((a, o) => a + o.n.reduce((s2, x) => s2 + x, 0), 0), fin = FIN?.quellen?.jahre ? fundRow('', FIN.quellen.jahre.at(-1)).total : 0;
-  const SUB = { nachwuchs: 'Matura, Lehre, 2035', themen: '12 Fachbereiche', projekte: `${fmt(nAr)} Projekte`, personen: 'Einheiten, Projekte', organisation: 'Departemente, Schulen', finanzierung: fin ? `${fmt(fin / 1e9, 2)} Mrd. CHF` : 'Geldgeber', partner: 'Firmen, Institutionen' };
+  const SUB = { nachwuchs: 'Matura, Lehre, 2035', themen: '12 Fachbereiche', projekte: `${fmt(nAr)} Projekte`, personen: 'Einheiten, Projekte', organisation: 'Departemente', finanzierung: fin ? `${fmt(fin / 1e9, 2)} Mrd. CHF` : 'Geldgeber', partner: 'Firmen, Institutionen' };
   const node = (id, cls, sub, i) => { const n = N[id]; return `<a class="hx-n ${cls}" data-id="${id}" href="${n.href}" style="--c:${n.c};--i:${i}"><span class="hx-ic">${n.ic}</span><span class="hx-t">${esc(n.l)}</span><small>${sub}</small></a>`; };
-  const row = (r) => HX.map((h, i) => [h, i]).filter(([h]) => h[1] === r).map(([h, i]) => node(h[0], '', SUB[h[0]], i + 1)).join('');
-  return `<div class="hx" aria-label="So hängen die Perspektiven zusammen">
+  return `<div class="hx hx-o" aria-label="So hängen die Perspektiven zusammen">
     <svg class="hx-l" aria-hidden="true"></svg>
-    <div class="hx-row">${row('t')}</div>
-    <div class="hx-mid">${node('hochschulen', 'hx-c', `${currentOrgs().length} Fachhochschulen`, 0)}</div>
-    <div class="hx-row">${row('b')}</div>
+    ${node('hochschulen', 'hx-c', `${currentOrgs().length} Fachhochschulen`, 0)}
+    ${HX.map((h, i) => node(h[0], '', SUB[h[0]], i + 1)).join('')}
     ${HX.map((h) => `<span class="hx-v" data-to="${h[0]}">${h[2]}</span>`).join('')}
   </div>
   <a class="hx-tease" href="#/nachwuchs"><span class="hx-tease-ic"></span><span class="hx-tease-tx"><b></b><span></span></span><span class="hx-go">entdecken →</span></a>`;
@@ -2052,28 +2052,39 @@ function homeHub() {
 function wireHub() {
   const hub = $('.hx'); if (!hub || hub.dataset.wired) return; hub.dataset.wired = 1;
   const svg = $('.hx-l', hub), C = $('.hx-c', hub), tease = $('.hx-tease'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const N = Object.fromEntries(NAV.map((n) => [n.id, n])), TZ = Object.fromEntries(HX.map((h) => [h[0], h[4]]));
+  const col = (id) => N[id]?.c || '#1f5fa8', f1 = (v) => v.toFixed(1);
+  let P = {};
   const draw = (first) => {
     if (!hub.isConnected) return;
-    const R = hub.getBoundingClientRect(), box = (el) => { const r = el.getBoundingClientRect(); return { x: r.left - R.left, y: r.top - R.top, w: r.width, h: r.height, cx: r.left - R.left + r.width / 2, cy: r.top - R.top + r.height / 2 }; };
-    const c = box(C); svg.setAttribute('viewBox', `0 0 ${R.width} ${R.height}`);
-    let g = `<circle class="hx-ping" cx="${c.cx}" cy="${c.cy}" r="${c.h / 2}"/><circle class="hx-ping p2" cx="${c.cx}" cy="${c.cy}" r="${c.h / 2}"/>`;
-    HX.forEach(([id, r, , inward], k) => { const nd = $(`.hx-n[data-id="${id}"]`, hub); if (!nd) return; const b = box(nd), up = r === 't', col = getComputedStyle(nd).getPropertyValue('--c').trim();
-      const off = Math.max(-1, Math.min(1, (b.cx - c.cx) / (R.width / 2))), sx = c.cx + off * c.w * 0.32, sy = up ? c.y : c.y + c.h, ex = b.cx, ey = up ? b.y + b.h : b.y, my = (sy + ey) / 2;
-      let d = `M${sx.toFixed(1)} ${sy.toFixed(1)} C${sx.toFixed(1)} ${my.toFixed(1)} ${ex.toFixed(1)} ${my.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
-      const rev = `M${ex.toFixed(1)} ${ey.toFixed(1)} C${ex.toFixed(1)} ${my.toFixed(1)} ${sx.toFixed(1)} ${my.toFixed(1)} ${sx.toFixed(1)} ${sy.toFixed(1)}`;
-      if (inward) d = rev; // Nachwuchs flows into the Hochschule
-      g += `<g class="hx-ln${first ? ' draw' : ''}" data-to="${id}" style="--c:${col};--k:${k}"><path class="hx-base" d="${d}" pathLength="100"/><path class="hx-flow" id="hxp${k}" d="${d}"/>
-        ${still ? '' : `<circle class="hx-dot" r="3.6"><animateMotion dur="${(2.2 + (k % 3) * 0.35).toFixed(2)}s" begin="${(0.8 + k * 0.3).toFixed(2)}s" repeatCount="indefinite"><mpath href="#hxp${k}"/></animateMotion></circle>`}
-        <circle class="hx-end" cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="4"/></g>`; });
-    svg.innerHTML = g;
-    HX.forEach(([id], k) => { const p = $(`#hxp${k}`, svg), v = $(`.hx-v[data-to="${id}"]`, hub); if (!p || !v) return; const m = p.getPointAtLength(p.getTotalLength() * 0.5);
-      Object.assign(v.style, { left: `${m.x}px`, top: `${m.y}px` }); v.style.setProperty('--c', getComputedStyle($(`.hx-n[data-id="${id}"]`, hub)).getPropertyValue('--c').trim()); });
+    const W = hub.clientWidth, H = hub.clientHeight, cx = W / 2, cy = H / 2;
+    const nw = Math.max(...[...hub.querySelectorAll('.hx-n:not(.hx-c)')].map((n) => n.offsetWidth)), nh = 44;
+    const rx = Math.max(90, cx - nw / 2 - 4), ry = Math.max(80, cy - nh / 2 - 4), n = HX.length;
+    P = { hochschulen: [cx, cy] };
+    HX.forEach(([id], k) => { const a = -Math.PI / 2 + (2 * Math.PI * k) / n; P[id] = [cx + rx * Math.cos(a), cy + ry * Math.sin(a)];
+      const el = $(`.hx-n[data-id="${id}"]`, hub); el.style.left = `${P[id][0]}px`; el.style.top = `${P[id][1]}px`; });
+    C.style.left = `${cx}px`; C.style.top = `${cy}px`;
+    const cr = C.offsetWidth / 2;
+    let g = `<ellipse class="hx-orbit${first ? ' draw' : ''}" cx="${f1(cx)}" cy="${f1(cy)}" rx="${f1(rx)}" ry="${f1(ry)}"/>
+      <circle class="hx-ping" cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(cr)}"/><circle class="hx-ping p2" cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(cr)}"/>`;
+    // cross-links: gentle curves bent towards the centre
+    HXR.forEach(([a, b], j) => { const [x1, y1] = P[a], [x2, y2] = P[b], mx = (x1 + x2) / 2, my = (y1 + y2) / 2, qx = mx + (cx - mx) * 0.45, qy = my + (cy - my) * 0.45;
+      g += `<path class="hx-x" data-a="${a}" data-b="${b}" id="hxx${j}" d="M${f1(x1)} ${f1(y1)} Q${f1(qx)} ${f1(qy)} ${f1(x2)} ${f1(y2)}" style="--c:${col(a)}"/>`;
+      if (!still) g += `<circle class="hx-xd" data-a="${a}" data-b="${b}" r="2.4" style="--c:${col(b)}"><animateMotion dur="${(3.4 + (j % 3) * 0.5).toFixed(1)}s" repeatCount="indefinite" ${j % 2 ? 'keyPoints="1;0" keyTimes="0;1" calcMode="linear"' : ''}><mpath href="#hxx${j}"/></animateMotion></circle>`; });
+    // spokes centre → perspective
+    HX.forEach(([id, , , inward], k) => { const [x, y] = P[id], d0 = Math.hypot(x - cx, y - cy), ux = (x - cx) / d0, uy = (y - cy) / d0;
+      const sx = cx + ux * (cr + 6), sy = cy + uy * (cr + 6), ex = x - ux * 26, ey = y - uy * 26;
+      const d = inward ? `M${f1(ex)} ${f1(ey)} L${f1(sx)} ${f1(sy)}` : `M${f1(sx)} ${f1(sy)} L${f1(ex)} ${f1(ey)}`;
+      g += `<g class="hx-ln${first ? ' draw' : ''}" data-to="${id}" style="--c:${col(id)};--k:${k}"><path class="hx-base" d="${d}" pathLength="100"/><path class="hx-flow" id="hxp${k}" d="${d}"/>
+        ${still ? '' : `<circle class="hx-dot" r="3"><animateMotion dur="${(2.4 + (k % 3) * 0.3).toFixed(2)}s" begin="${(1 + k * 0.25).toFixed(2)}s" repeatCount="indefinite"><mpath href="#hxp${k}"/></animateMotion></circle>`}</g>`;
+      const v = $(`.hx-v[data-to="${id}"]`, hub); Object.assign(v.style, { left: `${f1((sx + ex) / 2)}px`, top: `${f1((sy + ey) / 2)}px` }); v.style.setProperty('--c', col(id)); });
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = g;
   };
-  // highlight + teaser
-  const N = Object.fromEntries(NAV.map((n) => [n.id, n])), TZ = Object.fromEntries(HX.map((h) => [h[0], h[4]]));
   const on = (id) => {
-    if (id) hub.dataset.on = id; else delete hub.dataset.on;
+    hub.dataset.on = id || '';
     hub.querySelectorAll('[data-to], .hx-n[data-id]').forEach((x) => x.classList.toggle('on', !!id && (id === 'hochschulen' || (x.dataset.to || x.dataset.id) === id)));
+    hub.querySelectorAll('.hx-x, .hx-xd').forEach((x) => x.classList.toggle('on', !!id && (x.dataset.a === id || x.dataset.b === id)));
+    hub.querySelectorAll('.hx-n[data-id]').forEach((x) => x.classList.toggle('rel', !!id && HXR.some(([a, b]) => (a === id && b === x.dataset.id) || (b === id && a === x.dataset.id))));
     const t = id && id !== 'hochschulen' ? id : null; if (!tease || !t) return;
     tease.classList.remove('in'); void tease.offsetWidth;
     tease.href = N[t].href; tease.style.setProperty('--c', N[t].c); $('.hx-tease-ic', tease).innerHTML = N[t].ic; $('b', tease).textContent = N[t].l; $('.hx-tease-tx span', tease).textContent = TZ[t]; tease.classList.add('in');
@@ -2085,9 +2096,9 @@ function wireHub() {
     x.addEventListener('mouseenter', () => { paused = true; on(id); }); x.addEventListener('focus', () => { paused = true; on(id); });
     x.addEventListener('mouseleave', () => { paused = false; k = HX.findIndex((h) => h[0] === id) + 1; }); x.addEventListener('blur', () => { paused = false; }); });
   tease?.addEventListener('mouseenter', () => { paused = true; }); tease?.addEventListener('mouseleave', () => { paused = false; });
-  draw(true); requestAnimationFrame(() => draw(true));
+  draw(true); requestAnimationFrame(() => { draw(true); hub.classList.add('ready'); });
   let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => draw(false), 60); }).observe(hub);
-  setTimeout(() => { on(HX[0][0]); k = 1; start(); }, still ? 0 : 1600);
+  setTimeout(() => { on(HX[0][0]); k = 1; start(); }, still ? 0 : 2000);
 }
 function buildNav() {
   $('#pnav').innerHTML = NAV.map((n) => `<a class="pn" href="${n.href}" data-id="${n.id}" style="--c:${n.c}"><span class="pn-ic">${n.ic}</span><span class="pn-t">${esc(n.l)}</span><span class="pn-pop">${navPop(n)}</span></a>`).join('');
