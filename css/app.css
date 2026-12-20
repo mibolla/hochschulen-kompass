@@ -786,7 +786,7 @@ a .hk-kt { cursor: pointer; }
 .hhub { row-gap: 46px; } @media (max-width: 700px) { .hhub { row-gap: 34px; } }
 /* home hub v2 (.hx): all header chapters around the Hochschule, animated */
 .hx { position: relative; margin-top: 16px; display: grid; grid-template-rows: auto auto auto; row-gap: 54px; }
-.hx-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; position: relative; z-index: 2; }
+.hx-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; position: relative; z-index: 2; }
 .hx-mid { display: flex; justify-content: center; position: relative; z-index: 2; }
 .hx-n { display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; column-gap: 9px; align-items: center; padding: 8px 10px 8px 8px; border-radius: 14px; background: rgba(255,255,255,.96);
   border: 1px solid var(--line); text-decoration: none; color: var(--ink); box-shadow: 0 2px 8px rgba(27,42,58,.06); transition: transform .25s, box-shadow .25s, border-color .25s, opacity .25s;

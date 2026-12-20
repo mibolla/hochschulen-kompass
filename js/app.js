@@ -281,7 +281,7 @@ function pageHome() {
       <div class="h2o-top"><p class="eyebrow">Offene Daten · ${currentOrgs().length} FH · seit 2000</p>
         <div class="search sm"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2"/></svg>
           <input id="q" type="search" placeholder="Suchen: HSLU, Design …" autocomplete="off" aria-label="Hochschule oder Fachbereich suchen"><div class="results" id="res" hidden></div></div></div>
-      <h1>Die Fachhochschulen der Schweiz in sieben Perspektiven</h1>
+      <h1>Die Fachhochschulen der Schweiz in acht Perspektiven</h1>
       <p class="lead">Offene Daten seit 2000, vergleichbar über Hochschulen, Themen, Regionen und Jahre – jede Zahl mit Quelle.</p>
       ${homeHub()}
     </div><div class="h2o-r"><div id="hmap" class="hmap"></div><div id="hktr" class="hktr" hidden></div><div id="hfh" class="hfh"></div>
@@ -2030,13 +2030,14 @@ const HX = [ // id, row (t = top, b = bottom), verb, inward flow, teaser
   ['nachwuchs', 't', 'zieht an', true, 'Woher kommen die Studierenden von morgen? Maturitäten, Lehre und Übergänge je Kanton – und was das BFS bis 2035 erwartet.'],
   ['themen', 't', 'lehrt in', false, 'Zwölf Fachbereiche von Technik bis Gesundheit: Wo wächst die Nachfrage, welche Hochschule ist wo stark?'],
   ['projekte', 't', 'forscht in', false, 'Tausende Bundesprojekte mit FH-Beteiligung seit 2000 – mit Geldgebern, Partnern und Ergebnissen.'],
+  ['personen', 'b', 'beschäftigt', false, 'Wer arbeitet wo? Personen mit Departement, Institut, Kompetenzzentrum und Campus – und den Projekten, an denen sie beteiligt sind.'],
   ['organisation', 'b', 'gliedert sich in', false, 'Departemente, Schulen und Institute: Wie ist jede Fachhochschule aufgebaut?'],
   ['finanzierung', 'b', 'wird bezahlt von', false, 'Kantone, Bund und Dritte: Wer bezahlt Lehre, Forschung und Weiterbildung – und wie viel?'],
   ['partner', 'b', 'arbeitet mit', false, 'Firmen und Institutionen, mit denen die Fachhochschulen forschen und ihre Ergebnisse umsetzen.']];
 function homeHub() {
   const N = Object.fromEntries(NAV.map((n) => [n.id, n]));
   const nAr = arFH().reduce((a, o) => a + o.n.reduce((s2, x) => s2 + x, 0), 0), fin = FIN?.quellen?.jahre ? fundRow('', FIN.quellen.jahre.at(-1)).total : 0;
-  const SUB = { nachwuchs: 'Matura, Lehre, 2035', themen: '12 Fachbereiche', projekte: `${fmt(nAr)} Projekte`, organisation: 'Departemente, Schulen', finanzierung: fin ? `${fmt(fin / 1e9, 2)} Mrd. CHF` : 'Geldgeber', partner: 'Firmen, Institutionen' };
+  const SUB = { nachwuchs: 'Matura, Lehre, 2035', themen: '12 Fachbereiche', projekte: `${fmt(nAr)} Projekte`, personen: 'Einheiten, Projekte', organisation: 'Departemente, Schulen', finanzierung: fin ? `${fmt(fin / 1e9, 2)} Mrd. CHF` : 'Geldgeber', partner: 'Firmen, Institutionen' };
   const node = (id, cls, sub, i) => { const n = N[id]; return `<a class="hx-n ${cls}" data-id="${id}" href="${n.href}" style="--c:${n.c};--i:${i}"><span class="hx-ic">${n.ic}</span><span class="hx-t">${esc(n.l)}</span><small>${sub}</small></a>`; };
   const row = (r) => HX.map((h, i) => [h, i]).filter(([h]) => h[1] === r).map(([h, i]) => node(h[0], '', SUB[h[0]], i + 1)).join('');
   return `<div class="hx" aria-label="So hängen die Perspektiven zusammen">
