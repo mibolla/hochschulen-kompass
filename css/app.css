@@ -1563,3 +1563,10 @@ a.pk-person { color: inherit; text-decoration: underline dotted; text-underline-
 .tka-r .an-st { font-size: .62rem; padding: 1px 4px; } .tka-r .tk-fh .signet { width: 40px; height: 18px; }
 .tka-r .tk-y { text-align: right; font-size: .72rem; } .tka-r .an-st { text-align: center; }
 .tka-tf { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin-top: 6px; font-size: .74rem; } .tka-tf span { opacity: .7; } .tka-tf b { font-weight: 500; }
+/* partner logos in name-only lists (topic partners, FH project pages, start questions) */
+.pchip { display: inline-flex; align-items: center; gap: 5px; text-decoration: none; color: inherit; cursor: pointer; }
+.tkq-chips a.pchip:hover, .tk-pa2 a.pchip:hover { border-color: #b98fc9; background: #f3ecf7; }
+.tk-pa2 a.pchip { font-size: .74rem; background: #f6f8fa; border-radius: 999px; padding: 2px 9px; color: #3d4b57; }
+.pl-i { vertical-align: middle; object-fit: contain; flex: none; } .pl-i.dark { padding: 1px 2px; }
+.pchip-r { display: inline-flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; } .pchip-r:hover b { text-decoration: underline; }
+.wq-pn { white-space: nowrap; } .wq-pn .pl-i { margin-right: 4px; }

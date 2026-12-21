@@ -986,6 +986,7 @@ function personRows(ps, f) {
     : ns.map((n) => `<li><span class="pb-tags"><span class="pb-t f">${esc(r)}</span></span><span class="pb-tx"><span${pn(n)}>${esc(n)}</span></span></li>`).join(''))).join('');
 }
 async function openFhProject(o, key, li) {
+  await partIdx();
   const [rec, sh] = key.split('#'), k = short(o.id), d = drawer(), body = $('.dbody', d);
   document.querySelectorAll('.plist li.sel').forEach((x) => x.classList.remove('sel')); li?.classList.add('sel');
   d._from = li; tip.hidden = true;
@@ -1003,7 +1004,7 @@ async function openFhProject(o, key, li) {
     <dl class="facts2">${F.map(([a, b, w]) => `<div class="${w || ''}"><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
     <h3>Zusammenfassung</h3>${q.abstract ? `<div class="pabs-w"><p class="pabs">${esc(q.abstract)}</p></div>` : '<p class="muted">Keine Zusammenfassung auf der Projektseite.</p>'}
     ${q.personen.length ? `<h3>Beteiligte laut Projektseite <span class="small muted">(${q.personen.length})</span></h3><ul class="pbet2 pbet-fh">${personRows([...leit, ...rest], k)}</ul>` : ''}
-    ${q.partner.length ? `<h3>Partner laut Projektseite <span class="small muted">(${q.partner.length})</span></h3><ul class="pbet2 pbet-fh">${q.partner.map((n) => `<li><span class="pb-tags"><span class="pb-t u">Partner</span></span><span class="pb-tx"><b>${esc(n)}</b></span></li>`).join('')}</ul>` : ''}
+    ${q.partner.length ? `<h3>Partner laut Projektseite <span class="small muted">(${q.partner.length})</span></h3><ul class="pbet2 pbet-fh">${q.partner.map((n) => { const po = partByName(n); return `<li><span class="pb-tags"><span class="pb-t u">Partner</span></span><span class="pb-tx">${po ? `<a href="#/partner/${encodeURIComponent(po.id)}" data-po="${esc(po.id)}" class="pchip-r">${partLogo(po, 18)}<b>${esc(n)}</b></a>` : `<b>${esc(n)}</b>`}</span></li>`; }).join('')}</ul>` : ''}
     <p class="srcline">${FH_SRC(q)} · ohne Projektbetrag (die Projektseiten nennen keine Beträge) · Personen nur mit Name und Rolle</p>`;
 }
 
@@ -2115,6 +2116,21 @@ async function orgChart(el, o) {
 let PRJ = null;
 // ---------- Partner (UC-PA-01): which organisations do research with the FH – per ARAMIS participants, companies identified by UID
 let PART;
+// partner lookup by name, for lists that carry only a name (topic partners, FH project pages): exact name first, then without legal form
+const pNorm = (v) => String(v || '').toLowerCase().replace(/&amp;/g, '&').replace(/\b(ag|sa|gmbh|sàrl|sarl|ltd|inc|kg|genossenschaft|stiftung)\b\.?/g, ' ').replace(/[^a-z0-9äöüéèàçâêôî]+/g, ' ').trim();
+async function partIdx() {
+  PART ??= await fetch('data/partner.json').then((r) => r.json()).catch(() => ({ orgs: [], projekte: [] }));
+  PART._byN ??= (() => { const m = new Map(), m2 = new Map(); PART.orgs.forEach((o) => { const a = String(o.n).toLowerCase(), b = pNorm(o.n);
+    if (!m.has(a)) m.set(a, o); if (b) m2.set(b, m2.has(b) && m2.get(b) !== o ? null : o); }); return { m, m2 }; })();
+  return PART._byN;
+}
+const partByName = (n) => { const I = PART?._byN; if (!I) return null; const a = String(n || '').replace(/&amp;/g, '&').toLowerCase(); return I.m.get(a) || I.m2.get(pNorm(n)) || null; };
+const partLogo = (o, h = 16) => (o?.logo ? `<img class="pa-logo pl-i${o.logo_hell ? ' dark' : ''}" src="${esc(o.logo)}" alt="" style="max-height:${h}px;max-width:${Math.round(h * 3.2)}px">` : '');
+// chip for a partner name: logo when known, click opens the partner panel
+const partChip = (n, extra = '', tag = 'span') => { const o = partByName(n);
+  return o ? `<a href="#/partner/${encodeURIComponent(o.id)}" class="pchip" data-po="${esc(o.id)}">${partLogo(o)}${esc(String(n).replace(/&amp;/g, '&'))}${extra}</a>` : `<${tag}>${esc(String(n).replace(/&amp;/g, '&'))}${extra}</${tag}>`; };
+document.addEventListener('click', (e) => { const c = e.target.closest('[data-po]'); if (!c || e.metaKey || e.ctrlKey || !PART) return;
+  const o = PART.orgs.find((x) => x.id === c.dataset.po); if (!o) return; e.preventDefault(); e.stopPropagation(); tip.hidden = true; paDrawer(o, PART.projekte, c); });
 // facts box of a partner: register data (UID-Register, Wikidata) and what the ARAMIS projects show about the collaboration
 function paFacts(o, ps) {
   const uidF = o.uid ? o.uid.replace(/^CHE(\d{3})(\d{3})(\d{3})$/, 'CHE-$1.$2.$3') : null;
@@ -2874,7 +2890,7 @@ async function pageStart2() {
 // ---- D: page #/start3, question-led entry
 const WQ = [
   { q: 'Welche Firmen forschen mit den Fachhochschulen zu', sel: 't', def: 'ko-ki-machine-learning', path: ['th', 'pj', 'pa'],
-    a: (S) => { const F = [...S.pa].filter(([o]) => o.t === 'Firma').sort((a, b) => b[1] - a[1]); return `<b>${fmt(F.length)} Firmen</b> in ${fmt(S.pi.length)} Projekten – am häufigsten ${esc(F.slice(0, 3).map(([o]) => (o.n || '').replace(/&amp;/g, '&')).join(', '))}`; },
+    a: (S) => { const F = [...S.pa].filter(([o]) => o.t === 'Firma').sort((a, b) => b[1] - a[1]); return `<b>${fmt(F.length)} Firmen</b> in ${fmt(S.pi.length)} Projekten – am häufigsten ${F.slice(0, 3).map(([o]) => `<span class="wq-pn">${partLogo(o, 14)}${esc((o.n || '').replace(/&amp;/g, '&'))}</span>`).join(', ')}`; },
     go: (v) => `#/themenkarte/${HUB.t[v]?.[0] || ''}`, gl: 'Zum Thema' },
   { q: 'Was kann man studieren im Kanton', sel: 'kt', def: 'LU', path: ['kt', 'an', 'th'],
     a: (S) => { const T = new Map(); S.off.forEach((o) => o[2].forEach((t) => { if (HUB.t[t][2] >= 0) T.set(t, (T.get(t) || 0) + 1); })); const g = (x) => S.off.filter((o) => o[3] === x).length;
@@ -2887,7 +2903,7 @@ const WQ = [
     a: (S) => `${[...S.fh].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([f, n], i) => `${i ? '' : '<b>'}${esc(orgById(f)?.kurz || f)} ${fmt(n)}${i ? '' : '</b>'}`).join(' · ')} Projekte`,
     go: (v) => `#/themenkarte/${HUB.t[v]?.[0] || ''}`, gl: 'Zum Thema' },
   { q: 'Mit wem arbeitet zusammen:', sel: 'fh', def: 'org:hslu', path: ['fh', 'pj', 'pa'],
-    a: (S) => { const F = [...S.pa].sort((a, b) => b[1] - a[1]); return `<b>${fmt(S.pa.size)} Partner</b> in ${fmt(S.pi.length)} Projekten – am häufigsten ${esc(F.slice(0, 3).map(([o]) => (o.n || '').replace(/&amp;/g, '&')).join(', '))}`; },
+    a: (S) => { const F = [...S.pa].sort((a, b) => b[1] - a[1]); return `<b>${fmt(S.pa.size)} Partner</b> in ${fmt(S.pi.length)} Projekten – am häufigsten ${F.slice(0, 3).map(([o]) => `<span class="wq-pn">${partLogo(o, 14)}${esc((o.n || '').replace(/&amp;/g, '&'))}</span>`).join(', ')}`; },
     go: (v) => `#/org/${short(v)}`, gl: 'Zur Hochschule' },
   { q: 'Welche Themen wachsen in der Forschung?', sel: '', path: ['zt', 'pj', 'th'],
     a: () => { const Y = wxY(), a = wxSub({ t: -1, kt: '', per: 5, fh: '' }), all = wxSub({ t: -1, kt: '', per: 10, fh: '' }), n0 = all.pi.length - a.pi.length;
@@ -3378,6 +3394,7 @@ function tkSelect(id) { if (!TK?._svg) return; TK._svg.dataset.sel = id || ''; T
 
 async function tkDetail(id, byId) {
   const box = $('#tk-d'); box.innerHTML = '<p class="muted" style="padding:20px">Lädt …</p>';
+  await partIdx();
   const d = TKD[id] ??= await fetch(`data/themen/t/${id}.json`).then((r) => r.json());
   const Y = d.jahre, typ = d.typ || {}, chf = d.chf_y.reduce((a, v) => a + v, 0), feld = d.f && byId[d.f];
   const sdg = (d.sdg || []).map((s) => `<span class="tk-sdg" title="Ziel ${s} für nachhaltige Entwicklung der UNO">SDG ${s}</span>`).join('');
@@ -3449,7 +3466,7 @@ function tkTopicPanel(d, byId) {
     <div class="tkp-sp">${sp.map((v, i) => `<i style="height:${(100 * v / smx).toFixed(0)}%" title="${d.jahre[i]}: ${fmt(100 * v, 2)} %"></i>`).join('')}</div><p class="small muted" style="margin:2px 0 0">${d.jahre[0]}–${d.jahre.at(-1)}</p>
     <h3 class="an-h3">Fachhochschulen</h3><div class="an-pb">${fhs.map((f) => `<div class="tk-tip-sp"><span>${signetImg(`org:${f.f}`, 24) || ''} ${esc(f.k)}</span><i><b style="width:${(100 * f.n / fmx).toFixed(0)}%"></b></i><em>${fmt(f.n)}</em></div>`).join('')}</div>
     ${fund.length ? `<h3 class="an-h3">Geldgeber (Projekte)</h3><div class="an-pb">${fund.map(([k, v]) => `<div class="tk-tip-sp"><span>${esc(k)}</span><i><b style="width:${(100 * v / gmx).toFixed(0)}%;background:#2f7a6e"></b></i><em>${fmt(v)}</em></div>`).join('')}</div>` : ''}
-    ${d.partners?.length ? `<h3 class="an-h3">Häufigste Partner</h3><div class="tkq-chips">${d.partners.slice(0, 8).map(([n, k]) => `<span>${esc(n.replace(/&amp;/g, '&'))} <i>${fmt(k)}</i></span>`).join('')}</div>` : ''}
+    ${d.partners?.length ? `<h3 class="an-h3">Häufigste Partner</h3><div class="tkq-chips">${d.partners.slice(0, 8).map(([n, k]) => partChip(n, ` <i>${fmt(k)}</i>`)).join('')}</div>` : ''}
     ${sub.length ? `<h3 class="an-h3">${d.sub_typ === 'Thema' ? 'Themen' : 'Schwerpunkte'}</h3><div class="tkq-chips">${sub.map((x) => `<span>${esc(x[1])} <i>${fmt(x[2])}</i></span>`).join('')}</div>` : ''}
     ${kids.length ? `<h3 class="an-h3">Themen im Feld</h3><div class="tkq-chips">${kids.map((k) => `<a href="#/themenkarte/${esc(k.id)}">${esc(k.l)} <i>${fmt(k.n)}</i></a>`).join('')}</div>` : ''}
     ${d.ang?.total ? `<h3 class="an-h3">Studium und Weiterbildung</h3><p class="small">${fmt(d.ang.total)} Angebote an Fachhochschulen behandeln das Thema.</p>` : ''}
@@ -3628,7 +3645,7 @@ function tkNb(b, d, byId) {
   const mx = Math.max(1, ...d.nb.map((x) => x[2]));
   b.innerHTML = `<div class="tk-nbw"><div><h4>Oft gemeinsam mit</h4><ul class="tk-nb">${d.nb.slice(0, 8).map(([id, l, w]) => `<li><a href="#/themenkarte/${id}"><i style="background:${tkCol(byId[id]?.m)}"></i>${esc(l)}</a><span><b style="width:${(100 * w / mx).toFixed(0)}%"></b></span></li>`).join('')}</ul>
 </div><div>${d.rising.length ? `<h4>Seit 2020 stark wachsende Verbindung</h4><ul class="tk-ri">${d.rising.map(([id, l, r, n]) => `<li><a href="#/themenkarte/${id}">${esc(l)}</a><span>${r ? `×${fmt(r, 1)}` : 'neu'} · ${fmt(n)} gemeinsame Objekte</span></li>`).join('')}</ul>` : ''}
-    ${d.partners.length ? `<h4>Häufigste Partner</h4><p class="tk-pa2">${d.partners.map(([nm, n]) => `<span>${esc(nm)} <b>${n}</b></span>`).join('')}</p>` : ''}</div></div>`;
+    ${d.partners.length ? `<h4>Häufigste Partner</h4><p class="tk-pa2">${d.partners.map(([nm, n]) => partChip(nm, ` <b>${n}</b>`)).join('')}</p>` : ''}</div></div>`;
 }
 function tkKids(b, d, byId) {
   const K = d.kinder.map((k) => byId[k]).filter(Boolean).sort((a, c) => c.n - a.n), mx = Math.max(1, ...K.map((k) => k.n));
