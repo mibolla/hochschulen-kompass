@@ -1221,7 +1221,7 @@ a.pk-person { color: inherit; text-decoration: underline dotted; text-underline-
 .tk-s { stroke: #dfe4e8; stroke-width: .6; }
 .tk-n { cursor: pointer; outline: none; } .tk-n circle { stroke: #fff; stroke-width: 1.5; transition: opacity .15s; }
 .tk-t text { font-size: 11.5px; fill: #3d4b57; transition: opacity .15s; }
-.tk-f text { font-size: 11.5px; font-weight: 600; fill: #1b2a3a; paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+.tk-f text { font-size: 13.5px; font-weight: 700; fill: #1b2a3a; paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
 .tk-svg.hov .tk-n:not(.on) { opacity: .18; } .tk-svg.hov .tk-e:not(.on), .tk-svg.hov .tk-s:not(.on) { stroke-opacity: .03 !important; }
 .tk-svg.hov .tk-e.on { stroke: #8a3b8f; stroke-opacity: .7 !important; stroke-width: 1.4; } .tk-svg.hov .tk-s.on { stroke: #8a3b8f; stroke-opacity: .5; }
 .tk-svg.hov .tk-n.on text { font-weight: 600; fill: #1b2a3a; }
@@ -1834,3 +1834,8 @@ img.signet.uni { object-fit: contain; object-position: left center; }
 .gs-note { font-size: .72rem; color: #8b97a1; }
 html[data-page="themenkarte"] #tk-state { display: none; }
 html.gs-on .st-fh { top: 100px; } html.gs-on #tk-d { scroll-margin-top: 120px; }
+.an-br.an-fbr { grid-template-columns: 270px 1fr 52px; } .an-fbr .an-bl { display: flex; align-items: center; gap: 8px; } .an-fbr .an-bl span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* rich hover of the topic map */
+.tkm-tip { width: 290px; } .tkm-tip .hv-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; } .tkm-tip .hv-dot.sm { width: 8px; height: 8px; margin-right: 5px; vertical-align: 1px; }
+.tkm-k { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 6px; } .tkm-k span { display: flex; flex-direction: column; font-size: .66rem; opacity: .85; } .tkm-k b { font-size: 1.02rem; opacity: 1; }
+.tkm-nb { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: .74rem; }
