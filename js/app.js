@@ -1053,7 +1053,7 @@ async function openFhProject(o, key, li) {
     <h3>Zusammenfassung</h3>${q.abstract ? `<div class="pabs-w"><p class="pabs">${esc(q.abstract)}</p></div>` : '<p class="muted">Keine Zusammenfassung auf der Projektseite.</p>'}
     ${q.personen.length ? `<h3>Beteiligte laut Projektseite <span class="small muted">(${q.personen.length})</span></h3><ul class="pbet2 pbet-fh">${personRows([...leit, ...rest], k)}</ul>` : ''}
     ${q.partner.length ? `<h3>Partner laut Projektseite <span class="small muted">(${q.partner.length})</span></h3><ul class="pbet2 pbet-fh">${q.partner.map((n) => { const po = partByName(n); return `<li><span class="pb-tags"><span class="pb-t u">Partner</span></span><span class="pb-tx">${po ? `<a href="#/partner/${encodeURIComponent(po.id)}" data-po="${esc(po.id)}" class="pchip-r">${partLogo(po, 18)}<b>${esc(n)}</b></a>` : `<b>${esc(n)}</b>`}</span></li>`; }).join('')}</ul>` : ''}
-    <p class="srcline">${FH_SRC(q)} · ohne Projektbetrag (die Projektseiten nennen keine Beträge) · Personen nur mit Name und Rolle</p>`;
+    ${pjPP([o.id], [rec, key])}<p class="srcline">${FH_SRC(q)} · ohne Projektbetrag (die Projektseiten nennen keine Beträge) · Personen nur mit Name und Rolle</p>`;
 }
 
 const EXTD = {};
@@ -1609,7 +1609,7 @@ async function pjFill(el) {
     PXF[f] ??= await fetch(`data/personen/${f}.json`).then((r) => r.json()).catch(() => ({ p: {}, pr: [] }));
     if (!PJIX[f]) { const PR = PXF[f].pr, ix = {};  // project key → [person key, role]
       Object.entries(PXF[f].p).forEach(([k, x]) => (x[10] || []).forEach((e) => [e[0], ...(e[5] || []).map((a) => a[0])].forEach((i) => { const r = PR[i]; if (!r) return;
-        [r[4], r[5]].filter(Boolean).forEach((id) => { (ix[String(id)] ??= []).push([k, e[1]]); }); })));
+        [...new Set([r[4], r[5], r[5] && String(r[5]).split('#')[0]].filter(Boolean).map(String))].forEach((id) => { (ix[id] ??= []).push([k, e[1]]); }); })));
       PJIX[f] = ix; }
     const seen = new Set();
     keys.forEach((id) => (PJIX[f][id] || []).forEach(([k, r]) => { if (seen.has(k)) return; seen.add(k); const p = PX.P.find((y) => y.fh === f && y.k === k); if (p) out.push({ f, k, p, fn: PXF[f].p[k]?.[3], r }); }));
