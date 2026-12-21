@@ -769,6 +769,9 @@ function spLayout() {
   const ps = spPanels(); SP.el.hidden = !ps.length; SP.el.dataset.n = ps.length; document.body.classList.toggle('sp-on', !!ps.length); if (!ps.length) return;
   if (!ps.some((p) => +p.dataset.l === SP.focus)) SP.focus = +ps.at(-1).dataset.l;
   ps.forEach((p) => { const f = +p.dataset.l === SP.focus; p.classList.toggle('cmp', !f); p.setAttribute('aria-expanded', f); });
+  ps.forEach((p) => { const k = (p.querySelector('.dbody > .eyebrow')?.textContent || '').trim();
+    p.dataset.kind = /^Them/.test(k) ? 'thema' : /^(Projekt|Publikation)/.test(k) ? 'projekt' : /^(Partner|Hochschule \/ Forschung)/.test(k) ? 'partner'
+      : /^(Fachhochschule|Hochschule im Thema|Studienangebot ·)/.test(k) ? 'hs' : /(Studium|Weiterbildung|Kurs|Angebot|Bachelor|Master)/.test(k) ? 'studium' : /Person/.test(k) ? 'person' : 'x'; });
   const page = document.querySelector('#pnav .pn.on .pn-t')?.textContent.trim() || 'Start';
   const it = ps.map((p) => { const kind = (p.querySelector('.eyebrow')?.textContent || '').split('·')[0].trim(), t = p.querySelector('.dbody h2')?.textContent.trim() || '…';
     return `<i>›</i><button type="button" data-l="${p.dataset.l}" class="${+p.dataset.l === SP.focus ? 'on' : ''}" title="${esc(`${kind}: ${t}`)}">${kind ? `<small>${esc(kind.replace(/^Partner(firma|organisation)$/, 'Partner'))}</small>` : ''}${esc(t)}</button>`; }).join('');
@@ -883,15 +886,16 @@ async function openPaProject(qi) {
     body.innerHTML = `<p class="eyebrow">Projekt · ${esc(fhs.map((f) => orgById(f).kurz).join(', '))}</p><h2 id="drawer-h">${esc(q[2] || q[0])}</h2>
       ${other.length ? `<p class="small muted ptitles">${other.map(([l, t]) => `<span class="lang">${l}</span> ${esc(t)}`).join('<br>')}</p>` : ''}
       <p class="pmeta"><span class="pm-nr">${esc(q[0])}</span><span class="pm-c">${esc(q[6] || '–')}</span><span class="pm-c ${run ? 'on' : ''}">${run ? 'laufend' : 'abgeschlossen'}</span>${q[1] ? `<a class="arlink" href="https://www.aramis.admin.ch/Grunddaten/?ProjectID=${+q[1]}&Sprache=de-CH" target="_blank" rel="noopener">ARAMIS ↗</a>` : ''}${fp.map((l) => `<a class="arlink" href="${esc(l[3])}" target="_blank" rel="noopener">Projektseite ${esc((l[2] || '').toUpperCase())} ↗</a>`).join('')}</p>
-      <div class="pd-k"><span><b>${y0 ? (y1 && y1 !== y0 ? `${y0}–${String(y1).slice(2)}` : y0) : '–'}</b>Laufzeit${y1 > y0 ? ` · ${y1 - y0 + 1} J.` : ''}</span><span><b>${q[5] ? chfR(+q[5]).replace('CHF ', '') : '–'}</b>CHF bewilligt</span><span><b>${fmt(fhs.length)}</b>${fhs.length === 1 ? 'FH' : 'FH'}</span><span><b>${fmt(ps.length)}</b>Partner</span></div>
+      <div class="pd-k"><span><b>${y0 ? (y1 && y1 !== y0 ? `${y0}–${String(y1).slice(2)}` : y0) : '–'}</b>Laufzeit${y1 > y0 ? ` · ${y1 - y0 + 1} J.` : ''}</span><span><b>${q[5] ? chfR(+q[5]).replace('CHF ', '') : '–'}</b>CHF bewilligt</span><span><b>${fmt(fhs.length)}</b>${fhs.length === 1 ? 'FH' : 'FH'}</span><span><b>${fmt(ps.length)}</b>Partner</span><button type="button" class="pd-prof pj-more" title="Alle Angaben aus ARAMIS: Beteiligte, Texte, verknüpfte Publikationen">Im Detail →</button></div>
       ${y0 ? `<div class="pj-tl" title="Laufzeit ${y0}–${y1}"><i style="left:${pos(y0)}%;width:${Math.max(1.2, pos(y1 + 1) - pos(y0))}%"></i><u style="left:${pos(now + 0.5)}%"></u><span>${Y0}</span><span>heute</span><span>${Y1}</span></div>` : ''}
       ${lead}
-      <dl class="facts2 pj-f">${[['Politikbereich', p?.nabs], ['ARAMIS-Bereich', (p?.bereich || q[7] || '').replace(/^\d+\s*/, '')], ['Fachgebiet', (p?.fb || '').replace(/^[A-Z]?\d+\s*/, '')]].filter(([, v]) => v).map(([a2, v]) => `<div><dt>${a2}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+      ${(() => { const fl = [['Fachgebiet', (p?.fb || '').replace(/^[A-Z]?\d+\s*/, '')], ['Bereich', (p?.bereich || q[7] || '').replace(/^\d+\s*/, '')], ['Politikbereich', p?.nabs]].filter(([, v]) => v);
+        return fl.length ? `<p class="pj-fl">${fl.map(([a2, v]) => `<span title="${a2} (ARAMIS)"><i>${a2}</i> ${esc(v)}</span>`).join('')}</p>` : ''; })()}
       ${kw.length ? `<p class="pkw">${kw.map((w) => `<span>${esc(w)}</span>`).join('')}</p>` : ''}
-      <div class="pd-go"><button type="button" class="btn pj-more">Projekt im Detail →</button></div>
-      <h3 class="an-h3">Zusammenfassung</h3>${ab == null ? '<p class="muted small">Lädt …</p>' : ab ? `<div class="pabs-w">${ab.split(/\n{2,}/).map((t) => `<p>${esc(t)}</p>`).join('')}</div>` : '<p class="small muted">In ARAMIS ist keine Zusammenfassung erfasst.</p>'}
-      <h3 class="an-h3">Fachhochschulen</h3><ul class="pj-ps pj-r">${fhRows}</ul>
-      <h3 class="an-h3">Partner (${fmt(ps.length)})</h3><ul class="pj-ps pj-r">${paRows || '<li class="small muted">Keine weiteren Beteiligten erfasst.</li>'}</ul>
+      ${(() => { const same = (a, b) => String(a || '').toLowerCase().replace(/\W+/g, '') === String(b || '').toLowerCase().replace(/\W+/g, '');
+        return ab == null ? '<p class="muted small">Lädt …</p>' : ab && !same(ab, q[2]) && !other.some(([, t]) => same(ab, t)) ? `<h3 class="an-h3">Zusammenfassung</h3><div class="pabs-w">${ab.split(/\n{2,}/).map((t) => `<p>${esc(t)}</p>`).join('')}</div>` : ''; })()}
+      ${fhs.length > 1 || !fh ? `<h3 class="an-h3">Fachhochschulen <span class="sp-n">${fhs.length}</span></h3><ul class="pj-ps pj-r">${fhRows}</ul>` : ''}
+      <h3 class="an-h3">Partner <span class="sp-n">${fmt(ps.length)}</span></h3><ul class="pj-ps pj-r">${paRows || '<li class="small muted">Keine weiteren Beteiligten erfasst.</li>'}</ul>
       <p class="srcline">${AR_SRC}; bewilligter Betrag für das ganze Projekt (alle Beteiligten); Rollen laut ARAMIS «Beteiligte».</p>`;
     $('.pj-more', body).onclick = () => { if (p) { SP.lvl = L; openProject(orgById(fh), p, null); } };
     if (!p) $('.pj-more', body).disabled = true;
