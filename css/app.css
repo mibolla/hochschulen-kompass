@@ -1388,7 +1388,7 @@ a.pk-person { color: inherit; text-decoration: underline dotted; text-underline-
 .an-dh { display: flex; gap: 10px; align-items: center; margin: 6px 0 10px; } .an-dh .signet { width: 56px; height: 28px; object-fit: contain; }
 .an-dl { display: grid; grid-template-columns: 110px 1fr; gap: 4px 10px; font-size: .84rem; margin: 0 0 10px; } .an-dl dt { color: #6b7782; } .an-dl dd { margin: 0; }
 .an-h3 { font-size: .74rem; text-transform: uppercase; letter-spacing: .05em; color: #6b7782; margin: 14px 0 6px; } .sp .an-th a { font-size: .76rem; }
-.an-links { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 16px 0 8px; } .an-links .btn { background: #3d6fb0; color: #fff; padding: 7px 14px; border-radius: 8px; text-decoration: none; font-size: .84rem; }
+.an-links { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 16px 0 8px; } .an-links .btn { display: inline-flex; align-items: center; background: #f6eef1; color: #8d2f50; border: 1px solid #e3cbd4; border-radius: 999px; padding: 4px 11px; text-decoration: none; font-weight: 600; font-size: .76rem; } .an-links .btn:hover { background: #efdfe5; border-color: #c99aab; }
 .an-kpis b { white-space: nowrap; }
 .tka { display: grid; grid-template-columns: 1fr 1.3fr; gap: 32px; } @media (max-width: 900px) { .tka { grid-template-columns: 1fr; } }
 .tka h4:first-child { margin-top: 0; } .tka-bar { height: 12px; margin: 4px 0 6px; } .tka .an-lg { margin-bottom: 10px; }
@@ -1432,8 +1432,11 @@ a.pk-person { color: inherit; text-decoration: underline dotted; text-underline-
 .pd-pl { list-style: none; padding: 0; margin: 0; } .pd-pl li { display: grid; grid-template-columns: 64px 1fr; align-items: start; gap: 8px; padding: 9px 0; border-bottom: 1px solid #e6ebef; font-size: .88rem; }
 .pd-pl li.pd-o { opacity: .55; } .pd-y { color: #5a6873; font-variant-numeric: tabular-nums; }
 .pd-m { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin-top: 3px; font-size: .78rem; color: #5a6873; } .pd-m img { vertical-align: middle; }
-.pd-go .btn { display: inline-block; background: #8d2f50; color: #fff; padding: 8px 16px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: .86rem; }
-.pd-go .btn:hover { background: #6f2340; }
+/* actions in side panels: one lean pill style everywhere (same as «Personenseite …»); the first one is the main action */
+.pd-go { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.pd-go .btn, .wx-ex-go .btn { display: inline-flex; align-items: center; gap: 4px; background: #fff; color: #8d2f50; border: 1px solid #e3cbd4; border-radius: 999px; padding: 4px 11px; text-decoration: none; font-family: inherit; font-weight: 600; font-size: .76rem; line-height: 1.3; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s; }
+.pd-go .btn:first-child, .wx-ex-go .btn { background: #f6eef1; }
+.pd-go .btn:hover, .wx-ex-go .btn:hover { background: #efdfe5; border-color: #c99aab; }
 .pd-with { display: grid; gap: 6px; margin: 4px 0 8px; } .pd-with .an-h3 { margin: 10px 0 6px; }
 .pd-bars { gap: 4px; } .pd-bars .pa-br { grid-template-columns: 58px 1fr 24px; } .pd-bars .pa-br i { height: 10px; } .pd-bars .pa-br.on i { background: #8d2f50; }
 .pd-bars .pa-br img, .pd-bars .pa-br svg { height: 16px !important; max-width: 54px; }

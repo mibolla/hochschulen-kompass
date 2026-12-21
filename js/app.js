@@ -4259,7 +4259,7 @@ function anOrgOpen(D, f, apply, from) {
   body.innerHTML = `<p class="eyebrow">Studienangebot · ${org ? 'Hochschule' : 'Universitäre Hochschule'}</p>
     <div class="pd-h">${signetImg(`org:${f}`, 48) || ''}<h2 id="drawer-h">${esc(org?.name || anKurz(f))}</h2></div>
     <div class="pd-k"><span><b>${fmt(n)}</b>Angebote</span><span><b>${fmt(c.filter(([k]) => AN_ST.find((x) => x[0] === k)?.[2] === 'S').reduce((a, x) => a + x[2], 0))}</b>Studium</span><span><b>${fmt(c.filter(([k]) => AN_ST.find((x) => x[0] === k)?.[2] === 'W').reduce((a, x) => a + x[2], 0))}</b>Weiterbildung</span><span><b>${fmt(dep.length)}</b>Departemente</span></div>
-    <div class="pd-go" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn an-flt">In der Liste filtern ↓</button>${org ? `<a class="btn" style="background:#fff;color:#8d2f50;border:1px solid #8d2f50" href="#/org/${short(`org:${f}`)}">Hochschulseite →</a>` : ''}</div>
+    <div class="pd-go"><button type="button" class="btn an-flt">In der Liste filtern ↓</button>${org ? `<a class="btn" href="#/org/${short(`org:${f}`)}">Hochschulseite →</a>` : ''}</div>
     <h3 class="an-h3">Nach Stufe</h3><span class="tk-tip-bar" style="height:10px">${c.map(([, col, v]) => `<i style="flex:${v};background:${col}"></i>`).join('')}</span>
     <div class="tk-tip-lg" style="margin:6px 0 4px">${c.map(([k, col, v]) => `<span><i style="background:${col}"></i>${esc(k)} <b>${fmt(v)}</b></span>`).join('')}</div>
     ${dep.length ? `<h3 class="an-h3">Departemente</h3><div class="an-pb">${bars(dep, (k) => (D.deps[k] || k).replace(/^(Departement|Dipartimento|Département)\s+/, ''))}</div>` : ''}
