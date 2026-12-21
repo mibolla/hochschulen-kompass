@@ -1864,3 +1864,8 @@ html.gs-on .st-fh { top: 100px; } html.gs-on #tk-d { scroll-margin-top: 120px; }
 /* stepped trend legend: seven swatches, breaks labelled under the gaps */
 .tk-lg .tk-steps { position: relative; display: inline-grid; grid-template-columns: repeat(7, 30px); gap: 2px; margin: 0 18px 12px 4px; } .tk-lg .tk-steps i { width: 30px; height: 10px; border-radius: 2px; }
 .tk-lg .tk-steps em { position: absolute; top: 12px; transform: translateX(-50%); font-style: normal; font-size: .6rem; color: #6b7782; white-space: nowrap; pointer-events: none; }
+/* trend window on the topic map: slider + play, lean */
+.tk-win { display: flex; align-items: center; gap: 8px; font-size: .72rem; color: #55626e; margin-top: 6px; }
+.tk-win .tk-play { width: 24px; height: 24px; border-radius: 50%; border: 1px solid #e3cbd4; background: #fff; color: #8d2f50; font-size: .62rem; line-height: 1; cursor: pointer; padding: 0; }
+.tk-win .tk-play:hover { background: #f6eef1; } .tk-win .tk-wr { width: 180px; accent-color: #8d2f50; } .tk-win .tk-wl { font-weight: 600; color: #1b2a3a; font-variant-numeric: tabular-nums; min-width: 118px; } .tk-win small { color: #8b97a1; font-style: italic; }
+.tk-svg .tk-n circle { transition: fill .45s ease; }

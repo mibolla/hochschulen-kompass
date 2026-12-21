@@ -3690,6 +3690,10 @@ const TK_FUND = [['Innosuisse', '#3d7bbf'], ['SNF', '#d07a35'], ['EU', '#8a5cc4'
 // trend colour in steps (user decision 21.12.2026): falling blue, rising orange to red; the breaks −40/−20/0/+20/+40/+80 %
 const TK_STEPS = [[-0.4, '#1f4e8c', '< −40 %'], [-0.2, '#4a83c4', '−40 bis −20 %'], [0, '#a7c4e5', '−20 bis 0 %'], [0.2, '#f5c59b', '0 bis +20 %'], [0.4, '#ec9150', '+20 bis +40 %'], [0.8, '#d4561f', '+40 bis +80 %'], [Infinity, '#9c2f12', '> +80 %']];
 const tkCol = (m) => (m == null ? '#c3cad1' : TK_STEPS.find(([u]) => m < u)[1]);
+// map trend window (M-13 idea: see waves): index into node.mw (trend of window k+1 against window k); null = latest window
+let TK_WIN = null;
+const tkMv = (n) => (TK_WIN == null || !n?.mw ? n?.m : n.mw[TK_WIN]);
+const tkWinLab = () => { const P = TK?.per || [], k = TK_WIN == null ? P.length - 2 : TK_WIN; return P.length ? `${tkY2(P[k + 1])} ggü. ${tkY2(P[k])}` : tkTP(); };
 // same steps for text and thin lines: the two light classes get a darker ink so they stay readable
 const tkInk = (m) => { const c = tkCol(m); return { '#a7c4e5': '#3f78b8', '#f5c59b': '#c06a2c', '#c3cad1': '#8b97a1' }[c] || c; };
 // trend windows from the topic index (three-year windows counted back from 2026; the last one is provisional)
@@ -3786,16 +3790,28 @@ function tkGraph(b, N, byId) {
   const edges = TK.edges.map(([x, y, w]) => (pos[x] && pos[y] ? `<path class="tk-e" data-a="${x}" data-b="${y}" d="${path(pos[x], pos[y])}" style="stroke-opacity:${(0.08 + 0.3 * w / wmx).toFixed(2)}"/>` : '')).join('');
   const spokes = T.map((t) => (pos[t.f] ? `<line class="tk-s" data-a="${t.id}" data-b="${t.f}" x1="${pos[t.f][0].toFixed(1)}" y1="${pos[t.f][1].toFixed(1)}" x2="${pos[t.id][0].toFixed(1)}" y2="${pos[t.id][1].toFixed(1)}"/>` : '')).join('');
   const tnodes = T.map((t) => { const [x, y, an] = pos[t.id], deg = an * 180 / Math.PI, left = Math.cos(an) < 0, r = rT(t.n);
-    return `<g class="tk-n tk-t" data-id="${t.id}" tabindex="0" role="link" aria-label="${esc(t.l)}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${tkCol(t.m)}"/>
+    return `<g class="tk-n tk-t" data-id="${t.id}" tabindex="0" role="link" aria-label="${esc(t.l)}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${tkCol(tkMv(t))}"/>
       <text transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${(left ? deg + 180 : deg).toFixed(1)})" x="${left ? -(r + 5) : r + 5}" dy=".33em" text-anchor="${left ? 'end' : 'start'}">${esc(tkShort(t.l, 30))}</text></g>`; }).join('');
   const fnodes = F.map((f) => { const [x, y] = pos[f.id], r = rF(f.n), w = f.l.split(/\s+/), L = []; w.forEach((s) => { if (L.length && (L.at(-1) + ' ' + s).length <= 14) L[L.length - 1] += ` ${s}`; else L.push(s); });
     const ls = L.slice(0, 3);
-    return `<g class="tk-n tk-f" data-id="${f.id}" tabindex="0" role="link" aria-label="Themenfeld ${esc(f.l)}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${tkCol(f.m)}"/>
+    return `<g class="tk-n tk-f" data-id="${f.id}" tabindex="0" role="link" aria-label="Themenfeld ${esc(f.l)}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${tkCol(tkMv(f))}"/>
       <text x="${x.toFixed(1)}" y="${(y - (ls.length - 1) * 7.5).toFixed(1)}" text-anchor="middle">${ls.map((s, i) => `<tspan x="${x.toFixed(1)}" dy="${i ? 15 : 0.33 * 15}">${esc(s)}</tspan>`).join('')}</text></g>`; }).join('');
   const lg = `<span class="tk-steps">${TK_STEPS.map(([, c, l]) => `<i style="background:${c}" data-tip="${esc(`Trend ${l}`)}"></i>`).join('')}${['−40', '−20', '0', '+20', '+40', '+80 %'].map((t, k) => `<em style="left:${(k + 1) * 32 - 1}px">${t}</em>`).join('')}</span>`;
-  b.innerHTML = `<div class="tk-bar"><input type="search" class="tk-q" placeholder="Thema suchen (de, fr, it, en) …" aria-label="Thema suchen"><span class="tk-sel" hidden></span><div class="tk-lg"><b>Trend</b> (Anteil ${tkTP()}, je Objektart)${lg}<span><i style="background:#c3cad1"></i>zu wenig Daten</span></div></div>
+  b.innerHTML = `<div class="tk-bar"><input type="search" class="tk-q" placeholder="Thema suchen (de, fr, it, en) …" aria-label="Thema suchen"><span class="tk-sel" hidden></span><div class="tk-lg"><b>Trend</b>${lg}<span><i style="background:#c3cad1"></i>zu wenig Daten</span></div>
+    <div class="tk-win" title="Trend: Anteil eines Dreijahresfensters gegenüber dem vorherigen, je Objektart"><button type="button" class="tk-play" aria-label="Zeitraum abspielen">▶</button>
+      <input type="range" class="tk-wr" min="0" max="${TK.per.length - 2}" step="1" value="${TK_WIN == null ? TK.per.length - 2 : TK_WIN}" aria-label="Zeitraum des Trends">
+      <span class="tk-wl">${tkWinLab()}</span>${TK_WIN != null && TK_WIN !== TK.per.length - 2 ? '' : `<small class="tk-wv">${TK?.trend?.vorlaeufig || 2026} vorläufig</small>`}</div></div>
     <div class="tk-svgw hover-zone"><svg class="tk-svg" viewBox="-560 -470 1120 940" role="img" aria-label="Themenkarte: ${N.length} Knoten">${arcs}<g class="tk-es">${edges}${spokes}</g><g>${tnodes}</g><g>${fnodes}</g></svg></div>`;
   const svg = $('.tk-svg', b), q = $('.tk-q', b);
+  // trend window: slider recolours the nodes; play steps through all windows (waves)
+  { const wr = $('.tk-wr', b), wl = $('.tk-wl', b), pl = $('.tk-play', b), last = TK.per.length - 2; let tm = null;
+    const paint = () => { svg.querySelectorAll('.tk-n').forEach((g) => { const c = g.querySelector('circle'); if (c) c.setAttribute('fill', tkCol(tkMv(byId[g.dataset.id]))); });
+      wl.textContent = tkWinLab(); const v = $('.tk-wv', b); if (v) v.hidden = TK_WIN != null && TK_WIN !== last; };
+    const set = (k) => { TK_WIN = k === last ? null : k; wr.value = k; paint(); };
+    const stop = () => { clearInterval(tm); tm = null; pl.textContent = '▶'; pl.setAttribute('aria-label', 'Zeitraum abspielen'); };
+    wr.addEventListener('input', () => { stop(); set(+wr.value); });
+    pl.addEventListener('click', () => { if (tm) { stop(); return; } let k = +wr.value >= last ? 0 : +wr.value; set(k); pl.textContent = '❚❚'; pl.setAttribute('aria-label', 'Anhalten');
+      tm = setInterval(() => { k += 1; if (k > last) { stop(); return; } set(k); }, 1100); }); }
   // fit the drawing area to the content (labels included), so nothing is cut off and no space is wasted
   const bb = svg.getBBox(), vb = bb.width ? [bb.x - 8, bb.y - 8, bb.width + 16, bb.height + 16] : [-560, -470, 1120, 940];
   svg.setAttribute('viewBox', vb.join(' '));
@@ -3808,14 +3824,14 @@ function tkGraph(b, N, byId) {
   const tipHtml = (n) => { if (!n) return '';
     const kids = n.e === 'F' ? TK.nodes.filter((k) => k.f === n.id).sort((a, c) => c.n - a.n) : [], kmx = Math.max(1, ...kids.map((k) => k.n));
     const mix = [['Projekte', n.np || 0, '#3d7bbf'], ['Publikationen', n.npub || 0, '#2f8a57'], ['Abschlussarbeiten', n.nab || 0, '#c9a227']].filter((x) => x[1]);
-    const sp = n.sp || [], mx = Math.max(...sp, 1e-9), W = 250, H = 38, X = (i) => 4 + (W - 8) * i / Math.max(1, sp.length - 1), Y = (v) => H - 3 - (H - 8) * v / mx, col = tkCol(n.m), lc = '#8fb6e3';
+    const sp = n.sp || [], mx = Math.max(...sp, 1e-9), W = 250, H = 38, X = (i) => 4 + (W - 8) * i / Math.max(1, sp.length - 1), Y = (v) => H - 3 - (H - 8) * v / mx, mv = tkMv(n), col = tkCol(mv), lc = '#8fb6e3';
     const per = TK.per || [];
     const curve = sp.length > 1 ? `<svg viewBox="0 0 ${W} ${H + 11}" width="100%" style="display:block;margin:2px 0 4px"><path d="M${X(0)},${H} L${sp.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' L')} L${X(sp.length - 1)},${H}Z" fill="${lc}" opacity=".25"/>
       <polyline points="${sp.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="${lc}" stroke-width="2"/>${sp.map((v, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="2.2" fill="${lc}"/>`).join('')}
       ${per.length === sp.length ? `<text x="${X(0)}" y="${H + 10}" font-size="9" fill="#a9b4bf">${esc(per[0])}</text><text x="${X(sp.length - 1)}" y="${H + 10}" font-size="9" fill="#a9b4bf" text-anchor="end">${esc(per.at(-1))}</text>` : ''}</svg>` : '';
     const nbs = n.e === 'T' && nb[n.id] ? [...nb[n.id]].map((id) => byId[id]).filter(Boolean).sort((a, c) => c.n - a.n).slice(0, 4) : [];
     return `<div class="tk-tip tkm-tip"><div class="tk-tip-h"><i class="hv-dot" style="background:${col}"></i><span><b>${esc(n.l)}</b><br><small style="opacity:.75">${n.e === 'F' ? `Themenfeld · ${kids.length} Themen` : `Thema im Feld ${esc(byId[n.f]?.l || '')}`}</small></span></div>
-      <div class="tkm-k"><span><b>${fmt(n.n)}</b>Objekte</span><span><b style="color:${col}">${n.m == null ? '–' : `${n.m >= 0 ? '+' : '−'}${fmt(Math.abs(n.m) * 100)} %`}</b>Trend</span><span><b>${fmt(n.na || 0)}</b>Angebote</span></div>
+      <div class="tkm-k"><span><b>${fmt(n.n)}</b>Objekte</span><span><b style="color:${tkInk(mv)}">${mv == null ? '–' : `${mv >= 0 ? '+' : '−'}${fmt(Math.abs(mv) * 100)} %`}</b>Trend ${tkWinLab()}</span><span><b>${fmt(n.na || 0)}</b>Angebote</span></div>
       ${mix.length ? `<span class="tk-tip-bar">${mix.map(([, v, c]) => `<i style="flex:${v};background:${c}"></i>`).join('')}</span><div class="tk-tip-lg">${mix.map(([l, v, c]) => `<span><i style="background:${c}"></i>${l} <b>${fmt(v)}</b></span>`).join('')}</div>` : ''}
       ${curve ? `<div class="tk-tip-t">Anteil an der Tätigkeit der FH (je 3 Jahre)</div>${curve}` : ''}
       <div class="tk-tip-t">Trend ${tkTP()} je Objektart</div>${tkTypeRow(n, true)}
