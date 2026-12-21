@@ -771,7 +771,7 @@ function spLayout() {
   ps.forEach((p) => { const f = +p.dataset.l === SP.focus; p.classList.toggle('cmp', !f); p.setAttribute('aria-expanded', f); });
   ps.forEach((p) => { const k = (p.querySelector('.dbody > .eyebrow')?.textContent || '').trim();
     p.dataset.kind = /^Them/.test(k) ? 'thema' : /^(Projekt|Publikation)/.test(k) ? 'projekt' : /^(Partner|Hochschule \/ Forschung)/.test(k) ? 'partner'
-      : /^(Fachhochschule|Hochschule im Thema|Studienangebot ·)/.test(k) ? 'hs' : /(Studium|Weiterbildung|Kurs|Angebot|Bachelor|Master)/.test(k) ? 'studium' : /Person/.test(k) ? 'person' : 'x'; });
+      : /^Fachbereich/.test(k) ? 'fb' : /^(Fachhochschule|Hochschule im Thema|Studienangebot ·)/.test(k) ? 'hs' : /(Studium|Weiterbildung|Kurs|Angebot|Bachelor|Master)/.test(k) ? 'studium' : /Person/.test(k) ? 'person' : 'x'; });
   const page = document.querySelector('#pnav .pn.on .pn-t')?.textContent.trim() || 'Start';
   const it = ps.map((p) => { const kind = (p.querySelector('.eyebrow')?.textContent || '').split('·')[0].trim(), t = p.querySelector('.dbody h2')?.textContent.trim() || '…';
     return `<i>›</i><button type="button" data-l="${p.dataset.l}" class="${+p.dataset.l === SP.focus ? 'on' : ''}" title="${esc(`${kind}: ${t}`)}">${kind ? `<small>${esc(kind.replace(/^Partner(firma|organisation)$/, 'Partner'))}</small>` : ''}${esc(t)}</button>`; }).join('');
@@ -1280,12 +1280,24 @@ function pageThemes() {
     const fy = FIN.jahre.at(-1), fl = FIN.leistungen.map((l) => ({ ...l, v: orgs.reduce((a2, o) => a2 + finVal(o.id, t.id, l.id, fy), 0) })), ft = fl.reduce((a2, l) => a2 + l.v, 0);
     const fin = ft ? `<div class="tfin"><span>Erlöse ${fy} · ${mio(ft, 0)} CHF</span><div class="tfb">${fl.map((l) => (l.v > 0 ? `<i style="flex:${l.v / ft};background:${LCOL[l.id]}" title="${esc(l.label)} ${pct(l.v / ft, 0)}">${l.v / ft >= 0.14 ? pct(l.v / ft, 0) : ''}</i>` : '')).join('')}</div></div>`
       : `<div class="tfin"><span>Erlöse: keine Finanzdaten (nicht in der BFS-Finanzstatistik)</span></div>`;
+    // side panel (M-11): the hover blocks plus all FH (each opens its FH panel), revenue by Leistung and the way to the full page
+    FBP[t.id] = `<p class="eyebrow">Fachbereich <span>· Rang ${r + 1} von ${th.length}</span></p><div class="pd-h">${fbIcon(t.id, 26)}<h2 id="drawer-h">${esc(t.label)}</h2></div>
+      <div class="pd-k sp-keep"><span><b>${fmt(v)}</b>Studierende ${sy(y)}</span><span><b>${pct(v / tot, 1)}</b>aller FH-Studierenden</span><span><b class="${(d10 || 0) >= 0 ? 'up' : 'dn'}">${sg(d10)}</b>in 10 Jahren</span><a class="pd-prof sp-go" href="#/thema/${t.id}">Fachbereich-Seite →</a></div>
+      <h3 class="an-h3">Entwicklung</h3><div class="ttv sp-ttv">${area}<div class="tv-g"><div><div class="tv-t">Veränderung</div>${chg}</div><div><div class="tv-t">Zusammensetzung</div>${split('Frauen', wsh, 'Männer', '#e8701a', '#9db4ca')}${split('Bachelor', 1 - msh, 'Master', '#1f5fa8', '#7fb0e0')}</div></div></div>
+      <h3 class="an-h3">Hochschulen <span class="sp-n">${fh.length}</span></h3><div class="ttv sp-ttv">${fh.map((d) => `<a class="tv-fh fb-fh" href="#/org/${short(d.o.id)}" title="${esc(d.o.kurz)}: ${fmt(d.v)} Studierende – Klick öffnet die Hochschule"><span class="tv-lg">${signetImg(d.o.id, 40) || `<b>${esc(d.o.kurz)}</b>`}</span><div class="tv-fb"><i style="width:${(100 * d.v / fmx).toFixed(1)}%"></i></div><b>${fmt(d.v)}</b><em>${pct(d.v / v, 0)}</em></a>`).join('')}</div>
+      <h3 class="an-h3">Erlöse ${FIN.jahre.at(-1)}</h3>${fin}
+      <p class="srcline">${STU_SRC} · Grundstudium (Bachelor, Master, Diplom); Erlöse: BFS-Finanzstatistik</p>`;
     return `<a class="theme t2" href="#/thema/${t.id}" data-tip="${esc(tipHtml)}"><h3>${fbIcon(t.id, 20, 'lead')}<span>${esc(t.label)}</span></h3>
       <div class="ttop"><div><div class="v">${fmt(v)}</div><div class="d">Studierende${c == null ? '' : ' · <b class="' + (c >= 0 ? 'up' : 'dn') + '">' + sg(c) + '</b> in 10 J.'}</div></div>${sp}</div>
       <div class="tks">${kpi('Anteil', pct(sh, 0), shj == null ? null : pct(shj, 0), arr(sh, shj, 0.005))}${kpi('Frauen', pct(wsh, 0), wj == null ? null : pct(wj, 0), arr(wsh, wj, 0.005), 'fr')}${kpi('Hochschulen', fh.length, nfj, arr(fh.length, nfj, 0))}</div>
       ${fin}</a>`;
   }).join('');
+  $('#thg').addEventListener('click', (e) => { const a = e.target.closest('a.theme.t2'); if (!a || e.metaKey || e.ctrlKey) return; e.preventDefault(); tip.hidden = true;
+    const id = a.getAttribute('href').split('/').pop(), d = drawer(), body = $('.dbody', d); d._from = a; d._partner = null;
+    document.querySelectorAll('#thg a.theme.sel').forEach((x) => x.classList.remove('sel')); a.classList.add('sel');
+    body.innerHTML = FBP[id] || ''; d.hidden = false; $('.dclose', d).focus({ preventScroll: true, focusVisible: false }); d.scrollTop = 0; });
 }
+const FBP = {};
 
 function pageTheme(id) {
   const t = META.themen.find((x) => x.id === id); if (!t) return notFound();

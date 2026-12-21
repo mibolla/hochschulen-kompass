@@ -1719,3 +1719,8 @@ body.sp-on #main .wrap:not(.wrap .wrap), body.sp-on .topbar-in { margin-left: ma
 .sp .pe-card .pv-l { max-height: 300px; overflow-y: auto; }
 .sp .pe-card .pv-k { padding: 8px 10px; } .sp .pe-card .pv-k b { font-size: 1rem; line-height: 1.25; overflow-wrap: anywhere; }
 .sp .pe-card .pv-k:nth-child(n+3) b { font-size: .84rem; }
+.sp[data-kind="fb"] { --kc: #3f8a6b; --kb: #e8f4ee; }
+.sp .fb-fh { color: inherit; text-decoration: none; border-radius: 6px; } .sp .fb-fh:hover { background: #f3f6f9; }
+.sp .tfin span { font-size: .74rem; color: #6b7782; } #thg a.theme.sel { box-shadow: 0 0 0 2px #3f8a6b; }
+
+.sp .tfb { display: flex; gap: 1px; height: 18px; border-radius: 4px; overflow: hidden; } .sp .tfb i { display: flex; align-items: center; justify-content: center; color: #fff; font: 600 .6rem var(--fd); font-style: normal; overflow: hidden; }
