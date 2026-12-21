@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150.3 89" role="img" aria-label="Individuell animierte Balken">
+  <style>
+    /* Globale Parameter */
+    svg { --count: 9; --dur: 3s; }
+
+    /* Grundset für alle Balken */
+    .bars rect {
+      fill: #292827;
+      transform-box: fill-box;           /* wichtig für sauberes Skalieren */
+      animation: grow var(--dur) cubic-bezier(.42,0,.58,1) infinite;
+      animation-fill-mode: both;
+    }
+
+    /* Abwechselnd von unten/oben ausgehend */
+    .top  { transform-origin: center top; }
+    .center  { transform-origin: center center; }
+    .bottom { transform-origin: center bottom; }
+
+    /* Phasenversatz entlang der Zeitachse (i * dur/count) */
+    .bars rect:nth-child(1) { --i: 0; animation-delay: calc(var(--i) * (var(--dur) / var(--count))); }
+    .bars rect:nth-child(2) { --i: 1; animation-delay: calc(var(--i) * (var(--dur) / var(--count))); }
+    .bars rect:nth-child(3) { --i: 2; animation-delay: calc(var(--i) * (var(--dur) / var(--count))); }
+    .bars rect:nth-child(4) { --i: 3; animation-delay: calc(var(--i) * (var(--dur) / var(--count))); }
+    .bars rect:nth-child(5) { --i: 4; animation-delay: calc(var(--i) * (var(--dur) / var(--count))); }
+    .bars rect:nth-child(6) { --i: 5; animation-delay: calc(var(--i) * (var(--dur) / var(--count))); }
+    .bars rect:nth-child(7) { --i: 6; animation-delay: calc(var(--i) * (var(--dur) / var(--count))); }
+    .bars rect:nth-child(8) { --i: 7; animation-delay: calc(var(--i) * (var(--dur) / var(--count))); }
+    .bars rect:nth-child(9) { --i: 8; animation-delay: calc(var(--i) * (var(--dur) / var(--count))); }
+
+    /* Weiche „Atmung“ nur über die Höhe */
+    @keyframes grow {
+      0%, 100% { transform: scaleY(0.45); }  /* kleiner */
+      50%      { transform: scaleY(1.00); }  /* größer  */
+    }
+
+    /* Barrierearm: Bewegungen abschalten, wenn Nutzer es wünschen */
+    @media (prefers-reduced-motion: reduce) {
+      .bars rect { animation: none; }
+    }
+  </style>
+
+  <!-- Deine originalen Balken, nur in eine <g class="bars">-Gruppe gepackt -->
+  <g class="bars">
+    <rect x="0"     y="35.6" width="7.9" height="17.8" class="center" />
+    <rect x="17.8"  y="17.8" width="7.9" height="53.4" class="center" />
+    <rect x="35.6"  y="35.6" width="7.9" height="17.8" class="center" />
+    <rect x="53.4"  y="0"    width="7.9" height="53.4" class="bottom" />
+    <rect x="71.2"  y="35.6" width="7.9" height="17.8" class="center" />
+    <rect x="89"    y="35.6" width="7.9" height="53.4" class="top" />
+    <rect x="106.8" y="35.6" width="7.9" height="17.8" class="center" />
+    <rect x="124.6" y="17.8" width="7.9" height="53.4" class="center" />
+    <rect x="142.4" y="35.6" width="7.9" height="17.8" class="center" />
+  </g>
+</svg>
