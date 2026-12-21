@@ -771,7 +771,7 @@ function spLayout() {
   ps.forEach((p) => { const f = +p.dataset.l === SP.focus; p.classList.toggle('cmp', !f); p.setAttribute('aria-expanded', f); });
   ps.forEach((p) => { const k = (p.querySelector('.dbody > .eyebrow')?.textContent || '').trim();
     p.dataset.kind = /^Them/.test(k) ? 'thema' : /^(Projekt|Publikation)/.test(k) ? 'projekt' : /^(Partner|Hochschule \/ Forschung)/.test(k) ? 'partner'
-      : /^Fachbereich/.test(k) ? 'fb' : /^(Fachhochschule|Hochschule im Thema|Studienangebot ·)/.test(k) ? 'hs' : /(Studium|Weiterbildung|Kurs|Angebot|Bachelor|Master)/.test(k) ? 'studium' : /Person/.test(k) ? 'person' : 'x'; });
+      : /^Fachbereich/.test(k) ? 'fb' : /^(Departement|Institut|Kompetenzzentrum)/.test(k) ? 'unit' : /^(Fachhochschule|Hochschule im Thema|Studienangebot ·)/.test(k) ? 'hs' : /(Studium|Weiterbildung|Kurs|Angebot|Bachelor|Master)/.test(k) ? 'studium' : /Person/.test(k) ? 'person' : 'x'; });
   const page = document.querySelector('#pnav .pn.on .pn-t')?.textContent.trim() || 'Start';
   const it = ps.map((p) => { const kind = (p.querySelector('.eyebrow')?.textContent || '').split('·')[0].trim(), t = p.querySelector('.dbody h2')?.textContent.trim() || '…';
     return `<i>›</i><button type="button" data-l="${p.dataset.l}" class="${+p.dataset.l === SP.focus ? 'on' : ''}" title="${esc(`${kind}: ${t}`)}">${kind ? `<small>${esc(kind.replace(/^Partner(firma|organisation)$/, 'Partner'))}</small>` : ''}${esc(t)}</button>`; }).join('');
@@ -1609,6 +1609,23 @@ function pvCard(p, x, PR, f) {
         <p class="pv-lg">${Object.entries(by).map(([s_, v]) => `<span class="ps-q q-${s_.replace(/\W/g, '')}">${esc(s_)} ${v}</span>`).join('')}<span class="muted">Einträge je Quelle · ◦ = in mehreren Quellen</span></p>
         <ul class="pv-l">${list}</ul></div>` : '<p class="muted">Keine Projekte verknüpft.</p>'}`;
 }
+// hover card of an organisational unit (FH, Departement, Institut, Kompetenzzentrum) from the person index
+function puCard(P, f, lv, v) {
+  const ps = P.filter((x) => x.fh === f && (lv === 'fh' || (lv === 'dep' ? x.dep === v : lv === 'inst' ? x.inst === v : x.cc === v)));
+  const one = ps[0] || {}, path = lv === 'inst' ? [one.dep] : lv === 'cc' ? [one.dep, one.inst] : lv === 'dep' ? [PFHN[f]] : [];
+  const sub = lv === 'fh' ? 'dep' : lv === 'dep' ? 'inst' : lv === 'inst' ? 'cc' : null, cnt = {};
+  ps.forEach((x) => { const k = sub ? x[sub] : x.name; if (k) cnt[k] = (cnt[k] || 0) + (sub ? 1 : x.n); });
+  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 5), mx = top[0]?.[1] || 1;
+  const cm = {}; ps.forEach((x) => { const c = x.campus && !/ %|mehrere/.test(x.campus) ? x.campus : ''; cm[c] = (cm[c] || 0) + 1; });
+  const cs = Object.entries(cm).filter((z) => z[0]).sort((a, b) => b[1] - a[1]), CP = ['#1f5fa8', '#c2410c', '#14683a', '#7c3aed', '#64748b'];
+  const lb = { fh: 'Fachhochschule', dep: 'Departement', inst: 'Institut', cc: 'Kompetenzzentrum' }[lv];
+  return `<div class="puc-h"><span class="puc-ic">${pkIc(lv)}</span><div><small>${lb}</small><b>${esc(lv === 'fh' ? orgById(`org:${f}`)?.name || PFHN[f] : v)}</b>${path.filter(Boolean).length ? `<span>${path.filter(Boolean).map(esc).join(' › ')}</span>` : ''}</div></div>
+    <div class="puc-k"><div><b>${fmt(ps.length)}</b><span>Personen</span></div><div><b>${ps.length ? Math.round(100 * ps.filter((x) => x.prof).length / ps.length) : 0} %</b><span>mit Profil</span></div><div><b>${fmt(ps.reduce((a, x) => a + x.n, 0))}</b><span>Projekt­beteiligungen</span></div></div>
+    ${cs.length ? `<div class="puc-t">Campus</div><span class="pkc-bar">${cs.slice(0, 5).map(([c, n], k) => `<i style="flex:${n};background:${CP[k]}"></i>`).join('')}${cm[''] ? `<i style="flex:${cm['']};background:#e6eaee"></i>` : ''}</span><span class="pkc-lg">${cs.slice(0, 3).map(([c, n], k) => `<span><i style="background:${CP[k]}"></i>${esc(c)} ${n}</span>`).join('')}</span>` : ''}
+    ${top.length ? `<div class="puc-t">${sub ? { dep: 'Departemente', inst: 'Institute', cc: 'Kompetenzzentren' }[sub] + ' · Personen' : 'Personen mit den meisten Projekten'}</div>${top.map(([k, n]) => `<div class="puc-b"><span>${esc(k)}</span><i><em style="width:${(100 * n / mx).toFixed(0)}%"></em></i><b>${n}</b></div>`).join('')}` : ''}
+    <div class="puc-go">Klick: ${lv === 'fh' ? 'Hochschule' : { dep: 'Departement', inst: 'Institut', cc: 'Kompetenzzentrum' }[lv]} im Seitenfenster →</div>`;
+}
+
 async function pxLoad() {
   if (!PX) {
     const d = await fetch('data/personen/index.json').then((r) => r.json());
@@ -1616,6 +1633,37 @@ async function pxLoad() {
     PX = { stand: d.stand, P: d.p.map((p) => ({ k: p[0], fh: p[1], name: p[2] || '', dep_id: p[3], dep: p[4], inst: p[5], cc: p[6], n: p[7], nA: p[8], prof: p[9], campus: p[10], seit: p[11], s: `${p[2] || ''} ${p[5] || ''} ${p[6] || ''}`.toLowerCase() })) };
   }
   return PX;
+}
+// unit side panel (M-11b): Departement, Institut or Kompetenzzentrum – key figures, units below, people (P-09: name, function, link)
+async function unitDrawer(f, lv, v, from) {
+  await pxLoad(); const P = PX.P, d = drawer(), body = $('.dbody', d); d._from = from; d._partner = null; tip.hidden = true;
+  const ps = P.filter((x) => x.fh === f && (lv === 'dep' ? x.dep === v : lv === 'inst' ? x.inst === v : x.cc === v)), one = ps[0] || {};
+  const LB = { dep: 'Departement', inst: 'Institut', cc: 'Kompetenzzentrum' }, sub = lv === 'dep' ? 'inst' : lv === 'inst' ? 'cc' : null;
+  const path = [['fh', orgById(`org:${f}`)?.kurz || f], lv !== 'dep' && one.dep && ['dep', one.dep], lv === 'cc' && one.inst && ['inst', one.inst]].filter(Boolean);
+  const cnt = {}; if (sub) ps.forEach((x) => { if (x[sub]) { cnt[x[sub]] ??= [0, 0]; cnt[x[sub]][0]++; cnt[x[sub]][1] += x.n; } });
+  const subs = Object.entries(cnt).sort((a, b) => b[1][0] - a[1][0]), smx = subs[0]?.[1][0] || 1;
+  const pp = ps.slice().sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)), nP = ps.reduce((a, x) => a + x.n, 0);
+  body.dataset.uf = f;
+  body.innerHTML = `<p class="eyebrow">${LB[lv]} <span>· ${esc(orgById(`org:${f}`)?.kurz || f)}</span></p>
+    <div class="pd-h"><span class="puc-ic">${pkIc(lv)}</span><h2 id="drawer-h">${esc(v)}</h2></div>
+    <p class="pd-reg">${path.map(([l, t]) => `<button type="button" class="pv-u un-up" data-lv="${l}" data-v="${esc(t)}">${esc(t)}</button>`).join(' › ')}</p>
+    <div class="pd-k"><span><b>${fmt(ps.length)}</b>Personen</span><span><b>${ps.length ? Math.round(100 * ps.filter((x) => x.prof).length / ps.length) : 0} %</b>mit Profil</span><span><b>${fmt(nP)}</b>Projekt­beteiligungen</span>
+      <a class="pd-prof sp-go" href="#/personen/${f}/${encodeURIComponent(one.k || '')}">Organigramm →</a></div>
+    ${subs.length ? `<h3 class="an-h3">${{ inst: 'Institute', cc: 'Kompetenzzentren' }[sub]} <span class="sp-n">${subs.length}</span></h3><ul class="un-sub">${subs.map(([k, [n, np]]) => `<li><button type="button" class="pv-u" data-lv="${sub}" data-v="${esc(k)}"><span>${esc(k)}</span><i><em style="width:${(100 * n / smx).toFixed(0)}%"></em></i><b>${n}</b><small>${fmt(np)} Proj.</small></button></li>`).join('')}</ul>` : ''}
+    <h3 class="an-h3">Personen <span class="sp-n">${ps.length}</span></h3><ul class="un-pp">${pp.slice(0, 40).map((x) => `<li><a href="#/personen/${f}/${encodeURIComponent(x.k)}"><span class="un-av">${esc(x.name.split(/\s+/).filter((w) => /^\p{Lu}/u.test(w)).map((w) => w[0]).slice(0, 2).join(''))}</span><span>${esc(x.name)}${sub && x[sub] ? `<small>${esc(x[sub])}</small>` : ''}</span><b>${x.n || ''}</b></a></li>`).join('')}</ul>
+    ${pp.length > 40 ? `<p class="small muted">… und ${pp.length - 40} weitere – vollständig im Organigramm.</p>` : ''}
+    <p class="srcline">Personen und Einheiten laut offiziellen Profilen der Hochschule; Projekte aus ARAMIS, SNF, EU und FH-Seiten (P-09).</p>`;
+  d.hidden = false; $('.dclose', d).focus({ preventScroll: true, focusVisible: false });
+}
+// unit steps in side panels: hover = unit card, click = FH or unit side panel
+{
+  let uT = null; const fOf = (b) => b.closest('.sp')?.querySelector('[data-uf]')?.dataset.uf || b.closest('[data-uf]')?.dataset.uf;
+  document.addEventListener('mouseover', async (e) => { const b = e.target.closest?.('.sp .pv-u'); if (!b) return; clearTimeout(uT); const f = fOf(b); if (!f) return; await pxLoad();
+    uT = setTimeout(() => { const ub = PUC(); ub.innerHTML = puCard(PX.P, f, b.dataset.lv, b.dataset.v); ub.hidden = false; const r = b.getBoundingClientRect();
+      ub.style.left = `${Math.min(Math.max(8, r.left), innerWidth - ub.offsetWidth - 8)}px`; ub.style.top = `${r.bottom + ub.offsetHeight + 8 > innerHeight ? Math.max(8, r.top - ub.offsetHeight - 8) : r.bottom + 8}px`; ub.classList.add('in'); }, 180); });
+  document.addEventListener('mouseout', (e) => { const b = e.target.closest?.('.sp .pv-u'); if (b && !b.contains(e.relatedTarget)) { clearTimeout(uT); PUC().hidden = true; PUC().classList.remove('in'); } });
+  document.addEventListener('click', (e) => { const b = e.target.closest?.('.sp .pv-u'); if (!b) return; const f = fOf(b); if (!f) return; e.preventDefault(); clearTimeout(uT); PUC().hidden = true;
+    if (b.dataset.lv === 'fh') fhDrawer(f, b); else unitDrawer(f, b.dataset.lv, b.dataset.v, b); });
 }
 // person side panel (M-11, P-09: name, function, unit, profile link, projects – nothing else)
 async function personDrawer(f, k, from) {
@@ -1625,7 +1673,7 @@ async function personDrawer(f, k, from) {
   const p = PX.P.find((x) => x.fh === f && x.k === k), x = PXF[f].p[k], PR = PXF[f].pr;
   if (!p || !x) { body.innerHTML = '<p class="eyebrow">Person</p><p class="muted">Keine Angaben in den Daten.</p>'; return; }
   body.innerHTML = `<p class="eyebrow">Person <span>· ${esc(orgById(`org:${f}`)?.kurz || f)}</span></p><h2 id="drawer-h" class="pe-h2">${esc(p.name)}</h2>
-    <div class="pe-card" id="pe-c-${d.dataset.l}">${pvCard(p, x, PR, f)}</div>
+    <div class="pe-card" data-uf="${f}" id="pe-c-${d.dataset.l}">${pvCard(p, x, PR, f)}</div>
     <p class="pd-go" style="margin:10px 0 0"><a class="pd-prof sp-go" href="#/personen/${f}/${encodeURIComponent(k)}">Personenseite mit Organigramm →</a></p>
     <p class="srcline">Name, Funktion und Einheit laut offiziellem Profil der Hochschule; Projekte aus ARAMIS, SNF, EU und FH-Seiten (P-09: keine Kontaktdaten).</p>`;
   const pr = body.querySelector('.pv-pr');
@@ -1702,28 +1750,15 @@ async function pagePersons(fh, key) {
     c.querySelectorAll('.hl').forEach((x) => x.classList.remove('hl')); if (t) c.querySelectorAll(`.pv-sq[data-p="${t.dataset.p}"], .pv-l li[data-p="${t.dataset.p}"]`).forEach((x) => x.classList.add('hl')); });
   // unit card on hover, click: FH page or the unit opened in the tree below
   const ub = PUC();
-  const unitCard = (f, lv, v) => {
-    const ps = P.filter((x) => x.fh === f && (lv === 'fh' || (lv === 'dep' ? x.dep === v : lv === 'inst' ? x.inst === v : x.cc === v)));
-    const one = ps[0] || {}, path = lv === 'inst' ? [one.dep] : lv === 'cc' ? [one.dep, one.inst] : lv === 'dep' ? [PFHN[f]] : [];
-    const sub = lv === 'fh' ? 'dep' : lv === 'dep' ? 'inst' : lv === 'inst' ? 'cc' : null, cnt = {};
-    ps.forEach((x) => { const k = sub ? x[sub] : x.name; if (k) cnt[k] = (cnt[k] || 0) + (sub ? 1 : x.n); });
-    const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 5), mx = top[0]?.[1] || 1;
-    const cm = {}; ps.forEach((x) => { const c = x.campus && !/ %|mehrere/.test(x.campus) ? x.campus : ''; cm[c] = (cm[c] || 0) + 1; });
-    const cs = Object.entries(cm).filter((z) => z[0]).sort((a, b) => b[1] - a[1]), CP = ['#1f5fa8', '#c2410c', '#14683a', '#7c3aed', '#64748b'];
-    const lb = { fh: 'Fachhochschule', dep: 'Departement', inst: 'Institut', cc: 'Kompetenzzentrum' }[lv];
-    return `<div class="puc-h"><span class="puc-ic">${pkIc(lv)}</span><div><small>${lb}</small><b>${esc(lv === 'fh' ? orgById(`org:${f}`)?.name || PFHN[f] : v)}</b>${path.filter(Boolean).length ? `<span>${path.filter(Boolean).map(esc).join(' › ')}</span>` : ''}</div></div>
-      <div class="puc-k"><div><b>${fmt(ps.length)}</b><span>Personen</span></div><div><b>${ps.length ? Math.round(100 * ps.filter((x) => x.prof).length / ps.length) : 0} %</b><span>mit Profil</span></div><div><b>${fmt(ps.reduce((a, x) => a + x.n, 0))}</b><span>Projekt­beteiligungen</span></div></div>
-      ${cs.length ? `<div class="puc-t">Campus</div><span class="pkc-bar">${cs.slice(0, 5).map(([c, n], k) => `<i style="flex:${n};background:${CP[k]}"></i>`).join('')}${cm[''] ? `<i style="flex:${cm['']};background:#e6eaee"></i>` : ''}</span><span class="pkc-lg">${cs.slice(0, 3).map(([c, n], k) => `<span><i style="background:${CP[k]}"></i>${esc(c)} ${n}</span>`).join('')}</span>` : ''}
-      ${top.length ? `<div class="puc-t">${sub ? { dep: 'Departemente', inst: 'Institute', cc: 'Kompetenzzentren' }[sub] + ' · Personen' : 'Personen mit den meisten Projekten'}</div>${top.map(([k, n]) => `<div class="puc-b"><span>${esc(k)}</span><i><em style="width:${(100 * n / mx).toFixed(0)}%"></em></i><b>${n}</b></div>`).join('')}` : ''}
-      <div class="puc-go">${lv === 'fh' ? `Klick: Seite der ${esc(PFHN[f] || f)} →` : 'Klick: Einheit im Organigramm unten →'}</div>`;
-  };
+  const unitCard = (f, lv, v) => puCard(P, f, lv, v);
   let uT = null;
   $('#ps-card').addEventListener('mouseover', (e) => { const b = e.target.closest('.pv-u'); if (!b || !cur) return; clearTimeout(uT);
     uT = setTimeout(() => { ub.innerHTML = unitCard(cur.slice(0, cur.indexOf('|')), b.dataset.lv, b.dataset.v); ub.hidden = false; const r = b.getBoundingClientRect();
       ub.style.left = `${Math.min(Math.max(8, r.left), innerWidth - ub.offsetWidth - 8)}px`; ub.style.top = `${r.bottom + ub.offsetHeight + 8 > innerHeight ? Math.max(8, r.top - ub.offsetHeight - 8) : r.bottom + 8}px`; ub.classList.add('in'); }, 180); });
   $('#ps-card').addEventListener('mouseout', (e) => { const b = e.target.closest('.pv-u'); if (b && !b.contains(e.relatedTarget)) { clearTimeout(uT); ub.hidden = true; ub.classList.remove('in'); } });
   $('#ps-card').addEventListener('click', (e) => { const b = e.target.closest('.pv-u'); if (!b || !cur) return; ub.hidden = true; const f = cur.slice(0, cur.indexOf('|'));
-    if (b.dataset.lv === 'fh') { location.hash = `#/org/${f}`; return; }
+    if (b.dataset.lv === 'fh') { fhDrawer(f, b); return; }
+    unitDrawer(f, b.dataset.lv, b.dataset.v, b);
     const uFH_ = $('#ps-ufh'); if (uFH_.value !== f) { uFH_.value = f; uFH_.dispatchEvent(new Event('change')); }
     const tr = $('#ps-tree'); let el = null;
     if (b.dataset.lv === 'dep') el = [...tr.querySelectorAll(':scope > details > summary')].find((sm) => sm.querySelector('b')?.textContent === b.dataset.v);
@@ -3315,10 +3350,15 @@ function pkCard(f, k, d) {
 {
   let timer = null, hideT = null, cur = null;
   const box = document.createElement('div'); box.className = 'pkc'; box.hidden = true; box.setAttribute('role', 'tooltip'); document.body.append(box);
-  const target = (el) => el?.closest?.('a[href^="#/personen/"], [data-pn], a[href^="#/partner/org"], [data-prj]');
+  const target = (el) => { const t = el?.closest?.('a[href^="#/personen/"], [data-pn], a[href^="#/partner/org"], [data-prj], a[href^="#/org/"], a[href^="#/themenkarte/"], a[href^="#/thema/"]');
+    // elements that bring their own hover (data-tip), the top navigation and big tiles keep theirs
+    if (!t || (t.matches('a[href^="#/org/"], a[href^="#/themenkarte/"], a[href^="#/thema/"]') && (t.closest('[data-tip], .topbar, .tk-n, .theme.t2, .tkp-pick, .hover-zone, .tk-tip, #tip') || t.querySelector('[data-tip]')))) return null; return t; };
   const resolve = async (t) => {
     if (t.dataset.prj != null) return PART?.projekte?.[+t.dataset.prj] ? ['projekt', +t.dataset.prj] : null;
     const h = t.getAttribute('href');
+    if (h && h.startsWith('#/org/')) { const o = orgById(`org:${h.slice(6).split(/[/?]/)[0]}`); const c = o && orgTip(o); return c ? ['html', `<div class="ttv">${c.replace(/^<div class="ttv">/, '')}`] : null; }
+    if (h && h.startsWith('#/themenkarte/')) { const html = await hvTopic(decodeURIComponent(h.slice(14).split(/[/?]/)[0])); return html ? ['html', html] : null; }
+    if (h && h.startsWith('#/thema/')) { const html = hvFb(h.slice(8).split(/[/?]/)[0]); return html ? ['html', html] : null; }
     if (h && h.startsWith('#/partner/')) { const id = decodeURIComponent(h.slice('#/partner/'.length)); PART ??= await fetch('data/partner.json').then((r) => r.json()).catch(() => ({ orgs: [], projekte: [] }));
       PART._by ??= Object.fromEntries(PART.orgs.map((o) => [o.id, o])); return PART._by[id] ? ['partner', PART._by[id]] : null; }
     if (h) { const [f, ...r] = h.slice('#/personen/'.length).split('/'); const k = decodeURIComponent(r.join('/')); const d = await pkLoad(f); return d && d.p[k] ? [f, k, d] : null; }
@@ -3329,8 +3369,9 @@ function pkCard(f, k, d) {
     box.style.left = `${x}px`; box.style.top = `${y}px`; };
   const show = async (t) => { const res = await resolve(t); if (cur !== t) return;
     if (!res) { t.classList.add('pk-none'); return; }
-    t.classList.add('pk-hit'); if (!t.matches('a') && res[0] !== 'projekt') { t.tabIndex = 0; t.setAttribute('role', 'link'); t.dataset.go = `#/personen/${res[0]}/${encodeURIComponent(res[1])}`; }
-    box.innerHTML = res[0] === 'partner' ? paCard(res[1]) : res[0] === 'projekt' ? prCard(res[1]) : pkCard(...res); box.hidden = false; box.classList.remove('in'); place(t); requestAnimationFrame(() => box.classList.add('in')); };
+    t.classList.add('pk-hit'); if (!t.matches('a') && res[0] !== 'projekt' && res[0] !== 'html') { t.tabIndex = 0; t.setAttribute('role', 'link'); t.dataset.go = `#/personen/${res[0]}/${encodeURIComponent(res[1])}`; }
+    box.classList.toggle('pkc-w', res[0] === 'html');
+    box.innerHTML = res[0] === 'html' ? res[1] : res[0] === 'partner' ? paCard(res[1]) : res[0] === 'projekt' ? prCard(res[1]) : pkCard(...res); box.hidden = false; box.classList.remove('in'); place(t); requestAnimationFrame(() => box.classList.add('in')); };
   const hide = () => { clearTimeout(timer); cur = null; box.hidden = true; box.classList.remove('in'); };
   document.addEventListener('mouseover', (e) => {
     if (e.target.closest?.('.pkc')) { clearTimeout(hideT); return; }
@@ -3345,6 +3386,43 @@ function pkCard(f, k, d) {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); else if (e.key === 'Enter' && e.target.dataset?.go) location.hash = e.target.dataset.go; });
   addEventListener('hashchange', hide); addEventListener('scroll', () => { if (!box.hidden) hide(); }, { passive: true, capture: true });
 }
+
+// hover card for a topic or field of the Themenkarte (from the index: size, trend, share over time, FH, level below)
+let TKI_ = null;
+async function hvTopic(id) {
+  TKI_ ??= TK || await fetch('data/themen/index.json').then((r) => r.json()).catch(() => null); if (!TKI_) return '';
+  TKI_._by ??= Object.fromEntries(TKI_.nodes.map((n) => [n.id, n])); const n = TKI_._by[id]; if (!n) return '';
+  const f = n.f && TKI_._by[n.f], kids = TKI_.nodes.filter((k) => k.f === n.id).sort((a, c) => c.n - a.n);
+  const sp = n.sp || [], mx = Math.max(...sp, 1e-9), W = 290, H = 46, X = (i) => 6 + (W - 12) * i / Math.max(1, sp.length - 1), Y = (v) => H - 4 - (H - 12) * v / mx;
+  const per = (TKI_.per || []).map((p) => (Array.isArray(p) ? p.join('–') : String(p)));
+  const line = sp.length > 1 ? `<svg viewBox="0 0 ${W} ${H + 12}" class="hv-sp"><path d="M${X(0)},${H} L${sp.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' L')} L${X(sp.length - 1)},${H}Z" fill="${tkCol(n.m)}" opacity=".18"/><polyline points="${sp.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="${tkCol(n.m)}" stroke-width="2"/>${sp.map((v, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="2.6" fill="${tkCol(n.m)}"/>`).join('')}
+    ${per.length === sp.length ? `<text x="${X(0)}" y="${H + 11}" font-size="9" fill="#7b8792">${esc(per[0])}</text><text x="${X(sp.length - 1)}" y="${H + 11}" font-size="9" fill="#7b8792" text-anchor="end">${esc(per.at(-1))}</text>` : ''}</svg>` : '';
+  return `<div class="ttv hv"><div class="tv-h"><i class="hv-dot" style="background:${tkCol(n.m)}"></i><div><b>${esc(n.l)}</b><span>${n.e === 'F' ? `Themenfeld · ${kids.length} Themen` : `Thema${f ? ` im Feld ${esc(f.l)}` : ''}`}</span></div></div>
+    <div class="tv-k"><div><b>${fmt(n.n)}</b><span>Objekte</span></div><div><b>${fmt(n.np)}</b><span>Projekte</span></div><div><b class="${(n.m || 0) >= 0 ? 'up' : 'dn'}">${n.m == null ? '–' : `${n.m >= 0 ? '+' : '−'}${fmt(Math.abs(n.m) * 100)} %`}</b><span>Trend</span></div></div>
+    ${line ? `<div class="tv-t">Anteil an allen FH-Projekten</div>${line}` : ''}
+    ${kids.length ? `<div class="tv-t">Grösste Themen</div><div class="hv-ch">${kids.slice(0, 5).map((k) => `<span><i style="background:${tkCol(k.m)}"></i>${esc(k.l)} <small>${fmt(k.n)}</small></span>`).join('')}</div>` : ''}
+    <div class="hv-go">Klick: Themenkarte öffnen →</div></div>`;
+}
+// hover card for a Fachbereich (BFS students): size, change, share of women, curve, largest FH
+function hvFb(id) {
+  const t = META.themen.find((x) => x.id === id); if (!t) return '';
+  const s = series({ thema: id }), i = s.reduce((a, v, k) => (v > 0 ? k : a), -1); if (i < 0) return '';
+  const w = series({ thema: id, frauen: true }), tot = series()[i], j = i - 10, d10 = j >= 0 && s[j] ? s[i] / s[j] - 1 : null;
+  const first = s.findIndex((x) => x > 0), mx = Math.max(...s.slice(first), 1), W = 290, H = 46, X = (k) => W * (k - first) / Math.max(1, i - first), Y = (v) => H - 3 - (H - 8) * v / mx;
+  const pts = s.slice(first, i + 1).map((v, k) => `${X(k + first).toFixed(1)},${Y(v || 0).toFixed(1)}`).join(' ');
+  const fh = META.orgs.map((o) => ({ o, v: series({ org: o.id, thema: id })[i] || 0 })).filter((x) => x.v > 0).sort((a, c) => c.v - a.v), fmx = fh[0]?.v || 1;
+  return `<div class="ttv hv"><div class="tv-h">${fbIcon(id, 24)}<div><b>${esc(t.label)}</b><span>Fachbereich · ${fh.length} Hochschulen</span></div></div>
+    <div class="tv-k"><div><b>${fmt(s[i])}</b><span>Studierende ${sy(STU.jahre[i])}</span></div><div><b>${pct(s[i] / tot, 1)}</b><span>aller FH</span></div><div><b class="${(d10 || 0) >= 0 ? 'up' : 'dn'}">${d10 == null ? '–' : `${d10 >= 0 ? '+' : ''}${pct(d10, 0)}`}</b><span>in 10 Jahren</span></div></div>
+    <div class="tv-t">Studierende seit ${sy(STU.jahre[first])} · Frauen ${pct(w[i] / s[i], 0)}</div><svg viewBox="0 0 ${W} ${H}" class="hv-sp"><path d="M0,${H} L${pts.replaceAll(' ', ' L')} L${W},${H}Z" fill="rgba(31,95,168,.15)"/><polyline points="${pts}" fill="none" stroke="#1f5fa8" stroke-width="2"/></svg>
+    <div class="tv-t">Grösste Hochschulen</div>${fh.slice(0, 4).map((x) => `<div class="tv-fh"><span class="tv-lg">${signetImg(x.o.id, 40) || `<b>${esc(x.o.kurz)}</b>`}</span><div class="tv-fb"><i style="width:${(100 * x.v / fmx).toFixed(1)}%"></i></div><b>${fmt(x.v)}</b><em>${pct(x.v / s[i], 0)}</em></div>`).join('')}
+    <div class="hv-go">Klick: Fachbereich öffnen →</div></div>`;
+}
+// native title tooltips (slow, grey, plain) become the app's instant hover; text stays available to screen readers
+document.addEventListener('mouseover', (e) => { const t = e.target.closest?.('[title]'); if (!t || t.dataset.tip || t.closest('svg') || !t.title.trim()) return;
+  // inside a link that gets a rich card, or a bare logo label: the title would only compete with it
+  if (/^Signet /.test(t.title) || (t !== e.target.closest('a') && t.closest('a[href^="#/org/"], a[href^="#/themenkarte/"], a[href^="#/thema/"], a[href^="#/personen/"], a[href^="#/partner/"]'))) { if (!t.getAttribute('alt') && t.tagName === 'IMG') t.alt = t.title; t.removeAttribute('title'); return; }
+  if (!t.getAttribute('aria-label') && !t.textContent.trim()) t.setAttribute('aria-label', t.title);
+  t.dataset.tip = esc(t.title).replace(/ · | – /, (m) => `${m}`); t.removeAttribute('title'); }, true);
 
 // unit hover card box (person page)
 let PUC_ = null; const PUC = () => { if (!PUC_) { PUC_ = document.createElement('div'); PUC_.className = 'pkc puc'; PUC_.hidden = true; document.body.append(PUC_); addEventListener('hashchange', () => { PUC_.hidden = true; }); } return PUC_; };
@@ -3799,7 +3877,7 @@ function tkAbout(d, byId, feld) {
 }
 function tkRel(d, byId, feld) {
   if (d.e === 'F') { const K = (d.kinder || []).map((k) => byId[k]).filter(Boolean).sort((a, c) => c.n - a.n), mx = Math.max(1, ...K.map((k) => k.n)); if (!K.length) return '';
-    return `<section class="tk-rel"><h3>Themen in diesem Feld <span class="sp-n">${K.length}</span> <small>Kreis = Aktivität, Farbe = Trend · Klick öffnet das Thema</small></h3><ul class="tk-kids">${K.map((k) => `<li><a href="#/themenkarte/${k.id}" data-tip="${esc(`${k.l}: ${fmt(k.n)} Objekte, ${fmt(k.np)} Projekte · ${tkTrend(k.m)}`)}"><i style="width:${(8 + 22 * Math.sqrt(k.n / mx)).toFixed(0)}px;height:${(8 + 22 * Math.sqrt(k.n / mx)).toFixed(0)}px;background:${tkCol(k.m)}"></i><span><b>${esc(k.l)}</b><small>${fmt(k.np)} Projekte · ${k.m == null ? 'Trend –' : `${k.m >= 0 ? '+' : '−'}${fmt(Math.abs(k.m) * 100)} %`}</small></span></a></li>`).join('')}</ul></section>`; }
+    return `<section class="tk-rel"><h3>Themen in diesem Feld <span class="sp-n">${K.length}</span> <small>Kreis = Aktivität, Farbe = Trend · Klick öffnet das Thema</small></h3><ul class="tk-kids">${K.map((k) => `<li><a href="#/themenkarte/${k.id}"><i style="width:${(8 + 22 * Math.sqrt(k.n / mx)).toFixed(0)}px;height:${(8 + 22 * Math.sqrt(k.n / mx)).toFixed(0)}px;background:${tkCol(k.m)}"></i><span><b>${esc(k.l)}</b><small>${fmt(k.np)} Projekte · ${k.m == null ? 'Trend –' : `${k.m >= 0 ? '+' : '−'}${fmt(Math.abs(k.m) * 100)} %`}</small></span></a></li>`).join('')}</ul></section>`; }
   const S = d.sub || []; if (!S.length && !feld) return '';
   const mx = Math.max(1, ...S.map((x) => x[2])), tot = d.n || 1;
   return `<section class="tk-rel"><h3>${feld ? `<a class="tk-up" href="#/themenkarte/${feld.id}" title="Zum Themenfeld">↑ ${esc(feld.l)}</a> › ` : ''}Schwerpunkte in diesem Thema <span class="sp-n">${S.length}</span> <small>Kreis = Aktivität, Farbe = Trend im Thema · Klick klappt den Schwerpunkt unten auf</small></h3>
