@@ -4201,15 +4201,32 @@ function anOrgOpen(D, f, apply, from) {
 function anByOrgMark(S) { document.querySelectorAll('.an-br').forEach((x) => x.classList.toggle('on', x.dataset.f === S.org)); }
 function anMatrix(b, D, S, apply) {
   b.classList.add('hover-zone');
-  const FH = D.rows.filter((r) => !r.uh), O = anOrgs(FH, false).filter(([, L]) => L.length >= 30).slice(0, 12), F = Object.entries(D.themenfelder);
+  // stage filter (Angebot): all, a group (Studium, Weiterbildung, Kurse) or single stages; colours and numbers follow the selection
+  const ALL = D.rows.filter((r) => !r.uh), O0 = anOrgs(ALL, false).filter(([, L]) => L.length >= 30).slice(0, 12).map(([f]) => f), F = Object.entries(D.themenfelder);
+  const GR = [['S', 'Studium'], ['W', 'Weiterbildung'], ['K', 'Kurse']], stN = (k) => ALL.filter((r) => r.stufe === k).length;
+  let grp = '', stg = ''; // group (S, W, K) and optionally one stage of it
+  const sel = () => (stg ? new Set([stg]) : grp ? new Set(AN_ST.filter((x) => x[2] === grp).map((x) => x[0])) : null);
   const cnt = (L, k) => L.filter((r) => r.felder.includes(k));
-  const tot = Object.fromEntries(O.map(([f, L]) => [f, L.filter((r) => r.felder.length).length || 1]));
-  const rows = F.map(([k, l]) => [k, l, FH.filter((r) => r.felder.includes(k)).length]).filter((x) => x[2]).sort((x, y) => y[2] - x[2]);
-  b.innerHTML = `<div class="an-mx" style="grid-template-columns:minmax(150px,1.4fr) repeat(${O.length},minmax(44px,1fr)) 56px"><span></span>${O.map(([f]) => `<span class="an-mh">${signetImg(`org:${f}`, 40) || esc(anKurz(f))}</span>`).join('')}<span class="an-mh r">alle</span>
+  let FH, O, tot;
+  const nG = (g) => ALL.filter((r) => AN_ST.find((x) => x[0] === r.stufe)?.[2] === g).length;
+  const bar = () => `<div class="an-mf"><span class="seg" role="group" aria-label="Angebot">${[['', 'Alle', ALL.length], ...GR.map(([g, l]) => [g, l, nG(g)])].map(([g, l, n]) => `<button type="button" data-g="${g}" aria-pressed="${grp === g}">${l} <small>${fmt(n)}</small></button>`).join('')}</span>
+    ${grp ? `<span class="an-mf-s">${AN_ST.filter(([k, , g]) => g === grp && stN(k)).map(([k, col]) => `<button type="button" data-s="${esc(k)}" aria-pressed="${stg === k}" style="--c:${col}" title="${stg === k ? 'Nochmals klicken: ganze Gruppe' : `nur ${esc(k)}`}"><i></i>${esc(k)}</button>`).join('')}</span>` : ''}</div>`;
+  const draw = () => {
+    const S1 = sel(); FH = S1 ? ALL.filter((r) => S1.has(r.stufe)) : ALL;
+    O = O0.map((f) => [f, FH.filter((r) => r.org === f)]);
+    tot = Object.fromEntries(O.map(([f, L]) => [f, L.filter((r) => r.felder.length).length || 1]));
+    const rows = F.map(([k, l]) => [k, l, FH.filter((r) => r.felder.includes(k)).length]).filter((x) => x[2]).sort((x, y) => y[2] - x[2]);
+  b.innerHTML = bar() + `<div class="an-mx" style="grid-template-columns:minmax(150px,1.4fr) repeat(${O.length},minmax(44px,1fr)) 56px"><span></span>${O.map(([f]) => `<span class="an-mh">${signetImg(`org:${f}`, 40) || esc(anKurz(f))}</span>`).join('')}<span class="an-mh r">alle</span>
     ${rows.map(([k, l, n]) => `<a class="an-ml" href="#/themenkarte/${k}">${esc(l)}</a>${O.map(([f, L]) => { const v = cnt(L, k).length, s = v / tot[f];
       return `<button type="button" class="an-mc" data-k="${k}" data-f="${f}" style="background:${v ? `rgba(138,59,143,${Math.min(0.92, 0.08 + s * 2.6).toFixed(2)})` : '#f4f5f7'};color:${s > 0.22 ? '#fff' : '#1b2a3a'}">${v || ''}</button>`; }).join('')}<em class="an-mt">${fmt(n)}</em>`).join('')}</div>
-    <p class="tk-note">Ein Angebot kann zu mehreren Themenfeldern gehören. Ohne Thema: ${fmt(FH.filter((r) => !r.felder.length).length)} Angebote (knappe Beschreibung).</p>`;
-  b.addEventListener('click', (e) => { const c = e.target.closest('.an-mc'); if (c) apply({ org: c.dataset.f, feld: c.dataset.k, th: '' }); });
+    <p class="tk-note">${grp ? `Gezeigt: ${esc(stg || GR.find((x) => x[0] === grp)[1])} · ${fmt(FH.length)} Angebote. ` : ''}Farbe = Anteil am ausgewählten Angebot der Hochschule. Ein Angebot kann zu mehreren Themenfeldern gehören. Ohne Thema: ${fmt(FH.filter((r) => !r.felder.length).length)} Angebote (knappe Beschreibung).</p>`;
+  };
+  draw();
+  b.addEventListener('click', (e) => {
+    const fb = e.target.closest('.an-mf button'); if (fb) { tip.hidden = true;
+      if (fb.dataset.g != null) { grp = fb.dataset.g; stg = ''; } else stg = stg === fb.dataset.s ? '' : fb.dataset.s;
+      draw(); return; }
+    const c = e.target.closest('.an-mc'); if (c) apply({ org: c.dataset.f, feld: c.dataset.k, th: '' }); });
   // row label: the whole Themenfeld – size, stages, which FH, which topics
   const fieldTip = (k) => { const X = cnt(FH, k), th = {}, fh = {};
     X.forEach((r) => { fh[r.org] = (fh[r.org] || 0) + 1; r.th.forEach((t) => { if (D.themen[t]?.[1] === k) th[t] = (th[t] || 0) + 1; }); });
