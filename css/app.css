@@ -1794,3 +1794,11 @@ body.sp-on #main .wrap:not(.wrap .wrap), body.sp-on .topbar-in { margin-left: ma
 .an-mf-s button[aria-pressed="true"] { background: var(--c); border-color: var(--c); color: #fff; }
 .an-mf-s button[aria-pressed="true"] { background: #fff; color: #1b2a3a; border: 2px solid var(--c); font-weight: 600; }
 img.signet.uni { object-fit: contain; object-position: left center; }
+/* unit tree in panels */
+.tk-units { display: grid; gap: 2px; }
+.sp .tk-units .pv-u.tku { display: grid !important; grid-template-columns: 1fr 90px 44px; gap: 8px; align-items: center; width: 100%; max-width: none; padding: 4px 8px 4px calc(8px + var(--d) * 16px); border: 0; border-radius: 6px; background: none; font-size: .8rem; transform: none; box-shadow: none; text-align: left; }
+.sp .tk-units .pv-u.tku:hover { background: #f4f7fa; }
+.tku span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #1f5fa8; } .tku-dep span { font-weight: 600; color: #1b2a3a; } .tku-cc span { color: #55626e; font-size: .76rem; }
+.tku-inst span::before, .tku-cc span::before { content: "↳ "; color: #a3adb6; }
+.tku i { height: 7px; background: #eef1f4; border-radius: 4px; overflow: hidden; } .tku i b { display: block; height: 100%; background: #3d6fb0; border-radius: 4px; }
+.tku-cc i b { background: #9cb7d8; } .tku em { font-style: normal; text-align: right; font-weight: 600; } .tku em small { color: #8b97a1; margin-left: 2px; font-weight: 400; }

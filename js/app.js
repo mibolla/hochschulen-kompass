@@ -1579,6 +1579,26 @@ async function openPersonProject(z, fh, li) {
   } catch { /* fall back to the source page */ }
   ext();
 }
+// units of an FH in a topic as a tree Departement › Institut › Kompetenzzentrum: the topic data name a unit at its own level
+// (often only the CC); the person index gives its parents. Each row: hover = unit card, click = unit side panel.
+async function tkUnitsFill(el) {
+  el.dataset.done = '1'; await pxLoad(); const f = el.dataset.uf, U = JSON.parse(el.dataset.u || '[]'), P = PX.P.filter((p) => p.fh === f);
+  const T = {}, node = (dep) => (T[dep] ??= { n: 0, own: false, I: {} });
+  U.forEach(([name, n]) => {
+    let p = P.find((x) => x.dep === name); if (p) { const t = node(name); t.n += n; t.own = true; return; }
+    p = P.find((x) => x.inst === name); if (p) { const t = node(p.dep || '–'); (t.I[name] ??= { n: 0, own: false, C: [] }); t.I[name].n += n; t.I[name].own = true; return; }
+    p = P.find((x) => x.cc === name); if (p) { const t = node(p.dep || '–'); const i = (t.I[p.inst || '–'] ??= { n: 0, own: false, C: [] }); i.C.push([name, n]); return; }
+    const t = node('–'); (t.I[name] ??= { n, own: true, C: [], free: true });
+  });
+  // a parent without its own count shows the sum of its children
+  Object.values(T).forEach((t) => { Object.values(t.I).forEach((i) => { if (!i.own) i.n = i.C.reduce((a, c) => a + c[1], 0); }); if (!t.own) t.n = Object.values(t.I).reduce((a, i) => a + i.n, 0); });
+  const mx = Math.max(1, ...Object.values(T).map((t) => t.n));
+  const row = (lv, name, n, d, own) => `<button type="button" class="pv-u tku tku-${lv}" data-lv="${lv}" data-v="${esc(name)}" style="--d:${d}"><span>${esc(name)}</span><i><b style="width:${(100 * n / mx).toFixed(0)}%"></b></i><em>${fmt(n)}${own ? '' : '<small title="Summe der Einheiten darunter">Σ</small>'}</em></button>`;
+  el.innerHTML = Object.entries(T).sort((a, b) => b[1].n - a[1].n).map(([dep, t]) => (dep !== '–' ? row('dep', dep, t.n, 0, t.own) : '')
+    + Object.entries(t.I).sort((a, b) => b[1].n - a[1].n).map(([inst, i]) => (inst !== '–' ? row(i.free ? 'inst' : 'inst', inst, i.n, dep !== '–' ? 1 : 0, i.own) : '') + i.C.sort((a, b) => b[1] - a[1]).map(([c, n]) => row('cc', c, n, 2, true)).join('')).join('')).join('')
+    + '<p class="small muted" style="margin-top:4px">Objekte im Thema; Departement und Institut zählen eigene Zuordnungen, Σ = Summe der Einheiten darunter. Hover zeigt die Einheit, Klick öffnet sie.</p>';
+}
+new MutationObserver(() => document.querySelectorAll('.tk-units:not([data-done])').forEach(tkUnitsFill)).observe(document.body, { childList: true, subtree: true });
 // FH people of a project (P-09: name, function, role, link to the person card) – placeholder filled once the person data is loaded
 const pjPP = (fhs, keys) => `<div class="pj-pp" data-f="${esc(fhs.map((f) => short(f)).join(','))}" data-k="${esc(JSON.stringify(keys.filter(Boolean).map(String)))}"></div>`;
 const PJIX = {};
@@ -3892,7 +3912,7 @@ function tkCellOpen(d, f, i, from, lvl) {
     <h3 class="an-h3">Verlauf bei ${esc(f.k)}</h3>
     <div class="tkc-tl">${f.per.map((v, j) => `<button type="button" class="tkc-p${j === i ? ' on' : ''}" data-p="${j}" ${v ? '' : 'disabled'} title="${esc(d.per[j])}: ${fmt(v)}"><i style="height:${(100 * v / pmx).toFixed(0)}%"></i><span>${esc(d.per[j].replace(/(\d{2})(\d{2})–\d{2}(\d{2})/, '$2–$3'))}</span></button>`).join('')}</div>
     ${sp.length ? `<h3 class="an-h3">${d.sub_typ === 'Thema' ? 'Themen' : 'Schwerpunkte'}</h3><div class="an-pb">${sp.map(([x, v]) => `<div class="tk-tip-sp"><span>${esc(x[1])}</span><i><b style="width:${(100 * v / smx).toFixed(0)}%"></b></i><em>${fmt(v)}</em></div>`).join('')}</div>` : ''}
-    ${units.length ? `<h3 class="an-h3">Departemente und Institute (seit 2000)</h3><div class="an-pb">${units.map((u) => `<div class="tk-tip-sp"><span><a href="#/org/${f.f}">${esc(u.name || u.id)}</a></span><i><b style="width:${(100 * u.n / umx).toFixed(0)}%"></b></i><em>${fmt(u.n)}</em></div>`).join('')}</div>` : ''}
+    ${units.length ? `<h3 class="an-h3">Departemente und Institute (seit 2000)</h3><div class="tk-units" data-uf="${esc(f.f)}" data-u="${esc(JSON.stringify([...(d.deps || []), ...(d.insts || [])].filter((u) => u.fh === f.f).map((u) => [u.name || u.id, u.n])))}"><p class="small muted">Lädt …</p></div>` : ''}
     <h3 class="an-h3">Beispiele ${esc(d.per[i])}</h3>${exU.length ? `<ul class="tkc-ex">${exU.map((x) => `<li><span class="tkc-k" style="--c:${(TK_CAT[x[2] === 'repo' ? 'Publikation' : x[8] === 'Publikation' ? 'Publikation' : x[2]] || TK_CAT.andere)[1]}">${esc(x[8] || x[2])}</span>${x[3] ? `<a href="${esc(x[3])}" target="_blank" rel="noopener">${esc(x[0])}</a>` : esc(x[0])} <span class="small muted">${x[1]}${x[7] ? ` · ${chfR(x[7])}` : ''}</span></li>`).join('')}</ul>` : '<p class="small muted">Unter den grössten und neusten Objekten des Themas ist keines aus diesem Zeitraum – die Themenkarte zeigt alle.</p>'}
     ${f.ang && f.ang[0] + f.ang[1] ? `<h3 class="an-h3">Im aktuellen Angebot</h3><p class="small">${fmt(f.ang[0])} Studiengänge, ${fmt(f.ang[1])} Weiterbildungen und Kurse zum Thema · <a href="#/angebote">Angebote →</a></p>` : ''}
     <div class="pd-go"><a class="btn" href="#/org/${f.f}">${esc(f.k)} im Detail →</a></div>
