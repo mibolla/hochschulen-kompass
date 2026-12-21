@@ -3687,8 +3687,8 @@ function paCard(o) {
 let TK = null; const TKD = {};
 const TK_FUND = [['Innosuisse', '#3d7bbf'], ['SNF', '#d07a35'], ['EU', '#8a5cc4'], ['Bund', '#2f8a57'], ['Kantone, Gemeinden', '#b5476b'], ['Stiftungen, Private', '#c9a227'], ['Wirtschaft, Dritte', '#0a7ea4'], ['intern', '#6b4f3a'], ['andere', '#aab3bb'], ['unbekannt', '#d9dee3']];
 // trend colour: diverging, shrinking blue – grey – growing orange (K-THM-02)
-// trend colour in steps (user decision 21.12.2026): falling blue, rising orange to red; the breaks −50/−20/0/+30/+60/+100 %
-const TK_STEPS = [[-0.5, '#1f4e8c', '< −50 %'], [-0.2, '#4a83c4', '−50 bis −20 %'], [0, '#a7c4e5', '−20 bis 0 %'], [0.3, '#f5c59b', '0 bis +30 %'], [0.6, '#ec9150', '+30 bis +60 %'], [1, '#d4561f', '+60 bis +100 %'], [Infinity, '#9c2f12', '> +100 %']];
+// trend colour in steps (user decision 21.12.2026): falling blue, rising orange to red; the breaks −40/−20/0/+20/+40/+80 %
+const TK_STEPS = [[-0.4, '#1f4e8c', '< −40 %'], [-0.2, '#4a83c4', '−40 bis −20 %'], [0, '#a7c4e5', '−20 bis 0 %'], [0.2, '#f5c59b', '0 bis +20 %'], [0.4, '#ec9150', '+20 bis +40 %'], [0.8, '#d4561f', '+40 bis +80 %'], [Infinity, '#9c2f12', '> +80 %']];
 const tkCol = (m) => (m == null ? '#c3cad1' : TK_STEPS.find(([u]) => m < u)[1]);
 // same steps for text and thin lines: the two light classes get a darker ink so they stay readable
 const tkInk = (m) => { const c = tkCol(m); return { '#a7c4e5': '#3f78b8', '#f5c59b': '#c06a2c', '#c3cad1': '#8b97a1' }[c] || c; };
@@ -3792,7 +3792,7 @@ function tkGraph(b, N, byId) {
     const ls = L.slice(0, 3);
     return `<g class="tk-n tk-f" data-id="${f.id}" tabindex="0" role="link" aria-label="Themenfeld ${esc(f.l)}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${tkCol(f.m)}"/>
       <text x="${x.toFixed(1)}" y="${(y - (ls.length - 1) * 7.5).toFixed(1)}" text-anchor="middle">${ls.map((s, i) => `<tspan x="${x.toFixed(1)}" dy="${i ? 15 : 0.33 * 15}">${esc(s)}</tspan>`).join('')}</text></g>`; }).join('');
-  const lg = `<span class="tk-steps">${TK_STEPS.map(([, c, l]) => `<i style="background:${c}" data-tip="${esc(`Trend ${l}`)}"></i>`).join('')}${['−50', '−20', '0', '+30', '+60', '+100 %'].map((t, k) => `<em style="left:${(k + 1) * 32 - 1}px">${t}</em>`).join('')}</span>`;
+  const lg = `<span class="tk-steps">${TK_STEPS.map(([, c, l]) => `<i style="background:${c}" data-tip="${esc(`Trend ${l}`)}"></i>`).join('')}${['−40', '−20', '0', '+20', '+40', '+80 %'].map((t, k) => `<em style="left:${(k + 1) * 32 - 1}px">${t}</em>`).join('')}</span>`;
   b.innerHTML = `<div class="tk-bar"><input type="search" class="tk-q" placeholder="Thema suchen (de, fr, it, en) …" aria-label="Thema suchen"><span class="tk-sel" hidden></span><div class="tk-lg"><b>Trend</b> (Anteil ${tkTP()}, je Objektart)${lg}<span><i style="background:#c3cad1"></i>zu wenig Daten</span></div></div>
     <div class="tk-svgw hover-zone"><svg class="tk-svg" viewBox="-560 -470 1120 940" role="img" aria-label="Themenkarte: ${N.length} Knoten">${arcs}<g class="tk-es">${edges}${spokes}</g><g>${tnodes}</g><g>${fnodes}</g></svg></div>`;
   const svg = $('.tk-svg', b), q = $('.tk-q', b);
