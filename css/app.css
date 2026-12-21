@@ -1883,3 +1883,9 @@ html .pv-ks .pv-k:first-child { border-left: 0; padding-left: 2px; } html .pv-ks
 html .pv-ks .pv-k span { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; }
 html .pv-ks .pv-k b, html .sp .pe-card .pv-k b, html .sp .pe-card .pv-k:nth-child(n+3) b { display: inline; font: 700 .84rem/1.2 var(--fd); }
 html .pv-ks .pv-k small { display: inline-flex; font-size: .68rem; color: var(--muted); }
+/* topic cell panel: example titles open the side card (21.12.2026) */
+.tkc-ex .tkc-exb { all: unset; cursor: pointer; color: var(--link, #1f5d99); text-decoration: underline; text-decoration-color: rgba(31,93,153,.3); text-underline-offset: 2px; }
+.tkc-ex .tkc-exb:hover, .tkc-ex .tkc-exb:focus-visible { text-decoration-color: currentColor; }
+/* share chart in the side card: the SVG is scaled to ~370px, so axis text needs larger viewBox units to read at ~11px (21.12.2026) */
+.sp .tkp-share .tk-ch .ax { font-size: 16.5px; fill: #6b7883; }
+.sp .tkp-share .tk-ch { margin-top: 4px; }

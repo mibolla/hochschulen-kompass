@@ -4071,18 +4071,18 @@ function tkYears(b, d) {
 function tkShare(b, d) {
   b.classList.add('hover-zone');
   const SH = d.share_w || d.share, Y = d.jahre, s = SH.map((_, i) => { const w = SH.slice(Math.max(0, i - 1), i + 2); return 100 * w.reduce((a, v) => a + v, 0) / w.length; });
-  const i0 = Y.indexOf(2005), xs = Y.slice(i0), v = s.slice(i0), W = 560, H = 210, L = 40, B = 22, T0 = 12, mx = Math.max(...v, 0.1), tk = ticksFor(mx), top = tk.at(-1);
+  const i0 = Y.indexOf(2005), xs = Y.slice(i0), v = s.slice(i0), SPX = !!b.closest('.sp'), W = 560, H = 210, L = SPX ? 58 : 40, B = SPX ? 28 : 22, T0 = SPX ? 30 : 12, mx = Math.max(...v, 0.1), tk = ticksFor(mx), top = tk.at(-1);
   const x = (i) => L + (W - L - 10) * i / (xs.length - 1), y = (u) => T0 + (H - T0 - B) * (1 - u / top);
   const pth = v.map((u, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(u).toFixed(1)}`).join(''), area = `${pth}L${x(v.length - 1).toFixed(1)},${y(0)}L${x(0)},${y(0)}Z`;
   const [a0, a1] = (TK?.trend?.a || '2021–2023').split('–').map(Number), [b0, b1] = (TK?.trend?.b || '2024–2026').split('–').map(Number), vy = TK?.trend?.vorlaeufig || b1;
   const ia = xs.indexOf(a0), ib = xs.indexOf(b0), iv = xs.indexOf(vy);
   b.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="tk-ch" role="img" aria-label="Anteil an allen Projekten">
     <rect x="${x(ia) - 4}" y="${T0}" width="${x(ib) - x(ia)}" height="${H - T0 - B}" class="tk-pa"/><rect x="${x(ib) - 4}" y="${T0}" width="${x(xs.length - 1) - x(ib) + 8}" height="${H - T0 - B}" class="tk-pb"/>
-    <text class="ax" x="${(x(ia) + x(ib)) / 2 - 4}" y="${T0 + 10}" text-anchor="middle">${a0}–${String(a1).slice(2)}</text><text class="ax" x="${(x(ib) + x(xs.length - 1)) / 2}" y="${T0 + 10}" text-anchor="middle">${b0}–${String(b1).slice(2)}</text>
-    ${iv >= 0 ? `<text class="ax" x="${x(iv)}" y="${T0 + 22}" text-anchor="end" style="font-style:italic">${vy} vorläufig</text>` : ''}
-    ${tk.map((u) => `<line class="gr" x1="${L}" x2="${W}" y1="${y(u).toFixed(1)}" y2="${y(u).toFixed(1)}"/><text class="ax" x="${L - 6}" y="${(y(u) + 3.5).toFixed(1)}" text-anchor="end">${fmt(u, tk.some((t) => t % 1) ? 1 : 0)} %</text>`).join('')}
+    <text class="ax" x="${(x(ia) + x(ib)) / 2 - 4}" y="${SPX ? T0 - 8 : T0 + 10}" text-anchor="middle">${SPX ? String(a0).slice(2) : a0}–${String(a1).slice(2)}</text><text class="ax" x="${(x(ib) + x(xs.length - 1)) / 2}" y="${SPX ? T0 - 8 : T0 + 10}" text-anchor="middle">${SPX ? String(b0).slice(2) : b0}–${String(b1).slice(2)}</text>
+    ${iv >= 0 && !SPX ? `<text class="ax" x="${x(iv)}" y="${T0 + (SPX ? 31 : 22)}" text-anchor="end" style="font-style:italic">${vy} vorläufig</text>` : ''}
+    ${tk.map((u) => `<line class="gr" x1="${L}" x2="${W}" y1="${y(u).toFixed(1)}" y2="${y(u).toFixed(1)}"/><text class="ax" x="${L - 6}" y="${(y(u) + (SPX ? 5.5 : 3.5)).toFixed(1)}" text-anchor="end">${fmt(u, tk.some((t) => t % 1) ? 1 : 0)} %</text>`).join('')}
     <path d="${area}" class="tk-sa" style="fill:${tkCol(d.m)}"/><path d="${pth}" class="tk-sl" style="stroke:${tkInk(d.m)}"/>
-    ${xs.map((yy, i) => ((yy % 5 === 0 && i < xs.length - 3) || i === xs.length - 1 ? `<text class="ax" x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${yy}</text>` : '')).join('')}
+    ${xs.map((yy, i) => ((yy % 5 === 0 && i < xs.length - 3) || i === xs.length - 1 ? `<text class="ax" x="${x(i).toFixed(1)}" y="${H - (SPX ? 7 : 6)}" text-anchor="${SPX && i === xs.length - 1 ? 'end' : 'middle'}">${yy}</text>` : '')).join('')}
     ${xs.map((yy, i) => `<circle class="tk-sp" cx="${x(i).toFixed(1)}" cy="${y(v[i]).toFixed(1)}" r="9" data-i="${i}"/>`).join('')}</svg>
     ${tkTypeRow(TK?.nodes?.find((n) => n.id === d.id))}
     <p class="tk-note">${esc(tkTrend(d.m))}. Anteil je Objektart (Projekte, Publikationen, Abschlussarbeiten), gewichtet nach dem Mix des Themas; so gleicht er aus, dass die Quellen über die Zeit mehr erfassen und ${vy} noch nicht vollständig ist.</p>`;
@@ -4124,11 +4124,14 @@ function tkCellOpen(d, f, i, from, lvl) {
     <div class="tkc-tl">${f.per.map((v, j) => `<button type="button" class="tkc-p${j === i ? ' on' : ''}" data-p="${j}" ${v ? '' : 'disabled'} title="${esc(d.per[j])}: ${fmt(v)}"><i style="height:${(100 * v / pmx).toFixed(0)}%"></i><span>${esc(d.per[j].replace(/(\d{2})(\d{2})–\d{2}(\d{2})/, '$2–$3'))}</span></button>`).join('')}</div>
     ${sp.length ? `<h3 class="an-h3">${d.sub_typ === 'Thema' ? 'Themen' : 'Schwerpunkte'}</h3><div class="an-pb">${sp.map(([x, v]) => `<div class="tk-tip-sp"><span>${esc(x[1])}</span><i><b style="width:${(100 * v / smx).toFixed(0)}%"></b></i><em>${fmt(v)}</em></div>`).join('')}</div>` : ''}
     ${units.length ? `<h3 class="an-h3">Departemente und Institute (seit 2000)</h3><div class="tk-units" data-uf="${esc(f.f)}" data-u="${esc(JSON.stringify([...(d.deps || []), ...(d.insts || [])].filter((u) => u.fh === f.f).map((u) => [u.name || u.id, u.n])))}"><p class="small muted">Lädt …</p></div>` : ''}
-    <h3 class="an-h3">Beispiele ${esc(d.per[i])}</h3>${exU.length ? `<ul class="tkc-ex">${exU.map((x) => `<li><span class="tkc-k" style="--c:${(TK_CAT[x[2] === 'repo' ? 'Publikation' : x[8] === 'Publikation' ? 'Publikation' : x[2]] || TK_CAT.andere)[1]}">${esc(x[8] || x[2])}</span>${x[3] ? `<a href="${esc(x[3])}" target="_blank" rel="noopener">${esc(x[0])}</a>` : esc(x[0])} <span class="small muted">${x[1]}${x[7] ? ` · ${chfR(x[7])}` : ''}</span></li>`).join('')}</ul>` : '<p class="small muted">Unter den grössten und neusten Objekten des Themas ist keines aus diesem Zeitraum – die Themenkarte zeigt alle.</p>'}
+    <h3 class="an-h3">Beispiele ${esc(d.per[i])}</h3>${exU.length ? `<ul class="tkc-ex">${exU.map((x) => `<li><span class="tkc-k" style="--c:${(TK_CAT[x[2] === 'repo' ? 'Publikation' : x[8] === 'Publikation' ? 'Publikation' : x[2]] || TK_CAT.andere)[1]}">${esc(x[8] || x[2])}</span>${(x[8] === 'Projekt' && x[5]) || x[8] === 'Publikation' || x[3] ? `<button type="button" class="tkc-exb" data-x="${exU.indexOf(x)}">${esc(x[0])}</button>` : esc(x[0])} <span class="small muted">${x[1]}${x[7] ? ` · ${chfR(x[7])}` : ''}</span></li>`).join('')}</ul>` : '<p class="small muted">Unter den grössten und neusten Objekten des Themas ist keines aus diesem Zeitraum – die Themenkarte zeigt alle.</p>'}
     ${f.ang && f.ang[0] + f.ang[1] ? `<h3 class="an-h3">Im aktuellen Angebot</h3><p class="small">${fmt(f.ang[0])} Studiengänge, ${fmt(f.ang[1])} Weiterbildungen und Kurse zum Thema · <a href="#/angebote">Angebote →</a></p>` : ''}
     <div class="pd-go"><a class="btn" href="#/org/${f.f}">${esc(f.k)} im Detail →</a></div>
     <p class="srcline">Ontologie (ADR-014), Zuordnung mit Konfidenz ≥ 0.7; Quellen: ARAMIS, SNF, CORDIS, Websites und Repositorien der FH. Ein Objekt kann zu mehreren Themen gehören.</p>`;
   body.querySelectorAll('.tkc-p').forEach((bt) => (bt.onclick = () => tkCellOpen(d, f, +bt.dataset.p, from, +dr.dataset.l)));
+  // examples open their side card (project, publication) like on the topic page; only other objects go to the source page
+  body.querySelectorAll('.tkc-exb').forEach((bt) => (bt.onclick = () => { const z = exU[+bt.dataset.x], li = bt.closest('li');
+    if (z[8] === 'Projekt' && z[5]) openPersonProject(z, z[6], li); else if (z[8] === 'Publikation') openPub(z, li); else if (z[3]) window.open(z[3], '_blank', 'noopener'); }));
 }
 const TK_CAT = { 'FH-Seite': ['Projekt (FH-Seite)', '#7d8790'], ARAMIS: ['Projekt (ARAMIS)', '#3d7bbf'], SNF: ['Projekt (SNF)', '#d07a35'], EU: ['Projekt (EU)', '#8a5cc4'], Publikation: ['Publikation', '#2f8a57'], Abschlussarbeit: ['Abschlussarbeit', '#c9a227'], andere: ['andere', '#c3cad1'] };
 function tkCellTip(d, f, i) {
