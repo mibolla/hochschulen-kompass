@@ -38,7 +38,10 @@ const pastOrgs = () => META.orgs.filter((o) => o.bis);
 
 // ---------- tooltip + info dialog
 const tip = $('#tip');
-function showTip(html, e) { tip.innerHTML = html; tip.hidden = false; const w = tip.offsetWidth; tip.style.left = `${Math.min(e.clientX + 14, innerWidth - w - 8)}px`; tip.style.top = `${e.clientY + 14}px`; }
+// keeps the tip inside the window: right edge, and above the pointer if it would leave the bottom
+function showTip(html, e) { tip.innerHTML = html; tip.hidden = false; const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = `${Math.max(8, Math.min(e.clientX + 14, innerWidth - w - 8))}px`;
+  tip.style.top = `${e.clientY + 14 + h > innerHeight - 8 ? Math.max(8, Math.min(e.clientY - h - 14, innerHeight - h - 8)) : e.clientY + 14}px`; }
 // touch / click: tap shows the hover info, tap elsewhere or scrolling hides it
 document.addEventListener('click', (e) => { const t = e.target.closest?.('[data-tip]'); if (t && !t.closest('.nw') && matchMedia('(hover: none)').matches) showTip(t.dataset.tip, e); else if (!t) tip.hidden = true; });
 addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
@@ -3604,7 +3607,7 @@ async function hvTopic(id) {
     ${per.length === sp.length ? `<text x="${X(0)}" y="${H + 11}" font-size="9" fill="#7b8792">${esc(per[0])}</text><text x="${X(sp.length - 1)}" y="${H + 11}" font-size="9" fill="#7b8792" text-anchor="end">${esc(per.at(-1))}</text>` : ''}</svg>` : '';
   return `<div class="ttv hv"><div class="tv-h"><i class="hv-dot" style="background:${tkCol(n.m)}"></i><div><b>${esc(n.l)}</b><span>${n.e === 'F' ? `Themenfeld · ${kids.length} Themen` : `Thema${f ? ` im Feld ${esc(f.l)}` : ''}`}</span></div></div>
     <div class="tv-k"><div><b>${fmt(n.n)}</b><span>Objekte</span></div><div><b>${fmt(n.np)}</b><span>Projekte</span></div><div><b class="${(n.m || 0) >= 0 ? 'up' : 'dn'}">${n.m == null ? '–' : `${n.m >= 0 ? '+' : '−'}${fmt(Math.abs(n.m) * 100)} %`}</b><span>Trend</span></div></div>
-    ${line ? `<div class="tv-t">Anteil an allen FH-Projekten</div>${line}` : ''}
+    ${line ? `<div class="tv-t">Anteil an der Tätigkeit der FH (je 3 Jahre)</div>${line}` : ''}
     ${kids.length ? `<div class="tv-t">Grösste Themen</div><div class="hv-ch">${kids.slice(0, 5).map((k) => `<span><i style="background:${tkCol(k.m)}"></i>${esc(k.l)} <small>${fmt(k.n)}</small></span>`).join('')}</div>` : ''}
     <div class="hv-go">Klick: Themenkarte öffnen →</div></div>`;
 }
@@ -3674,7 +3677,16 @@ const TK_FUND = [['Innosuisse', '#3d7bbf'], ['SNF', '#d07a35'], ['EU', '#8a5cc4'
 const tkCol = (m) => { if (m == null) return '#c3cad1'; const v = Math.max(-1, Math.min(1, Math.log2(1 + Math.max(-0.9, m)) / 1.1));
   const mix = (a, b, t) => `#${[0, 2, 4].map((i) => Math.round(parseInt(a.slice(1 + i, 3 + i), 16) * (1 - t) + parseInt(b.slice(1 + i, 3 + i), 16) * t).toString(16).padStart(2, '0')).join('')}`;
   return v >= 0 ? mix('#b9c1c9', '#d0581a', v) : mix('#b9c1c9', '#2a6db5', -v); };
-const tkTrend = (m) => (m == null ? 'zu wenig Projekte für einen Trend' : `${m >= 0 ? '+' : '−'}${fmt(Math.abs(m) * 100)} % Anteil 2020–24 ggü. 2015–19`);
+// trend windows from the topic index (three-year windows counted back from 2026; the last one is provisional)
+const tkY2 = (p) => String(p || '').replace(/^(\d{4})–\d\d(\d\d)$/, '$1–$2');
+const tkTP = () => `${tkY2(TK?.trend?.b || '2024–2026')} ggü. ${tkY2(TK?.trend?.a || '2021–2023')}`;
+const tkTrend = (m) => (m == null ? 'zu wenig Daten für einen Trend' : `${m >= 0 ? '+' : '−'}${fmt(Math.abs(m) * 100)} % Anteil ${tkTP()} (je Objektart; ${TK?.trend?.vorlaeufig || 2026} vorläufig)`);
+// trend per object type, plus the share of the current offer (no trend yet: one catalogue date)
+function tkTypeRow(n, dark = false) {
+  if (!n) return ''; const T = [['Projekt', 'Projekte', '#3d7bbf'], ['Publikation', 'Publikationen', '#2f8a57'], ['Abschlussarbeit', 'Abschlussarbeiten', '#c9a227']];
+  const v = (m) => (m == null ? '<span class="muted">–</span>' : `<b style="color:${tkCol(m)}">${m >= 0 ? '+' : '−'}${fmt(Math.abs(m) * 100)} %</b>`);
+  return `<div class="tk-tt${dark ? ' dk' : ''}">${T.map(([k, l, c]) => `<span><i style="background:${c}"></i>${l} ${v(n.m_t?.[k])}</span>`).join('')}<span><i style="background:#8a3b8f"></i>Angebot <b>${n.s_ang == null ? '–' : `${fmt(100 * n.s_ang, 1)} %`}</b> <small data-tip="Der Katalog liegt erst für einen Stand vor (Dezember 2026); ein Verlauf entsteht mit dem nächsten Abruf.">aller Angebote · noch kein Verlauf</small></span></div>`;
+}
 const tkShort = (s, n = 34) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 async function pageThemenkarte(sel) {
@@ -3766,7 +3778,7 @@ function tkGraph(b, N, byId) {
     return `<g class="tk-n tk-f" data-id="${f.id}" tabindex="0" role="link" aria-label="Themenfeld ${esc(f.l)}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${tkCol(f.m)}"/>
       <text x="${x.toFixed(1)}" y="${(y - (ls.length - 1) * 7.5).toFixed(1)}" text-anchor="middle">${ls.map((s, i) => `<tspan x="${x.toFixed(1)}" dy="${i ? 15 : 0.33 * 15}">${esc(s)}</tspan>`).join('')}</text></g>`; }).join('');
   const lg = [-0.6, -0.3, 0, 0.5, 1.5, 3].map((m) => `<span><i style="background:${tkCol(m)}"></i>${m > 0 ? '+' : m < 0 ? '−' : '±'}${fmt(Math.abs(m) * 100)} %</span>`).join('');
-  b.innerHTML = `<div class="tk-bar"><input type="search" class="tk-q" placeholder="Thema suchen (de, fr, it, en) …" aria-label="Thema suchen"><span class="tk-sel" hidden></span><div class="tk-lg"><b>Trend</b> (Anteil 2020–24 ggü. 2015–19)${lg}<span><i style="background:#c3cad1"></i>zu wenig Daten</span></div></div>
+  b.innerHTML = `<div class="tk-bar"><input type="search" class="tk-q" placeholder="Thema suchen (de, fr, it, en) …" aria-label="Thema suchen"><span class="tk-sel" hidden></span><div class="tk-lg"><b>Trend</b> (Anteil ${tkTP()}, je Objektart)${lg}<span><i style="background:#c3cad1"></i>zu wenig Daten</span></div></div>
     <div class="tk-svgw hover-zone"><svg class="tk-svg" viewBox="-560 -470 1120 940" role="img" aria-label="Themenkarte: ${N.length} Knoten">${arcs}<g class="tk-es">${edges}${spokes}</g><g>${tnodes}</g><g>${fnodes}</g></svg></div>`;
   const svg = $('.tk-svg', b), q = $('.tk-q', b);
   // fit the drawing area to the content (labels included), so nothing is cut off and no space is wasted
@@ -3790,7 +3802,8 @@ function tkGraph(b, N, byId) {
     return `<div class="tk-tip tkm-tip"><div class="tk-tip-h"><i class="hv-dot" style="background:${col}"></i><span><b>${esc(n.l)}</b><br><small style="opacity:.75">${n.e === 'F' ? `Themenfeld · ${kids.length} Themen` : `Thema im Feld ${esc(byId[n.f]?.l || '')}`}</small></span></div>
       <div class="tkm-k"><span><b>${fmt(n.n)}</b>Objekte</span><span><b style="color:${col}">${n.m == null ? '–' : `${n.m >= 0 ? '+' : '−'}${fmt(Math.abs(n.m) * 100)} %`}</b>Trend</span><span><b>${fmt(n.na || 0)}</b>Angebote</span></div>
       ${mix.length ? `<span class="tk-tip-bar">${mix.map(([, v, c]) => `<i style="flex:${v};background:${c}"></i>`).join('')}</span><div class="tk-tip-lg">${mix.map(([l, v, c]) => `<span><i style="background:${c}"></i>${l} <b>${fmt(v)}</b></span>`).join('')}</div>` : ''}
-      ${curve ? `<div class="tk-tip-t">Anteil an allen FH-Projekten</div>${curve}` : ''}
+      ${curve ? `<div class="tk-tip-t">Anteil an der Tätigkeit der FH (je 3 Jahre)</div>${curve}` : ''}
+      <div class="tk-tip-t">Trend ${tkTP()} je Objektart</div>${tkTypeRow(n, true)}
       ${kids.length ? `<div class="tk-tip-t">Grösste Themen</div>${kids.slice(0, 5).map((k) => `<div class="tk-tip-sp"><span><i class="hv-dot sm" style="background:${tkCol(k.m)}"></i>${esc(k.l)}</span><i><b style="width:${(100 * k.n / kmx).toFixed(0)}%;background:${tkCol(k.m)}"></b></i><em>${fmt(k.n)}</em></div>`).join('')}` : ''}
       ${nbs.length ? `<div class="tk-tip-t">Häufig zusammen mit (${nb[n.id].size})</div><div class="tkm-nb">${nbs.map((k) => `<span><i class="hv-dot sm" style="background:${tkCol(k.m)}"></i>${esc(k.l)}</span>`).join('')}</div>` : ''}
       <div class="tk-tip-s" style="margin-top:6px">Klick: ${n.e === 'F' ? 'Themenfeld' : 'Thema'} öffnen</div></div>`; };
@@ -3843,7 +3856,7 @@ async function tkDetail(id, byId) {
   box.innerHTML = `<section class="tk-head"><div><p class="eyebrow">${d.e === 'F' ? 'Themenfeld' : `Thema${feld ? ` · <a href="#/themenkarte/${feld.id}">${esc(feld.l)}</a>` : ''}`} · Rang ${d.rang[0]} von ${d.rang[1]} nach Aktivität</p>
       <h2>${esc(d.l)}</h2>${tkAbout(d, byId, feld)}<p class="tk-lang">${['fr', 'it', 'en'].map((k) => d.lang?.[k] ? `<span>${k.toUpperCase()} ${esc(d.lang[k])}</span>` : '').join('')}${sdg}</p></div>
       <div class="tk-ks">${kpi(fmt(typ.Projekt || 0), 'Projekte')}${kpi(fmt(typ.Publikation || 0), 'Publikationen')}${kpi(fmt(typ.Abschlussarbeit || 0), 'Abschlussarbeiten')}
-      ${kpi(d.m == null ? '–' : `${d.m >= 0 ? '+' : '−'}${fmt(Math.abs(d.m) * 100)} %`, 'Trend', 'Anteil 2020–24 ggü. 2015–19')}${kpi(chf ? `${fmt(chf / 1e6, chf >= 1e8 ? 0 : 1)} Mio.` : '–', 'CHF bewilligt', 'nur Projekte mit Betrag')}</div></section>
+      ${kpi(d.m == null ? '–' : `${d.m >= 0 ? '+' : '−'}${fmt(Math.abs(d.m) * 100)} %`, 'Trend', `Anteil ${tkTP()} · je Objektart`)}${kpi(chf ? `${fmt(chf / 1e6, chf >= 1e8 ? 0 : 1)} Mio.` : '–', 'CHF bewilligt', 'nur Projekte mit Betrag')}</div></section>
     ${tkRel(d, byId, feld)}
     ${d.hints?.length ? `<section class="tk-hints"><h3>Auffälligkeiten</h3><ul>${d.hints.map(([k, t]) => `<li class="h-${k}"><i>${HI[k] || '•'}</i><span>${esc(t)}</span></li>`).join('')}</ul></section>` : ''}
     <div class="grid2" id="tk-r1"></div><div class="grid2" id="tk-r2"></div><div class="grid2 tk-one" id="tk-r3"></div><div class="grid2 tk-one" id="tk-r3b"></div><div class="grid2 tk-one" id="tk-r3c"></div><div class="grid2" id="tk-r4"></div>`;
@@ -3852,8 +3865,8 @@ async function tkDetail(id, byId) {
   card($('#tk-r1'), { title: 'Aktivität seit 2000', sub: 'Projekte je Startjahr nach Quelle; Linien: Publikationen und studentische Abschlussarbeiten', kz: ['K-THM-01'], src: ['aramis'], srcline: srcl,
     draw: (b) => tkYears(b, d), table: () => tableHtml(['Jahr', ...PKSRC.map((s) => s[0]), 'Publikationen', 'Abschlussarbeiten'], Y.map((y, i) => [String(y), ...PKSRC.map((s) => d.y_src[s[0]]?.[i] || 0), d.y_typ.Publikation?.[i] || 0, d.y_typ.Abschlussarbeit?.[i] || 0])) });
   // ② share of all FH projects
-  card($('#tk-r1'), { title: 'Anteil an allen FH-Projekten', sub: 'gleitender Dreijahresschnitt – wächst das Thema schneller als die Forschung insgesamt?', kz: ['K-THM-02'], src: ['aramis'], srcline: srcl,
-    draw: (b) => tkShare(b, d), table: () => tableHtml(['Jahr', 'Anteil %'], Y.map((y, i) => [String(y), fmt(100 * d.share[i], 2)])) });
+  card($('#tk-r1'), { title: 'Anteil an der Tätigkeit der FH', sub: 'Projekte, Publikationen und Abschlussarbeiten, je Objektart; gleitender Dreijahresschnitt – wächst das Thema schneller als die FH insgesamt?', kz: ['K-THM-02'], src: ['aramis'], srcline: srcl,
+    draw: (b) => tkShare(b, d), table: () => tableHtml(['Jahr', 'Anteil % (je Objektart)', 'Anteil % nur Projekte'], Y.map((y, i) => [String(y), fmt(100 * (d.share_w || d.share)[i], 2), fmt(100 * d.share[i], 2)])) });
   // ③ FH presence and specialisation
   card($('#tk-r2'), { title: 'Fachhochschulen im Thema', sub: 'Projekte, Publikationen und Abschlussarbeiten je Zeitraum; rechts die Spezialisierung (1 = so stark wie in der gesamten Forschung der FH)', kz: ['K-THM-03'], src: ['aramis'], srcline: srcl,
     draw: (b) => tkFh(b, d), table: () => tableHtml(['FH', ...d.per, 'Spezialisierung'], d.fhs.map((f) => [f.k, ...f.per, f.lq == null ? '–' : fmt(f.lq, 2)])) });
@@ -3862,7 +3875,7 @@ async function tkDetail(id, byId) {
     draw: (b) => tkFund(b, d), table: () => tableHtml(['Geldgeber', ...d.per], Object.entries(d.fund).map(([k, v]) => [k, ...v])) });
   // ④b sub-level: Schwerpunkte of a topic
   if (d.e === 'T' && d.sub?.length) { const r = document.createElement('div'); r.className = 'grid2 tk-one'; $('#tk-r3').before(r);
-    card(r, { title: 'Schwerpunkte im Thema', sub: 'Teilthemen nach Aktivität: wer sie trägt, woraus sie bestehen, wie sie sich entwickeln. Farbe = Trend innerhalb des Themas (Anteil 2020–24 ggü. 2015–19). Klick öffnet Details.', kz: ['K-THM-01', 'K-THM-02'], src: ['aramis'], srcline: `${srcl}; Schwerpunkt nur, wenn das Objekt zum Thema gehört und ein Begriff im Titel oder zweimal im Text steht`,
+    card(r, { title: 'Schwerpunkte im Thema', sub: `Teilthemen nach Aktivität: wer sie trägt, woraus sie bestehen, wie sie sich entwickeln. Farbe = Trend innerhalb des Themas (Anteil ${tkTP()}, je Objektart). Klick öffnet Details.`, kz: ['K-THM-01', 'K-THM-02'], src: ['aramis'], srcline: `${srcl}; Schwerpunkt nur, wenn das Objekt zum Thema gehört und ein Begriff im Titel oder zweimal im Text steht`,
       draw: (b) => tkSub(b, d), table: () => tableHtml(['Schwerpunkt', 'Objekte', ...d.per, 'Trend %'], d.sub.map((x) => [x[1], x[2], ...x[3], x[4] == null ? '–' : fmt(x[4] * 100)])) }); }
   // ⑤ units
   card($('#tk-r3'), { title: 'Departemente und Institute', sub: 'Wo das Thema bearbeitet wird; markiert: ausserhalb des erwarteten Fachbereichs', kz: ['K-THM-01'], src: ['fh-organisation'], srcline: srcl,
@@ -3903,7 +3916,7 @@ function tkTopicPanel(d, byId) {
     <p class="pmeta"><span class="pm-c">Rang ${d.rang[0]} von ${d.rang[1]}</span>${d.m != null ? `<span class="pm-c ${d.m > 0.2 ? 'on' : ''}">Trend ${d.m >= 0 ? '+' : '−'}${fmt(Math.abs(d.m) * 100)} %</span>` : ''}</p>
     <div class="pd-k"><span><b>${fmt(typ.Projekt || 0)}</b>Projekte</span><span><b>${fmt(typ.Publikation || 0)}</b>Publikationen</span><span><b>${fmt(typ.Abschlussarbeit || 0)}</b>Abschlussarbeiten</span><span><b>${chf ? `${fmt(chf / 1e6, chf >= 1e8 ? 0 : 1)} Mio.` : '–'}</b>CHF bewilligt</span></div>
     <p class="sp-keep tkp-ctx">Diese Seite zeigt das Thema <b>${esc(d.l)}</b>. Was Sie darunter anklicken, öffnet sich unter diesem Fenster.</p>
-    <h3 class="an-h3">Anteil an allen FH-Projekten</h3><p class="small muted" style="margin:-2px 0 4px">gleitender Dreijahresschnitt – wächst das Thema schneller als die Forschung insgesamt?</p>
+    <h3 class="an-h3">Anteil an der Tätigkeit der FH</h3><p class="small muted" style="margin:-2px 0 4px">je Objektart, gleitender Dreijahresschnitt – wächst das Thema schneller als die Forschung insgesamt?</p>
     <div class="tkp-share">${sp.length ? '' : '<p class="small muted">Keine Zeitreihe.</p>'}</div>
     <h3 class="an-h3">Fachhochschulen im Thema</h3><p class="small muted" style="margin:-2px 0 4px">Objekte je Zeitraum (hell bis dunkel) und Spezialisierung (Punkt rechts der Linie = stärker als im eigenen Durchschnitt)</p>
     <div class="tkp-fh"></div>
@@ -3926,7 +3939,7 @@ function tkFhMini(b, d, dr) {
   const F = d.fhs.filter((f) => f.n >= 3).slice(0, 10), mx = Math.max(1, ...F.flatMap((f) => f.per)), byF = Object.fromEntries(d.fhs.map((f) => [f.f, f]));
   const shade = (v) => (v ? `rgba(31,95,168,${(0.1 + 0.85 * Math.sqrt(v / mx)).toFixed(2)})` : '#f1f3f6');
   const lq = (q) => (q == null ? '<span></span>' : `<span class="tk-lq tkm-lq" data-tip="Spezialisierung ${fmt(q, 2)}"><i style="left:${(100 / 3).toFixed(1)}%"></i><em style="left:${Math.min(100, 100 * q / 3).toFixed(1)}%;background:${q >= 1.2 ? '#c4521c' : q <= 0.8 ? '#3d6fb0' : '#8b97a1'}"></em></span>`);
-  b.innerHTML = `<div class="tkm"><div class="tkm-h"><span></span>${d.per.map((p) => { const y = p.match(/\d{4}/g) || []; return `<span>${y.map((v) => v.slice(2)).join('–')}</span>`; }).join('')}<span>Spez.</span></div>
+  b.innerHTML = `<div class="tkm" style="--np:${d.per.length}"><div class="tkm-h"><span></span>${d.per.map((p) => { const y = p.match(/\d{4}/g) || []; return `<span>${y.map((v) => v.slice(2)).join('–')}</span>`; }).join('')}<span>Spez.</span></div>
     ${F.map((f) => `<div class="tkm-r"><a href="#/org/${f.f}" class="tkm-n">${signetImg(`org:${f.f}`, 28) || ''}<span>${esc(f.k)}</span></a>${f.per.map((v, i) => `<i class="tk-cell" data-f="${f.f}" data-p="${i}" style="background:${shade(v)}"></i>`).join('')}${lq(f.lq ?? f.spec ?? null)}</div>`).join('')}</div>`;
   b.addEventListener('mousemove', (e) => { const c = e.target.closest('.tk-cell'); if (!c) { tip.hidden = true; return; } const f = byF[c.dataset.f], i = +c.dataset.p; if (!f?.per[i]) { tip.hidden = true; return; } showTip(tkCellTip(d, f, i), e); });
   b.addEventListener('mouseleave', () => { tip.hidden = true; });
@@ -4026,20 +4039,23 @@ function tkYears(b, d) {
 }
 function tkShare(b, d) {
   b.classList.add('hover-zone');
-  const Y = d.jahre, s = d.share.map((_, i) => { const w = d.share.slice(Math.max(0, i - 1), i + 2); return 100 * w.reduce((a, v) => a + v, 0) / w.length; });
+  const SH = d.share_w || d.share, Y = d.jahre, s = SH.map((_, i) => { const w = SH.slice(Math.max(0, i - 1), i + 2); return 100 * w.reduce((a, v) => a + v, 0) / w.length; });
   const i0 = Y.indexOf(2005), xs = Y.slice(i0), v = s.slice(i0), W = 560, H = 210, L = 40, B = 22, T0 = 12, mx = Math.max(...v, 0.1), tk = ticksFor(mx), top = tk.at(-1);
   const x = (i) => L + (W - L - 10) * i / (xs.length - 1), y = (u) => T0 + (H - T0 - B) * (1 - u / top);
   const pth = v.map((u, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(u).toFixed(1)}`).join(''), area = `${pth}L${x(v.length - 1).toFixed(1)},${y(0)}L${x(0)},${y(0)}Z`;
-  const ia = xs.indexOf(2015), ib = xs.indexOf(2020);
+  const [a0, a1] = (TK?.trend?.a || '2021–2023').split('–').map(Number), [b0, b1] = (TK?.trend?.b || '2024–2026').split('–').map(Number), vy = TK?.trend?.vorlaeufig || b1;
+  const ia = xs.indexOf(a0), ib = xs.indexOf(b0), iv = xs.indexOf(vy);
   b.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="tk-ch" role="img" aria-label="Anteil an allen Projekten">
-    <rect x="${x(ia)}" y="${T0}" width="${x(ia + 5) - x(ia)}" height="${H - T0 - B}" class="tk-pa"/><rect x="${x(ib)}" y="${T0}" width="${x(Math.min(xs.length - 1, ib + 5)) - x(ib)}" height="${H - T0 - B}" class="tk-pb"/>
-    <text class="ax" x="${x(ia + 2.5)}" y="${T0 + 10}" text-anchor="middle">2015–19</text><text class="ax" x="${x(ib + 2.5)}" y="${T0 + 10}" text-anchor="middle">2020–24</text>
+    <rect x="${x(ia) - 4}" y="${T0}" width="${x(ib) - x(ia)}" height="${H - T0 - B}" class="tk-pa"/><rect x="${x(ib) - 4}" y="${T0}" width="${x(xs.length - 1) - x(ib) + 8}" height="${H - T0 - B}" class="tk-pb"/>
+    <text class="ax" x="${(x(ia) + x(ib)) / 2 - 4}" y="${T0 + 10}" text-anchor="middle">${a0}–${String(a1).slice(2)}</text><text class="ax" x="${(x(ib) + x(xs.length - 1)) / 2}" y="${T0 + 10}" text-anchor="middle">${b0}–${String(b1).slice(2)}</text>
+    ${iv >= 0 ? `<text class="ax" x="${x(iv)}" y="${T0 + 22}" text-anchor="end" style="font-style:italic">${vy} vorläufig</text>` : ''}
     ${tk.map((u) => `<line class="gr" x1="${L}" x2="${W}" y1="${y(u).toFixed(1)}" y2="${y(u).toFixed(1)}"/><text class="ax" x="${L - 6}" y="${(y(u) + 3.5).toFixed(1)}" text-anchor="end">${fmt(u, tk.some((t) => t % 1) ? 1 : 0)} %</text>`).join('')}
     <path d="${area}" class="tk-sa" style="fill:${tkCol(d.m)}"/><path d="${pth}" class="tk-sl" style="stroke:${tkCol(d.m)}"/>
     ${xs.map((yy, i) => ((yy % 5 === 0 && i < xs.length - 3) || i === xs.length - 1 ? `<text class="ax" x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${yy}</text>` : '')).join('')}
     ${xs.map((yy, i) => `<circle class="tk-sp" cx="${x(i).toFixed(1)}" cy="${y(v[i]).toFixed(1)}" r="9" data-i="${i}"/>`).join('')}</svg>
-    <p class="tk-note">${esc(tkTrend(d.m))}. Der Anteil gleicht aus, dass die Quellen über die Zeit mehr Projekte erfassen.</p>`;
-  b.querySelector('svg').addEventListener('mousemove', (e) => { const c = e.target.closest('.tk-sp'); if (!c) { tip.hidden = true; return; } const i = +c.dataset.i; showTip(`<b>${xs[i]}</b><br>${fmt(v[i], 2)} % aller FH-Projekte (Dreijahresschnitt)`, e); });
+    ${tkTypeRow(TK?.nodes?.find((n) => n.id === d.id))}
+    <p class="tk-note">${esc(tkTrend(d.m))}. Anteil je Objektart (Projekte, Publikationen, Abschlussarbeiten), gewichtet nach dem Mix des Themas; so gleicht er aus, dass die Quellen über die Zeit mehr erfassen und ${vy} noch nicht vollständig ist.</p>`;
+  b.querySelector('svg').addEventListener('mousemove', (e) => { const c = e.target.closest('.tk-sp'); if (!c) { tip.hidden = true; return; } const i = +c.dataset.i; showTip(`<b>${xs[i]}${xs[i] === vy ? ' (vorläufig)' : ''}</b><br>${fmt(v[i], 2)} % der Tätigkeit der FH (Dreijahresschnitt, je Objektart)`, e); });
   b.querySelector('svg').addEventListener('mouseleave', () => { tip.hidden = true; });
 }
 function tkFh(b, d) {
@@ -4131,7 +4147,7 @@ function tkRel(d, byId, feld) {
   const S = d.sub || []; if (!S.length && !feld) return '';
   const mx = Math.max(1, ...S.map((x) => x[2])), tot = d.n || 1;
   return `<section class="tk-rel"><h3>${feld ? `<a class="tk-up" href="#/themenkarte/${feld.id}" title="Zum Themenfeld">↑ ${esc(feld.l)}</a> › ` : ''}Schwerpunkte in diesem Thema <span class="sp-n">${S.length}</span> <small>Kreis = Aktivität, Farbe = Trend im Thema · Klick klappt den Schwerpunkt unten auf</small></h3>
-    ${S.length ? `<ul class="tk-kids">${S.map((x, i) => `<li><a href="#" data-sub="${i}" data-tip="${esc(`${x[1]}: ${fmt(x[2])} Objekte (${fmt(100 * x[2] / tot)} % des Themas) · ${x[4] == null ? 'zu wenig Daten für einen Trend' : `Anteil 2020–24 ggü. 2015–19 ${x[4] >= 0 ? '+' : '−'}${fmt(Math.abs(x[4]) * 100)} %`}`)}"><i style="width:${(8 + 22 * Math.sqrt(x[2] / mx)).toFixed(0)}px;height:${(8 + 22 * Math.sqrt(x[2] / mx)).toFixed(0)}px;background:${tkCol(x[4])}"></i><span><b>${esc(x[1])}</b><small>${fmt(x[2])} Objekte · ${x[4] == null ? 'Trend –' : `${x[4] >= 0 ? '+' : '−'}${fmt(Math.abs(x[4]) * 100)} %`}</small></span></a></li>`).join('')}</ul>` : '<p class="small muted">Für dieses Thema sind keine Schwerpunkte erkannt.</p>'}</section>`;
+    ${S.length ? `<ul class="tk-kids">${S.map((x, i) => `<li><a href="#" data-sub="${i}" data-tip="${esc(`${x[1]}: ${fmt(x[2])} Objekte (${fmt(100 * x[2] / tot)} % des Themas) · ${x[4] == null ? 'zu wenig Daten für einen Trend' : `Anteil ${tkTP()} ${x[4] >= 0 ? '+' : '−'}${fmt(Math.abs(x[4]) * 100)} %`}`)}"><i style="width:${(8 + 22 * Math.sqrt(x[2] / mx)).toFixed(0)}px;height:${(8 + 22 * Math.sqrt(x[2] / mx)).toFixed(0)}px;background:${tkCol(x[4])}"></i><span><b>${esc(x[1])}</b><small>${fmt(x[2])} Objekte · ${x[4] == null ? 'Trend –' : `${x[4] >= 0 ? '+' : '−'}${fmt(Math.abs(x[4]) * 100)} %`}</small></span></a></li>`).join('')}</ul>` : '<p class="small muted">Für dieses Thema sind keine Schwerpunkte erkannt.</p>'}</section>`;
 }
 document.addEventListener('click', (e) => { const a = e.target.closest('.tk-rel a[data-sub]'); if (!a) return; e.preventDefault();
   const r = document.querySelector(`.tks-r[data-i="${a.dataset.sub}"]`); if (!r) return;
@@ -4163,7 +4179,7 @@ function tkSub(b, d) {
   if (gr[0] && gr[0][4] > 0.15) { const lo = gr.at(-1), pm2 = Math.max(...gr[0][3], 1);
     H.push({ k: 'trend', i: ix(gr[0]), big: `+${fmt(gr[0][4] * 100)} %`, lab: 'wächst am stärksten', nm: gr[0][1],
       vis: `<span class="tki-sp">${gr[0][3].map((v) => `<i style="height:${(3 + 19 * v / pm2).toFixed(0)}px"></i>`).join('')}</span>`,
-      sub: lo[4] < -0.15 && lo !== gr[0] ? `am stärksten zurück: «${lo[1]}» −${fmt(Math.abs(lo[4]) * 100)} %` : 'Anteil im Thema 2020–24 ggü. 2015–19' }); }
+      sub: lo[4] < -0.15 && lo !== gr[0] ? `am stärksten zurück: «${lo[1]}» −${fmt(Math.abs(lo[4]) * 100)} %` : `Anteil im Thema ${tkTP()}` }); }
   const dom = big.map((x) => { const f2 = x[5]?.fh?.[0]; return f2 ? [x, f2, f2[1] / x[2]] : null; }).filter((z) => z && z[2] >= 0.4).sort((a, c) => c[2] - a[2]);
   if (dom[0]) H.push({ k: 'fh', i: ix(dom[0][0]), big: `${fmt(dom[0][2] * 100)} %`, lab: `${fk(dom[0][1][0])} prägt den Schwerpunkt`, nm: dom[0][0][1], logo: dom[0][1][0],
     vis: bar(dom[0][2], '#3d6fb0'), sub: 'Anteil der FH an allen Objekten' });
@@ -4213,7 +4229,7 @@ Klick öffnet das Projekt im Seitenfenster`)}"><span class="tk-y">${z[1] || ''}<
   const rowTip = (x) => { const p = x[5] || {}, m = p.mix || [0, 0, 0], mt = Math.max(1, m[0] + m[1] + m[2]), pk = x[3].indexOf(Math.max(...x[3]));
     const fs = (p.fh || []).slice(0, 4), fmx = Math.max(1, ...fs.map((z) => z[1])), fu = (p.fund || [])[0], fsum = (p.fund || []).reduce((a2, z) => a2 + z[1], 0) || 1;
     return `<div class="tk-tip"><div class="tk-tip-h"><span><b>${esc(x[1])}</b> · Schwerpunkt in ${esc(d.l)}</span><em>${fmt(x[2])}</em></div>
-      <div class="tk-tip-s">${fmt(100 * x[2] / tot)} % aller Objekte im Thema · ${x[4] == null ? 'zu wenig Daten für einen Trend' : `Anteil 2020–24 ggü. 2015–19: <b style="color:${x[4] >= 0 ? '#f0a070' : '#8fb8ea'}">${x[4] >= 0 ? '+' : '−'}${fmt(Math.abs(x[4]) * 100)} %</b>`} · am aktivsten ${esc(d.per[pk] || '')}</div>
+      <div class="tk-tip-s">${fmt(100 * x[2] / tot)} % aller Objekte im Thema · ${x[4] == null ? 'zu wenig Daten für einen Trend' : `Anteil ${tkTP()}: <b style="color:${x[4] >= 0 ? '#f0a070' : '#8fb8ea'}">${x[4] >= 0 ? '+' : '−'}${fmt(Math.abs(x[4]) * 100)} %</b>`} · am aktivsten ${esc(d.per[pk] || '')}</div>
       <span class="tk-tip-bar">${MIX.map(([, c], i) => (m[i] ? `<i style="flex:${m[i]};background:${c}"></i>` : '')).join('')}</span>
       <div class="tk-tip-lg">${MIX.map(([l, c], i) => `<span><i style="background:${c}"></i>${l} <b>${fmt(m[i])}</b></span>`).join('')}</div>
       ${fs.length ? `<div class="tk-tip-t">Führende Hochschulen</div>${fs.map((z) => `<div class="tk-tip-sp"><span>${esc(fk(z[0]))}${z[2] ? ` <small style="opacity:.7">${fmt(z[2], 1)}×</small>` : ''}</span><i><b style="width:${(100 * z[1] / fmx).toFixed(0)}%"></b></i><em>${fmt(z[1])}</em></div>`).join('')}` : ''}

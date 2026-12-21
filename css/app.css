@@ -1810,7 +1810,7 @@ img.signet.uni { object-fit: contain; object-position: left center; }
 .pub-fh { font-size: .68rem; color: #5b6b7a; background: #eef2f6; border-radius: 4px; padding: 0 4px; margin-left: 4px; }
 /* compact topic previews in the topic panel */
 .tkm { display: grid; gap: 3px; font-size: .78rem; }
-.tkm-h, .tkm-r { display: grid; grid-template-columns: 118px repeat(6, 1fr) 70px; gap: 3px; align-items: center; }
+.tkm-h, .tkm-r { display: grid; grid-template-columns: 110px repeat(var(--np, 6), 1fr) 62px; gap: 3px; align-items: center; }
 .tkm-h span { font-size: .66rem; color: #7b8792; text-align: center; } .tkm-h span:first-child, .tkm-h span:last-child { text-align: left; }
 .tkm-n { display: flex; align-items: center; gap: 6px; color: #1b2a3a; text-decoration: none; overflow: hidden; } .tkm-n span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tkm-r .tk-cell { display: block; height: 18px; border-radius: 3px; cursor: pointer; } .tkm-r .tk-cell:hover, .tkm-r .tk-cell.sel { outline: 2px solid #1b2a3a; outline-offset: -1px; }
@@ -1839,3 +1839,9 @@ html.gs-on .st-fh { top: 100px; } html.gs-on #tk-d { scroll-margin-top: 120px; }
 .tkm-tip { width: 290px; } .tkm-tip .hv-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; } .tkm-tip .hv-dot.sm { width: 8px; height: 8px; margin-right: 5px; vertical-align: 1px; }
 .tkm-k { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 6px; } .tkm-k span { display: flex; flex-direction: column; font-size: .66rem; opacity: .85; } .tkm-k b { font-size: 1.02rem; opacity: 1; }
 .tkm-nb { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: .74rem; }
+
+/* trend per object type */
+.tk-tt { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .74rem; color: #3b4853; margin: 6px 0 2px; } .tk-tt span { display: inline-flex; align-items: center; gap: 5px; }
+.tk-tt i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; } .tk-tt small { color: #8b97a1; font-size: .66rem; }
+.tk-tt.dk { color: #dfe6ec; } .tk-tt.dk small, .tk-tt.dk .muted { color: #9aa6b1; } .tk-tt.dk { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; }
+.tk-tt.dk small { display: none; } .tk-tt.dk span { white-space: nowrap; } .tk-tt.dk span:last-child::after { content: "Anteil, kein Verlauf"; font-size: .62rem; color: #9aa6b1; margin-left: 3px; }
