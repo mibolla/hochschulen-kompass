@@ -1861,3 +1861,6 @@ html.gs-on .st-fh { top: 100px; } html.gs-on #tk-d { scroll-margin-top: 120px; }
 .pv-ks, .sp .pe-card .pv-ks { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .pv-ks .pv-k, .sp .pe-card .pv-k { padding: 6px 8px; gap: 6px; border-radius: 8px; } .pv-ks .pv-k > .pkc-ic { width: 15px; height: 15px; }
 .pv-ks .pv-k b, .sp .pe-card .pv-k b { font-size: .88rem; line-height: 1.2; } .pv-ks .pv-k small { font-size: .64rem; }
+/* stepped trend legend: seven swatches, breaks labelled under the gaps */
+.tk-lg .tk-steps { position: relative; display: inline-grid; grid-template-columns: repeat(7, 30px); gap: 2px; margin: 0 18px 12px 4px; } .tk-lg .tk-steps i { width: 30px; height: 10px; border-radius: 2px; }
+.tk-lg .tk-steps em { position: absolute; top: 12px; transform: translateX(-50%); font-style: normal; font-size: .6rem; color: #6b7782; white-space: nowrap; pointer-events: none; }

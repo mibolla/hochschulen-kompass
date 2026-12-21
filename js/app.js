@@ -3616,7 +3616,7 @@ async function hvTopic(id) {
   const f = n.f && TKI_._by[n.f], kids = TKI_.nodes.filter((k) => k.f === n.id).sort((a, c) => c.n - a.n);
   const sp = n.sp || [], mx = Math.max(...sp, 1e-9), W = 290, H = 46, X = (i) => 6 + (W - 12) * i / Math.max(1, sp.length - 1), Y = (v) => H - 4 - (H - 12) * v / mx;
   const per = (TKI_.per || []).map((p) => (Array.isArray(p) ? p.join('–') : String(p)));
-  const line = sp.length > 1 ? `<svg viewBox="0 0 ${W} ${H + 12}" class="hv-sp"><path d="M${X(0)},${H} L${sp.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' L')} L${X(sp.length - 1)},${H}Z" fill="${tkCol(n.m)}" opacity=".18"/><polyline points="${sp.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="${tkCol(n.m)}" stroke-width="2"/>${sp.map((v, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="2.6" fill="${tkCol(n.m)}"/>`).join('')}
+  const line = sp.length > 1 ? `<svg viewBox="0 0 ${W} ${H + 12}" class="hv-sp"><path d="M${X(0)},${H} L${sp.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' L')} L${X(sp.length - 1)},${H}Z" fill="${tkCol(n.m)}" opacity=".18"/><polyline points="${sp.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="${tkInk(n.m)}" stroke-width="2"/>${sp.map((v, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="2.6" fill="${tkCol(n.m)}"/>`).join('')}
     ${per.length === sp.length ? `<text x="${X(0)}" y="${H + 11}" font-size="9" fill="#7b8792">${esc(per[0])}</text><text x="${X(sp.length - 1)}" y="${H + 11}" font-size="9" fill="#7b8792" text-anchor="end">${esc(per.at(-1))}</text>` : ''}</svg>` : '';
   return `<div class="ttv hv"><div class="tv-h"><i class="hv-dot" style="background:${tkCol(n.m)}"></i><div><b>${esc(n.l)}</b><span>${n.e === 'F' ? `Themenfeld · ${kids.length} Themen` : `Thema${f ? ` im Feld ${esc(f.l)}` : ''}`}</span></div></div>
     <div class="tv-k"><div><b>${fmt(n.n)}</b><span>Objekte</span></div><div><b>${fmt(n.np)}</b><span>Projekte</span></div><div><b class="${(n.m || 0) >= 0 ? 'up' : 'dn'}">${n.m == null ? '–' : `${n.m >= 0 ? '+' : '−'}${fmt(Math.abs(n.m) * 100)} %`}</b><span>Trend</span></div></div>
@@ -3687,9 +3687,11 @@ function paCard(o) {
 let TK = null; const TKD = {};
 const TK_FUND = [['Innosuisse', '#3d7bbf'], ['SNF', '#d07a35'], ['EU', '#8a5cc4'], ['Bund', '#2f8a57'], ['Kantone, Gemeinden', '#b5476b'], ['Stiftungen, Private', '#c9a227'], ['Wirtschaft, Dritte', '#0a7ea4'], ['intern', '#6b4f3a'], ['andere', '#aab3bb'], ['unbekannt', '#d9dee3']];
 // trend colour: diverging, shrinking blue – grey – growing orange (K-THM-02)
-const tkCol = (m) => { if (m == null) return '#c3cad1'; const v = Math.max(-1, Math.min(1, Math.log2(1 + Math.max(-0.9, m)) / 1.1));
-  const mix = (a, b, t) => `#${[0, 2, 4].map((i) => Math.round(parseInt(a.slice(1 + i, 3 + i), 16) * (1 - t) + parseInt(b.slice(1 + i, 3 + i), 16) * t).toString(16).padStart(2, '0')).join('')}`;
-  return v >= 0 ? mix('#b9c1c9', '#d0581a', v) : mix('#b9c1c9', '#2a6db5', -v); };
+// trend colour in steps (user decision 21.12.2026): falling blue, rising orange to red; the breaks −50/−20/0/+30/+60/+100 %
+const TK_STEPS = [[-0.5, '#1f4e8c', '< −50 %'], [-0.2, '#4a83c4', '−50 bis −20 %'], [0, '#a7c4e5', '−20 bis 0 %'], [0.3, '#f5c59b', '0 bis +30 %'], [0.6, '#ec9150', '+30 bis +60 %'], [1, '#d4561f', '+60 bis +100 %'], [Infinity, '#9c2f12', '> +100 %']];
+const tkCol = (m) => (m == null ? '#c3cad1' : TK_STEPS.find(([u]) => m < u)[1]);
+// same steps for text and thin lines: the two light classes get a darker ink so they stay readable
+const tkInk = (m) => { const c = tkCol(m); return { '#a7c4e5': '#3f78b8', '#f5c59b': '#c06a2c', '#c3cad1': '#8b97a1' }[c] || c; };
 // trend windows from the topic index (three-year windows counted back from 2026; the last one is provisional)
 const tkY2 = (p) => String(p || '').replace(/^(\d{4})–\d\d(\d\d)$/, '$1–$2');
 const tkTP = () => `${tkY2(TK?.trend?.b || '2024–2026')} ggü. ${tkY2(TK?.trend?.a || '2021–2023')}`;
@@ -3697,7 +3699,7 @@ const tkTrend = (m) => (m == null ? 'zu wenig Daten für einen Trend' : `${m >= 
 // trend per object type, plus the share of the current offer (no trend yet: one catalogue date)
 function tkTypeRow(n, dark = false) {
   if (!n) return ''; const T = [['Projekt', 'Projekte', '#3d7bbf'], ['Publikation', 'Publikationen', '#2f8a57'], ['Abschlussarbeit', 'Abschlussarbeiten', '#c9a227']];
-  const v = (m) => (m == null ? '<span class="muted">–</span>' : `<b style="color:${tkCol(m)}">${m >= 0 ? '+' : '−'}${fmt(Math.abs(m) * 100)} %</b>`);
+  const v = (m) => (m == null ? '<span class="muted">–</span>' : `<b style="color:${tkInk(m)}">${m >= 0 ? '+' : '−'}${fmt(Math.abs(m) * 100)} %</b>`);
   return `<div class="tk-tt${dark ? ' dk' : ''}">${T.map(([k, l, c]) => `<span><i style="background:${c}"></i>${l} ${v(n.m_t?.[k])}</span>`).join('')}<span><i style="background:#8a3b8f"></i>Angebot <b>${n.s_ang == null ? '–' : `${fmt(100 * n.s_ang, 1)} %`}</b> <small data-tip="Der Katalog liegt erst für einen Stand vor (Dezember 2026); ein Verlauf entsteht mit dem nächsten Abruf.">aller Angebote · noch kein Verlauf</small></span></div>`;
 }
 const tkShort = (s, n = 34) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
@@ -3790,7 +3792,7 @@ function tkGraph(b, N, byId) {
     const ls = L.slice(0, 3);
     return `<g class="tk-n tk-f" data-id="${f.id}" tabindex="0" role="link" aria-label="Themenfeld ${esc(f.l)}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${tkCol(f.m)}"/>
       <text x="${x.toFixed(1)}" y="${(y - (ls.length - 1) * 7.5).toFixed(1)}" text-anchor="middle">${ls.map((s, i) => `<tspan x="${x.toFixed(1)}" dy="${i ? 15 : 0.33 * 15}">${esc(s)}</tspan>`).join('')}</text></g>`; }).join('');
-  const lg = [-0.6, -0.3, 0, 0.5, 1.5, 3].map((m) => `<span><i style="background:${tkCol(m)}"></i>${m > 0 ? '+' : m < 0 ? '−' : '±'}${fmt(Math.abs(m) * 100)} %</span>`).join('');
+  const lg = `<span class="tk-steps">${TK_STEPS.map(([, c, l]) => `<i style="background:${c}" data-tip="${esc(`Trend ${l}`)}"></i>`).join('')}${['−50', '−20', '0', '+30', '+60', '+100 %'].map((t, k) => `<em style="left:${(k + 1) * 32 - 1}px">${t}</em>`).join('')}</span>`;
   b.innerHTML = `<div class="tk-bar"><input type="search" class="tk-q" placeholder="Thema suchen (de, fr, it, en) …" aria-label="Thema suchen"><span class="tk-sel" hidden></span><div class="tk-lg"><b>Trend</b> (Anteil ${tkTP()}, je Objektart)${lg}<span><i style="background:#c3cad1"></i>zu wenig Daten</span></div></div>
     <div class="tk-svgw hover-zone"><svg class="tk-svg" viewBox="-560 -470 1120 940" role="img" aria-label="Themenkarte: ${N.length} Knoten">${arcs}<g class="tk-es">${edges}${spokes}</g><g>${tnodes}</g><g>${fnodes}</g></svg></div>`;
   const svg = $('.tk-svg', b), q = $('.tk-q', b);
@@ -4063,7 +4065,7 @@ function tkShare(b, d) {
     <text class="ax" x="${(x(ia) + x(ib)) / 2 - 4}" y="${T0 + 10}" text-anchor="middle">${a0}–${String(a1).slice(2)}</text><text class="ax" x="${(x(ib) + x(xs.length - 1)) / 2}" y="${T0 + 10}" text-anchor="middle">${b0}–${String(b1).slice(2)}</text>
     ${iv >= 0 ? `<text class="ax" x="${x(iv)}" y="${T0 + 22}" text-anchor="end" style="font-style:italic">${vy} vorläufig</text>` : ''}
     ${tk.map((u) => `<line class="gr" x1="${L}" x2="${W}" y1="${y(u).toFixed(1)}" y2="${y(u).toFixed(1)}"/><text class="ax" x="${L - 6}" y="${(y(u) + 3.5).toFixed(1)}" text-anchor="end">${fmt(u, tk.some((t) => t % 1) ? 1 : 0)} %</text>`).join('')}
-    <path d="${area}" class="tk-sa" style="fill:${tkCol(d.m)}"/><path d="${pth}" class="tk-sl" style="stroke:${tkCol(d.m)}"/>
+    <path d="${area}" class="tk-sa" style="fill:${tkCol(d.m)}"/><path d="${pth}" class="tk-sl" style="stroke:${tkInk(d.m)}"/>
     ${xs.map((yy, i) => ((yy % 5 === 0 && i < xs.length - 3) || i === xs.length - 1 ? `<text class="ax" x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${yy}</text>` : '')).join('')}
     ${xs.map((yy, i) => `<circle class="tk-sp" cx="${x(i).toFixed(1)}" cy="${y(v[i]).toFixed(1)}" r="9" data-i="${i}"/>`).join('')}</svg>
     ${tkTypeRow(TK?.nodes?.find((n) => n.id === d.id))}
