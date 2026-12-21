@@ -1712,3 +1712,10 @@ body.sp-on #main .wrap:not(.wrap .wrap), body.sp-on .topbar-in { margin-left: ma
 .tk-reset { margin-left: auto; border: 0; background: none; color: #8d2f50; font: 600 .74rem var(--fb, inherit); cursor: pointer; text-decoration: underline; }
 .tk-about { margin: 4px 0 8px; max-width: 900px; font-size: .86rem; line-height: 1.5; color: #3d4b57; } .tk-about b { color: #1b2a3a; }
 .tkp-none { margin: 14px 0 6px; padding: 14px; background: #f7f9fa; border-radius: 8px; color: #55626e; font-size: .84rem; }
+/* person side panel: the visual card of the people page, at panel width */
+.sp .pe-h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.sp .pe-card .pv-h { margin-top: 2px; } .sp .pe-card .pv-nm h3 { font-size: 1.12rem; margin: 0; }
+.sp .pe-card .pv-steps { flex-wrap: wrap; } .sp .pe-card .pv-ks { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+.sp .pe-card .pv-l { max-height: 300px; overflow-y: auto; }
+.sp .pe-card .pv-k { padding: 8px 10px; } .sp .pe-card .pv-k b { font-size: 1rem; line-height: 1.25; overflow-wrap: anywhere; }
+.sp .pe-card .pv-k:nth-child(n+3) b { font-size: .84rem; }

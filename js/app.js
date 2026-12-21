@@ -1565,6 +1565,38 @@ async function openPersonProject(z, fh, li) {
   } catch { /* fall back to the source page */ }
   ext();
 }
+// visual person card (people page and person side panel): avatar, unit steps, tiles, projects per year by role, list
+function pvCard(p, x, PR, f) {
+    const [depC, instQ, ccQ, fn, campQ, seit, seitR, von, bis, url, LL] = x;
+    // ── header, unit steps (hover = unit card, click = unit in the tree below / FH page), fact tiles, project year chart + list
+    const ini = p.name.split(/\s+/).filter((w) => /^\p{Lu}/u.test(w)).map((w) => w[0]); const av = (ini[0] || '') + (ini.length > 1 ? ini.at(-1) : '');
+    const tagI = (q, t) => (q ? `<span class="pv-q${q === 'profil' ? ' pr' : ''}" data-tip="${esc(t || (PSRC[q] ? `Herkunft: ${PSRC[q]}` : `Herkunft: ${q}`))}">${q === 'profil' ? pkIc('ok') : 'ⓘ'}</span>` : '');
+    const steps = [['fh', 'Fachhochschule', orgById(`org:${f}`)?.kurz || PFHN[f] || f, ''], ['dep', 'Departement', p.dep, depC ? tagI(String(depC), `Konfidenz der Zuordnung ${depC}`) : ''], ['inst', 'Institut', p.inst, tagI(instQ)], ['cc', 'Kompetenzzentrum', p.cc, tagI(ccQ)]].filter((z) => z[2]);
+    const RG = (r) => (/leitung|gesuchsteller/i.test(r || '') ? 'lead' : /kontakt/i.test(r || '') ? 'kont' : 'mit');
+    const RGL = { lead: 'Leitung', mit: 'Mitarbeit', kont: 'Kontakt' };
+    const L = LL.map((l) => ({ i: l[0], pr: PR[l[0]], rolle: l[1], g: RG(l[1]), weg: l[2], k: l[3], rule: l[4], mehr: (l[5] || []).map((z) => ({ i: z[0], pr: PR[z[0]], k: z[1], rule: z[2] })) }))
+      .sort((a, b) => (b.pr[1] || 0) - (a.pr[1] || 0) || ['lead', 'kont', 'mit'].indexOf(a.g) - ['lead', 'kont', 'mit'].indexOf(b.g));
+    const by = {}; L.forEach((l) => [l, ...l.mehr].forEach((z) => { by[z.pr[2]] = (by[z.pr[2]] || 0) + 1; }));
+    const ng = { lead: 0, mit: 0, kont: 0 }; L.forEach((l) => ng[l.g]++);
+    const qd = (z) => `<span class="ps-q q-${z.pr[2].replace(/\W/g, '')}">${esc(z.pr[2] === 'FH-Seite' ? 'FH' : z.pr[2])}</span>`;
+    const ptip = (l) => esc(`${l.pr[1] || 'ohne Jahr'} · ${l.pr[0] || '(ohne Titel)'}\n${RGL[l.g]}${l.rolle ? ` (${l.rolle})` : ''} · ${[l, ...l.mehr].map((z) => z.pr[2]).join(' + ')}\nZuordnung: ${l.weg}, Konfidenz ${l.k}`);
+    const att = (l) => `data-p="${l.i}" data-alt="${l.mehr.map((z) => z.i).join(',')}"`;
+    const ys = L.map((l) => +l.pr[1]).filter(Boolean), Ya = ys.length ? Math.min(...ys, von || 9999) : 0, Yb = ys.length ? Math.max(...ys, bis || 0) : 0;
+    const col = {}; L.forEach((l) => { if (+l.pr[1]) (col[+l.pr[1]] ||= []).push(l); }); const noY = L.filter((l) => !+l.pr[1]).length;
+    const chart = ys.length ? `<div class="pv-yr" role="img" aria-label="Projekte je Startjahr">${Array.from({ length: Yb - Ya + 1 }, (_, k) => { const y = Ya + k, xs = col[y] || [];
+      return `<div class="pv-c${seit === y ? ' seit' : ''}"><div class="pv-st">${xs.map((l) => `<button type="button" class="ps-open pv-sq g-${l.g}${l.mehr.length ? ' multi' : ''}" ${att(l)} data-tip="${ptip(l)}" aria-label="${esc(l.pr[0] || '')}"></button>`).join('')}</div><span class="pv-y">${(y === Ya || y === Yb || y % 5 === 0) ? `’${String(y).slice(2)}` : ''}</span></div>`; }).join('')}</div>` : '';
+    const list = L.map((l) => `<li class="g-${l.g}" ${att(l)}><span class="pv-dot" data-tip="${esc(RGL[l.g] + (l.rolle ? ` (${l.rolle})` : ''))}"></span><span class="pv-yy">${l.pr[1] || '–'}</span>
+      <button type="button" class="ps-open pv-t" ${att(l)} data-tip="${ptip(l)}">${esc(l.pr[0] || '(ohne Titel)')}</button><span class="pv-src">${[l, ...l.mehr].map(qd).join('')}</span>${l.pr[3] ? `<a class="pv-ext" href="${esc(l.pr[3])}" target="_blank" rel="noopener" data-tip="Projektseite der Quelle öffnen">↗</a>` : '<span></span>'}</li>`).join('');
+    const tile = (ic, v, l, t = '') => `<div class="pv-k">${pkIc(ic)}<span><b>${v}</b><small>${l}${t}</small></span></div>`;
+    return `<div class="pv-h"><span class="pkc-av pv-av">${esc(av)}</span><div class="pv-nm"><h3>${esc(p.name)}</h3><span>${esc(fn || 'Funktion nicht angegeben')}${fn ? tagI('profil', 'Funktion laut offiziellem Profil') : ''}</span></div>
+        ${url ? `<a class="pv-prof" href="${esc(url)}" target="_blank" rel="noopener">${pkIc('ok')}Profil ↗</a>` : '<span class="pv-prof off" data-tip="Kein offizielles Profil gefunden">kein Profil</span>'}</div>
+      <ol class="pv-steps">${steps.map(([lv, lb, v, tg], n) => `<li><button type="button" class="pv-u" data-lv="${lv}" data-v="${esc(v)}" style="--n:${n}">${pkIc(lv)}<span><small>${lb}</small><b>${esc(v)}</b></span></button>${tg}</li>`).join('')}</ol>
+      <div class="pv-ks">${tile('cc', fmt(L.length), 'Projekte')}${tile('cal', von ? `${von}${bis && bis !== von ? `–${String(bis).slice(2)}` : ''}` : '–', 'belegt', ' ⓘ'.replace('ⓘ', `<span class="pv-q" data-tip="Jahre mit Projekt oder Publikation">ⓘ</span>`))}${seit ? '' : '<!--'}${tile('fh', seit || '–', 'an der FH seit', seit ? tagI('profil', `Lebenslauf im offiziellen Profil${seitR ? ` · ${seitR}` : ''}`) : '')}${seit ? '' : '-->'}${tile('pin', esc(p.campus || '–'), 'Campus', campQ ? (campQ === 'profil' ? tagI('profil', 'PLZ und Ort im offiziellen Profil') : `<span class="pv-q" data-tip="${esc(`abgeleitet aus den Profilen derselben Einheit (${campQ.split(':')[0]})`)}">ⓘ</span>`) : '')}</div>
+      ${L.length ? `<div class="pv-pr"><div class="pv-ph"><b>Projekte je Startjahr</b><span class="pv-f">${[['', `alle ${L.length}`], ...['lead', 'mit', 'kont'].filter((g) => ng[g]).map((g) => [g, `${RGL[g]} ${ng[g]}`])].map(([g, t]) => `<button type="button" data-g="${g}" class="${g ? `g-${g}` : ''}${g === '' ? ' on' : ''}">${g ? '<i></i>' : ''}${t}</button>`).join('')}</span></div>
+        ${chart}${noY ? `<p class="muted small">${noY} ohne Jahr</p>` : ''}
+        <p class="pv-lg">${Object.entries(by).map(([s_, v]) => `<span class="ps-q q-${s_.replace(/\W/g, '')}">${esc(s_)} ${v}</span>`).join('')}<span class="muted">Einträge je Quelle · ◦ = in mehreren Quellen</span></p>
+        <ul class="pv-l">${list}</ul></div>` : '<p class="muted">Keine Projekte verknüpft.</p>'}`;
+}
 async function pxLoad() {
   if (!PX) {
     const d = await fetch('data/personen/index.json').then((r) => r.json());
@@ -1580,21 +1612,16 @@ async function personDrawer(f, k, from) {
   await pxLoad(); PXF[f] ??= await fetch(`data/personen/${f}.json`).then((r) => r.json()).catch(() => ({ p: {}, pr: [] }));
   const p = PX.P.find((x) => x.fh === f && x.k === k), x = PXF[f].p[k], PR = PXF[f].pr;
   if (!p || !x) { body.innerHTML = '<p class="eyebrow">Person</p><p class="muted">Keine Angaben in den Daten.</p>'; return; }
-  const [, , , fn, , seit, , von, bis, url, LL] = x;
-  const RG = (r) => (/leitung|gesuchsteller/i.test(r || '') ? 'Leitung' : /kontakt/i.test(r || '') ? 'Kontakt' : 'Mitarbeit');
-  const L = (LL || []).map((l) => ({ pr: PR[l[0]], r: RG(l[1]) })).filter((l) => l.pr).sort((a, b) => (+b.pr[1] || 0) - (+a.pr[1] || 0));
-  const ys = L.map((l) => +l.pr[1]).filter(Boolean), nL = L.filter((l) => l.r === 'Leitung').length;
-  const unit = [p.dep, p.inst, p.cc].filter(Boolean);
-  body.innerHTML = `<p class="eyebrow">Person <span>· ${esc(orgById(`org:${f}`)?.kurz || f)}</span></p>
-    <div class="pd-h">${signetImg(`org:${f}`, 24) || ''}<h2 id="drawer-h">${esc(p.name)}</h2></div>
-    <p class="pd-reg">${esc(fn || 'Funktion nicht angegeben')}${unit.length ? `<br>${esc(unit.join(' › '))}` : ''}</p>
-    <div class="pd-k sp-keep"><span><b>${fmt(L.length)}</b>Projekte</span>${nL ? `<span><b>${fmt(nL)}</b>als Leitung</span>` : ''}<span><b>${von ? `${von}${bis && bis !== von ? `–${String(bis).slice(2)}` : ''}` : '–'}</b>belegt</span>${seit ? `<span><b>${seit}</b>an der FH seit</span>` : ''}
-      ${url ? `<a class="pd-prof sp-go" href="${esc(url)}" target="_blank" rel="noopener" title="Offizielles Profil auf der Website der Hochschule">Profil ↗</a>` : ''}</div>
-    ${L.length ? `<h3 class="an-h3">Projekte <span class="sp-n">${fmt(L.length)}</span></h3>
-      <ul class="pd-pl pe-l">${L.slice(0, 60).map((l) => `<li><span class="pd-y">${esc(l.pr[1] || '–')}</span><div><b>${l.pr[3] ? `<a href="${esc(l.pr[3])}" target="_blank" rel="noopener">${esc(l.pr[0] || '(ohne Titel)')}</a>` : esc(l.pr[0] || '(ohne Titel)')}</b><span class="pd-m"><span>${esc(l.r)}</span><span>${esc(l.pr[2] || '')}</span></span></div></li>`).join('')}</ul>
-      ${L.length > 60 ? `<p class="small muted">… und ${fmt(L.length - 60)} weitere auf der Personenseite</p>` : ''}` : '<p class="small muted">Keine Projekte verknüpft.</p>'}
-    <p class="pd-go" style="margin:10px 0 0"><a class="pd-prof sp-go" href="#/personen/${f}/${encodeURIComponent(k)}">Personenseite mit Zeitachse →</a></p>
+  body.innerHTML = `<p class="eyebrow">Person <span>· ${esc(orgById(`org:${f}`)?.kurz || f)}</span></p><h2 id="drawer-h" class="pe-h2">${esc(p.name)}</h2>
+    <div class="pe-card" id="pe-c-${d.dataset.l}">${pvCard(p, x, PR, f)}</div>
+    <p class="pd-go" style="margin:10px 0 0"><a class="pd-prof sp-go" href="#/personen/${f}/${encodeURIComponent(k)}">Personenseite mit Organigramm →</a></p>
     <p class="srcline">Name, Funktion und Einheit laut offiziellem Profil der Hochschule; Projekte aus ARAMIS, SNF, EU und FH-Seiten (P-09: keine Kontaktdaten).</p>`;
+  const pr = body.querySelector('.pv-pr');
+  pr?.querySelectorAll('.pv-f button').forEach((b2) => (b2.onclick = () => { pr.querySelectorAll('.pv-f button').forEach((y) => y.classList.toggle('on', y === b2)); pr.dataset.g = b2.dataset.g; }));
+  body.addEventListener('mouseover', (e) => { const t = e.target.closest('[data-p]'); body.querySelectorAll('.hl').forEach((y) => y.classList.remove('hl')); if (t) body.querySelectorAll(`.pv-sq[data-p="${t.dataset.p}"], .pv-l li[data-p="${t.dataset.p}"]`).forEach((y) => y.classList.add('hl')); });
+  body.addEventListener('click', (e) => { const b2 = e.target.closest('button.ps-open'); if (!b2) return; const PRf = PXF[f].pr, main_ = PRf[+b2.dataset.p], alt = (b2.dataset.alt || '').split(',').filter(Boolean).map((i) => PRf[+i]);
+    openPersonProject(main_[2] === 'FH-Seite' && !main_[5] && alt.length ? alt[0] : main_, f, b2.closest('li') || b2); });
+  const ys = [1];
   if (ys.length) $('.dclose', d).focus({ preventScroll: true, focusVisible: false });
 }
 document.addEventListener('click', (e) => { const a = e.target.closest('a[href^="#/personen/"]'); if (!a || a.classList.contains('sp-go') || e.metaKey || e.ctrlKey || e.shiftKey) return;
@@ -1654,35 +1681,7 @@ async function pagePersons(fh, key) {
     const card = $('#ps-card'); card.innerHTML = '<p class="muted">lädt …</p>';
     PXF[f] ??= await fetch(`data/personen/${f}.json`).then((r) => r.json());
     const x = PXF[f].p[k], PR = PXF[f].pr; if (!x) { card.innerHTML = '<p class="muted">Keine Angaben.</p>'; return; }
-    const [depC, instQ, ccQ, fn, campQ, seit, seitR, von, bis, url, LL] = x;
-    // ── header, unit steps (hover = unit card, click = unit in the tree below / FH page), fact tiles, project year chart + list
-    const ini = p.name.split(/\s+/).filter((w) => /^\p{Lu}/u.test(w)).map((w) => w[0]); const av = (ini[0] || '') + (ini.length > 1 ? ini.at(-1) : '');
-    const tagI = (q, t) => (q ? `<span class="pv-q${q === 'profil' ? ' pr' : ''}" data-tip="${esc(t || (PSRC[q] ? `Herkunft: ${PSRC[q]}` : `Herkunft: ${q}`))}">${q === 'profil' ? pkIc('ok') : 'ⓘ'}</span>` : '');
-    const steps = [['fh', 'Fachhochschule', orgById(`org:${f}`)?.kurz || PFHN[f] || f, ''], ['dep', 'Departement', p.dep, depC ? tagI(String(depC), `Konfidenz der Zuordnung ${depC}`) : ''], ['inst', 'Institut', p.inst, tagI(instQ)], ['cc', 'Kompetenzzentrum', p.cc, tagI(ccQ)]].filter((z) => z[2]);
-    const RG = (r) => (/leitung|gesuchsteller/i.test(r || '') ? 'lead' : /kontakt/i.test(r || '') ? 'kont' : 'mit');
-    const RGL = { lead: 'Leitung', mit: 'Mitarbeit', kont: 'Kontakt' };
-    const L = LL.map((l) => ({ i: l[0], pr: PR[l[0]], rolle: l[1], g: RG(l[1]), weg: l[2], k: l[3], rule: l[4], mehr: (l[5] || []).map((z) => ({ i: z[0], pr: PR[z[0]], k: z[1], rule: z[2] })) }))
-      .sort((a, b) => (b.pr[1] || 0) - (a.pr[1] || 0) || ['lead', 'kont', 'mit'].indexOf(a.g) - ['lead', 'kont', 'mit'].indexOf(b.g));
-    const by = {}; L.forEach((l) => [l, ...l.mehr].forEach((z) => { by[z.pr[2]] = (by[z.pr[2]] || 0) + 1; }));
-    const ng = { lead: 0, mit: 0, kont: 0 }; L.forEach((l) => ng[l.g]++);
-    const qd = (z) => `<span class="ps-q q-${z.pr[2].replace(/\W/g, '')}">${esc(z.pr[2] === 'FH-Seite' ? 'FH' : z.pr[2])}</span>`;
-    const ptip = (l) => esc(`${l.pr[1] || 'ohne Jahr'} · ${l.pr[0] || '(ohne Titel)'}\n${RGL[l.g]}${l.rolle ? ` (${l.rolle})` : ''} · ${[l, ...l.mehr].map((z) => z.pr[2]).join(' + ')}\nZuordnung: ${l.weg}, Konfidenz ${l.k}`);
-    const att = (l) => `data-p="${l.i}" data-alt="${l.mehr.map((z) => z.i).join(',')}"`;
-    const ys = L.map((l) => +l.pr[1]).filter(Boolean), Ya = ys.length ? Math.min(...ys, von || 9999) : 0, Yb = ys.length ? Math.max(...ys, bis || 0) : 0;
-    const col = {}; L.forEach((l) => { if (+l.pr[1]) (col[+l.pr[1]] ||= []).push(l); }); const noY = L.filter((l) => !+l.pr[1]).length;
-    const chart = ys.length ? `<div class="pv-yr" role="img" aria-label="Projekte je Startjahr">${Array.from({ length: Yb - Ya + 1 }, (_, k) => { const y = Ya + k, xs = col[y] || [];
-      return `<div class="pv-c${seit === y ? ' seit' : ''}"><div class="pv-st">${xs.map((l) => `<button type="button" class="ps-open pv-sq g-${l.g}${l.mehr.length ? ' multi' : ''}" ${att(l)} data-tip="${ptip(l)}" aria-label="${esc(l.pr[0] || '')}"></button>`).join('')}</div><span class="pv-y">${(y === Ya || y === Yb || y % 5 === 0) ? `’${String(y).slice(2)}` : ''}</span></div>`; }).join('')}</div>` : '';
-    const list = L.map((l) => `<li class="g-${l.g}" ${att(l)}><span class="pv-dot" data-tip="${esc(RGL[l.g] + (l.rolle ? ` (${l.rolle})` : ''))}"></span><span class="pv-yy">${l.pr[1] || '–'}</span>
-      <button type="button" class="ps-open pv-t" ${att(l)} data-tip="${ptip(l)}">${esc(l.pr[0] || '(ohne Titel)')}</button><span class="pv-src">${[l, ...l.mehr].map(qd).join('')}</span>${l.pr[3] ? `<a class="pv-ext" href="${esc(l.pr[3])}" target="_blank" rel="noopener" data-tip="Projektseite der Quelle öffnen">↗</a>` : '<span></span>'}</li>`).join('');
-    const tile = (ic, v, l, t = '') => `<div class="pv-k">${pkIc(ic)}<span><b>${v}</b><small>${l}${t}</small></span></div>`;
-    card.innerHTML = `<div class="pv-h"><span class="pkc-av pv-av">${esc(av)}</span><div class="pv-nm"><h3>${esc(p.name)}</h3><span>${esc(fn || 'Funktion nicht angegeben')}${fn ? tagI('profil', 'Funktion laut offiziellem Profil') : ''}</span></div>
-        ${url ? `<a class="pv-prof" href="${esc(url)}" target="_blank" rel="noopener">${pkIc('ok')}Profil ↗</a>` : '<span class="pv-prof off" data-tip="Kein offizielles Profil gefunden">kein Profil</span>'}</div>
-      <ol class="pv-steps">${steps.map(([lv, lb, v, tg], n) => `<li><button type="button" class="pv-u" data-lv="${lv}" data-v="${esc(v)}" style="--n:${n}">${pkIc(lv)}<span><small>${lb}</small><b>${esc(v)}</b></span></button>${tg}</li>`).join('')}</ol>
-      <div class="pv-ks">${tile('cc', fmt(L.length), 'Projekte')}${tile('cal', von ? `${von}${bis && bis !== von ? `–${String(bis).slice(2)}` : ''}` : '–', 'belegt', ' ⓘ'.replace('ⓘ', `<span class="pv-q" data-tip="Jahre mit Projekt oder Publikation">ⓘ</span>`))}${seit ? '' : '<!--'}${tile('fh', seit || '–', 'an der FH seit', seit ? tagI('profil', `Lebenslauf im offiziellen Profil${seitR ? ` · ${seitR}` : ''}`) : '')}${seit ? '' : '-->'}${tile('pin', esc(p.campus || '–'), 'Campus', campQ ? (campQ === 'profil' ? tagI('profil', 'PLZ und Ort im offiziellen Profil') : `<span class="pv-q" data-tip="${esc(`abgeleitet aus den Profilen derselben Einheit (${campQ.split(':')[0]})`)}">ⓘ</span>`) : '')}</div>
-      ${L.length ? `<div class="pv-pr"><div class="pv-ph"><b>Projekte je Startjahr</b><span class="pv-f">${[['', `alle ${L.length}`], ...['lead', 'mit', 'kont'].filter((g) => ng[g]).map((g) => [g, `${RGL[g]} ${ng[g]}`])].map(([g, t]) => `<button type="button" data-g="${g}" class="${g ? `g-${g}` : ''}${g === '' ? ' on' : ''}">${g ? '<i></i>' : ''}${t}</button>`).join('')}</span></div>
-        ${chart}${noY ? `<p class="muted small">${noY} ohne Jahr</p>` : ''}
-        <p class="pv-lg">${Object.entries(by).map(([s_, v]) => `<span class="ps-q q-${s_.replace(/\W/g, '')}">${esc(s_)} ${v}</span>`).join('')}<span class="muted">Einträge je Quelle · ◦ = in mehreren Quellen</span></p>
-        <ul class="pv-l">${list}</ul></div>` : '<p class="muted">Keine Projekte verknüpft.</p>'}`;
+    card.innerHTML = pvCard(p, x, PR, f);
     const pr = $('.pv-pr', card);
     pr?.querySelectorAll('.pv-f button').forEach((b) => (b.onclick = () => { pr.querySelectorAll('.pv-f button').forEach((x) => x.classList.toggle('on', x === b)); pr.dataset.g = b.dataset.g; }));
   };
@@ -3788,7 +3787,7 @@ function tkAbout(d, byId, feld) {
 }
 function tkRel(d, byId, feld) {
   if (d.e === 'F') { const K = (d.kinder || []).map((k) => byId[k]).filter(Boolean).sort((a, c) => c.n - a.n), mx = Math.max(1, ...K.map((k) => k.n)); if (!K.length) return '';
-    return `<section class="tk-rel"><h3>Themen in diesem Feld <span class="sp-n">${K.length}</span> <small>Kreis = Aktivität, Farbe = Trend · Klick öffnet das Thema</small></h3><ul class="tk-kids">${K.map((k) => `<li><a href="#/themenkarte/${k.id}" data-tip="${esc(`${k.l}: ${fmt(k.n)} Objekte, ${fmt(k.np)} Projekte · ${tkTrend(k.m)}`)}"><i style="width:${(8 + 22 * Math.sqrt(k.n / mx)).toFixed(0)}px;height:${(8 + 22 * Math.sqrt(k.n / mx)).toFixed(0)}px;background:${tkCol(k.m)}"></i><span><b>${esc(k.l)}</b><small>${fmt(k.np)} Projekte · ${esc(tkTrend(k.m))}</small></span></a></li>`).join('')}</ul></section>`; }
+    return `<section class="tk-rel"><h3>Themen in diesem Feld <span class="sp-n">${K.length}</span> <small>Kreis = Aktivität, Farbe = Trend · Klick öffnet das Thema</small></h3><ul class="tk-kids">${K.map((k) => `<li><a href="#/themenkarte/${k.id}" data-tip="${esc(`${k.l}: ${fmt(k.n)} Objekte, ${fmt(k.np)} Projekte · ${tkTrend(k.m)}`)}"><i style="width:${(8 + 22 * Math.sqrt(k.n / mx)).toFixed(0)}px;height:${(8 + 22 * Math.sqrt(k.n / mx)).toFixed(0)}px;background:${tkCol(k.m)}"></i><span><b>${esc(k.l)}</b><small>${fmt(k.np)} Projekte · ${k.m == null ? 'Trend –' : `${k.m >= 0 ? '+' : '−'}${fmt(Math.abs(k.m) * 100)} %`}</small></span></a></li>`).join('')}</ul></section>`; }
   const S = d.sub || []; if (!S.length && !feld) return '';
   const mx = Math.max(1, ...S.map((x) => x[2])), tot = d.n || 1;
   return `<section class="tk-rel"><h3>${feld ? `<a class="tk-up" href="#/themenkarte/${feld.id}" title="Zum Themenfeld">↑ ${esc(feld.l)}</a> › ` : ''}Schwerpunkte in diesem Thema <span class="sp-n">${S.length}</span> <small>Kreis = Aktivität, Farbe = Trend im Thema · Klick klappt den Schwerpunkt unten auf</small></h3>
