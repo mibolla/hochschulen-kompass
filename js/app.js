@@ -1562,6 +1562,30 @@ let PX = null; const PXF = {};
 const PFHN = { hslu: 'HSLU', zhaw: 'ZHAW', fhnw: 'FHNW', bfh: 'BFH', ost: 'OST', supsi: 'SUPSI', hesso: 'HES-SO', fhgr: 'FHGR', zhdk: 'ZHdK', ffhs: 'FFHS', hwz: 'HWZ', csem: 'CSEM' };
 const PSRC = { profil: 'Profil', belege: 'Belege', projektseiten: 'Projektseiten' };
 // open a project of the person card in the app's drawer (FH page, ARAMIS, SNF, EU); external page only if the FH has no entry
+// side panel of a publication (UC-FO-02): record of the FH repository; authors by name and role (P-09);
+// an author with a profile in the person index links to the person panel
+async function openPub(z, li) {
+  const [titel, jahr, , url, , , fh] = z, x = z[9] || {}, o = orgById(`org:${fh}`), d = drawer(), body = $('.dbody', d);
+  document.querySelectorAll('.tk-it li.sel').forEach((y) => y.classList.remove('sel')); li?.classList.add('sel');
+  d._from = li; tip.hidden = true; d.hidden = false; $('#drawer-bg').hidden = false; d.scrollTop = 0;
+  await pxLoad().catch(() => {});
+  const nk = (n) => { const [a, b = ''] = n.split(',').map((t) => t.trim().toLowerCase()); return `${a}|${b.split(/\s+/)[0]}`; };
+  const PK = new Set((PX?.P || []).filter((p) => p.fh === fh).map((p) => p.k));
+  const vn = (n) => { const [a, b] = n.split(','); return b ? `${b.trim()} ${a.trim()}` : n; };
+  const ROL = { author: 'Autor:in', editor: 'Hrsg.', advisor: 'Betreuung', contributor: 'Mitwirkung' };
+  const au = (x.autoren || []).map(([n, r]) => { const k = nk(n), hit = PK.has(k);
+    return `<li>${r ? `<span class="pb-tags"><span class="pb-t">${esc(ROL[r] || r)}</span></span>` : '<span></span>'}${hit ? `<span><a href="#/personen/${fh}/${encodeURIComponent(k)}">${esc(vn(n))}</a> <span class="pub-fh">${esc(o?.kurz || '')}</span></span>` : `<span>${esc(vn(n))}</span>`}</li>`; }).join('');
+  const F = [['Jahr', jahr || '–'], ['Art', esc(x.art || 'Publikation')],
+    ['Hochschule', `<a href="#/org/${fh}">${esc(o?.kurz || fh.toUpperCase())}</a>${x.einheit ? ` › ${esc(x.einheit)}` : ''}`, 'w'],
+    ...(x.doi?.length ? [['DOI', x.doi.map((v) => `<a href="https://doi.org/${esc(v)}" target="_blank" rel="noopener">${esc(v)} ↗</a>`).join('<br>'), 'w']] : [])];
+  body.innerHTML = `<p class="eyebrow">Publikation · ${esc(o?.kurz || fh)}</p><h2 id="drawer-h">${esc(titel || '(ohne Titel)')}</h2>
+    <p class="pmeta"><span class="pm-c">${esc(x.art || 'Publikation')}</span>${jahr ? `<span class="pm-c">${jahr}</span>` : ''}${url ? `<a class="arl" href="${esc(url)}" target="_blank" rel="noopener">Eintrag im Repositorium ↗</a>` : ''}</p>
+    <dl class="facts2">${F.map(([a, b, w]) => `<div class="${w || ''}"><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
+    <h3>Zusammenfassung</h3>${x.abstract ? `<div class="pabs-w"><p class="pabs">${esc(x.abstract)}</p></div>` : '<p class="muted">Keine Zusammenfassung im Repositorium.</p>'}
+    ${au ? `<h3>Autorinnen und Autoren <span class="small muted">(${x.autoren_n})</span></h3><ul class="pbet2 pbet-fh">${au}</ul>${x.autoren_n > x.autoren.length ? `<p class="small muted">und ${x.autoren_n - x.autoren.length} weitere</p>` : ''}` : ''}
+    <p class="srcline">Quelle: Repositorium der FH${x.abruf ? `, abgerufen ${dat(x.abruf)}` : ''} · Personen nur mit Name und Rolle · verlinkt, wo ein Profil der FH vorliegt</p>`;
+  $('.dclose', d).focus({ preventScroll: true, focusVisible: false });
+}
 async function openPersonProject(z, fh, li) {
   const [titel, , src, url, , key] = z, oid = `org:${fh}`, o = orgById(oid), k = fh, ext = () => url && window.open(url, '_blank', 'noopener');
   if (!o || !key) { ext(); return; }
@@ -3741,7 +3765,7 @@ async function tkDetail(id, byId) {
     table: () => tableHtml(['Angebot', 'Stufe', 'FH', 'Departement', 'Ort'], d.ang.list.map((z) => [z[0], z[1], anKurz(z[2]), z[3] || '', z[6] || ''])) });
   // ⑦ items
   const r4 = $('#tk-r4'); r4.classList.add('tk-one');
-  card(r4, { title: 'Projekte und Publikationen', sub: 'Klick auf ein Projekt öffnet die Details', kz: ['K-THM-01'], src: ['aramis'], srcline: srcl, draw: (b) => tkItems(b, d) });
+  card(r4, { title: 'Projekte und Publikationen', sub: 'Klick auf ein Projekt oder eine Publikation öffnet die Details', kz: ['K-THM-01'], src: ['aramis'], srcline: srcl, draw: (b) => tkItems(b, d) });
   setTimeout(() => { if (box.isConnected) tkTopicPanel(d, byId); }, 0); // after the hashchange has closed the old panels
 }
 
@@ -3984,7 +4008,7 @@ function tkItems(b, d) {
   const ul = $('.tk-it', b), show = (k) => { ul.innerHTML = d[k].map((z, i) => row(z, i, k)).join(''); b.querySelectorAll('.tk-tabs button').forEach((x) => x.setAttribute('aria-selected', x.dataset.t === k)); };
   b.querySelector('.tk-tabs').onclick = (e) => { const t = e.target.closest('button'); if (t) show(t.dataset.t); };
   ul.onclick = (e) => { const li = e.target.closest('li'); if (!li) return; const z = d[li.dataset.k][+li.dataset.i];
-    if (z[8] === 'Projekt' && z[5]) openPersonProject(z, z[6], li); else if (z[3]) window.open(z[3], '_blank', 'noopener'); };
+    if (z[8] === 'Projekt' && z[5]) openPersonProject(z, z[6], li); else if (z[8] === 'Publikation') openPub(z, li); else if (z[3]) window.open(z[3], '_blank', 'noopener'); };
   show(tabs[0]?.[0]);
 }
 
