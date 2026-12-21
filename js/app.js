@@ -2237,7 +2237,7 @@ function paDrawer(o, PR, from, flt, showAll = false, stack = []) {
       return gl.length ? `<div class="pd-gg"><h3 class="an-h3">Geldgeber der Projekte</h3><span class="pkc-bar">${gl.map(([g, v], i) => `<i style="flex:${v};background:${GC[i]}" title="${esc(g)}: ${v}"></i>`).join('')}</span><span class="pkc-lg">${gl.map(([g, v], i) => `<span><i style="background:${GC[i]}"></i>${esc(g)} ${v}</span>`).join('')}</span></div>` : ''; })()}
     ${pdWith(o, ps, fh)}
     <h3 class="an-h3">Projekte${active && !showAll && sel.length ? ` ${fdesc}` : ''}</h3>
-    <ul class="pd-pl">${ps.map((q) => `<li class="${active && !hit(q) ? 'pd-o' : ''}"><span class="pd-y">${esc(q[4] || '–')}<span class="pd-f">${fhs(q[3])}</span></span><div><b>${esc(q[2] || q[0])}</b>
+    <ul class="pd-pl">${ps.map((q) => `<li class="${active && !hit(q) ? 'pd-o' : ''}"><span class="pd-y">${esc(q[4] || '–')}<span class="pd-f">${fhs(q[3])}</span></span><div><b title="${esc(q[2] || q[0])}">${esc(q[2] || q[0])}</b>
       <span class="pd-m">${q[6] ? `<span>${esc(q[6])}</span>` : ''}${q[5] ? `<span>${chfR(+q[5])}</span>` : ''}${q[7] ? `<span>${esc(q[7])}</span>` : ''}<span>${arLink({ nr: q[0], aid: q[1] })}</span></span></div></li>`).join('')}</ul>
     <p class="small muted">Quelle: <a href="https://www.aramis.admin.ch" target="_blank" rel="noopener">ARAMIS – www.aramis.admin.ch</a>; bewilligter Betrag für das ganze Projekt (alle Beteiligten). Firma: UID-Register (BFS).</p>`;
   body.querySelectorAll('.pd-flt button').forEach((x) => (x.onclick = () => paDrawer(o, PR, from, flt, x.dataset.all === '1', stack)));

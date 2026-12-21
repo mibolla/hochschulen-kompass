@@ -1439,3 +1439,10 @@ a.pk-person { color: inherit; text-decoration: underline dotted; text-underline-
 .pd-reg a { color: #5a6873; text-decoration: underline; text-decoration-color: #c9d1d8; } .pd-reg a:hover { color: #8d2f50; }
 .pd-back { border: 0; background: none; padding: 0; margin: 0 0 6px; color: #8d2f50; font: 600 .78rem var(--fd, inherit); cursor: pointer; max-width: 90%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pd-back:hover { text-decoration: underline; }
 .pd-gg { margin: 10px 0 4px; } .pd-gg .pkc-bar { margin: 4px 0 6px; }
+/* side panel project list, compact: FH signets side by side under the year, tighter rows and text */
+.pd-pl li { grid-template-columns: 70px 1fr; gap: 8px; padding: 5px 0; font-size: .82rem; line-height: 1.3; }
+.pd-pl li b { font-weight: 600; }
+.pd-pl .small, .pd-pl li div > span { font-size: .72rem; }
+.pd-y { gap: 3px; font-size: .78rem; } .pd-f { flex-direction: row; flex-wrap: wrap; gap: 3px 5px; align-items: center; }
+.pd-f img, .pd-f svg { height: 15px !important; max-width: 40px; }
+.pd-pl li div > b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
