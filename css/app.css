@@ -1936,3 +1936,6 @@ html .pv-ks .pv-k small { display: inline-flex; font-size: .68rem; color: var(--
 .ffh-r:hover { background: #f1f5fa; } .ffh-r.me { background: #eef4fb; font-weight: 600; }
 .ffh-r i { height: 7px; background: #eceff3; border-radius: 4px; } .ffh-r i b { display: block; height: 100%; background: #1f5fa8; border-radius: 4px; }
 .ffh-r em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
+/* header preview «Themen»: the landing map in miniature (21.12.2026) */
+.pp-tk { display: block; width: 100%; max-width: 280px; height: auto; margin: 2px auto 4px; }
+.pp-tk-e path { fill: none; stroke: #8a3b8f; stroke-width: 1.4; } .pp-tk-s line { stroke: #d9cde0; stroke-width: 1.2; }

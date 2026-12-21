@@ -3032,9 +3032,21 @@ function navPop(n) {
 const NAVJ = {}, navJ = (u) => (NAVJ[u] ??= fetch(u).then((r) => r.json()).catch(() => null));
 const NAVV = {
   async themenkarte(c) { const T = await navJ('data/themen/index.json'); if (!T) return '';
-    const F = T.nodes.filter((x) => x.e === 'F').sort((a, b) => b.n - a.n), mx = F[0]?.n || 1;
-    return `<div class="pp-bub">${F.slice(0, 12).map((f) => `<span title="${esc(f.l)} · ${fmt(f.n)} Objekte · ${f.m == null ? '' : `${f.m >= 0 ? '+' : '−'}${fmt(Math.abs(f.m) * 100)} %`}"><i style="width:${(8 + 22 * Math.sqrt(f.n / mx)).toFixed(0)}px;height:${(8 + 22 * Math.sqrt(f.n / mx)).toFixed(0)}px;background:${tkCol(f.m)}"></i><small>${esc(tkShort(f.l, 16))}</small></span>`).join('')}</div>
-      <p class="pp-n">${F.length} Themenfelder · ${T.nodes.length - F.length} Themen · Kreis = Aktivität, <span style="color:#d0581a">orange</span> wächst, <span style="color:#2a6db5">blau</span> schrumpft</p>`; },
+    // the landing map in miniature (same circular layout as tkGraph): fields inside, topics on the ring, colour = trend
+    const N = T.nodes, F = N.filter((x) => x.e === 'F'), Tp = N.filter((x) => x.e === 'T');
+    const kids = Object.fromEntries(F.map((f) => [f.id, Tp.filter((t) => t.f === f.id).sort((a, b) => b.n - a.n)]));
+    const tot = F.reduce((a, f) => a + Math.max(2, kids[f.id].length) + 1.2, 0), R1 = 185, R2 = 300, pos = {};
+    let a0 = -Math.PI / 2;
+    F.forEach((f) => { const span = 2 * Math.PI * (Math.max(2, kids[f.id].length) + 1.2) / tot, mid = a0 + span / 2; pos[f.id] = [R1 * Math.cos(mid), R1 * Math.sin(mid)];
+      kids[f.id].forEach((t, i) => { const an = a0 + span * (0.6 + i) / (kids[f.id].length + 0.2); pos[t.id] = [R2 * Math.cos(an), R2 * Math.sin(an)]; }); a0 += span; });
+    const mx = Math.max(...Tp.map((t) => t.n)), mxF = Math.max(...F.map((f) => f.n)), wmx = Math.max(...(T.edges || []).map((x) => x[2]), 1);
+    const ed = (T.edges || []).filter(([x, y]) => pos[x] && pos[y]).sort((p, q) => q[2] - p[2]).slice(0, 80).map(([x, y, w]) => { const p = pos[x], q = pos[y];
+      return `<path d="M${p[0].toFixed(0)},${p[1].toFixed(0)} Q${((p[0] + q[0]) * 0.18).toFixed(0)},${((p[1] + q[1]) * 0.18).toFixed(0)} ${q[0].toFixed(0)},${q[1].toFixed(0)}" stroke-opacity="${(0.05 + 0.2 * w / wmx).toFixed(2)}"/>`; }).join('');
+    const sp = Tp.filter((t) => pos[t.f]).map((t) => `<line x1="${pos[t.f][0].toFixed(0)}" y1="${pos[t.f][1].toFixed(0)}" x2="${pos[t.id][0].toFixed(0)}" y2="${pos[t.id][1].toFixed(0)}"/>`).join('');
+    const dots = Tp.map((t) => `<circle cx="${pos[t.id][0].toFixed(0)}" cy="${pos[t.id][1].toFixed(0)}" r="${(4 + 14 * Math.sqrt(t.n / mx)).toFixed(1)}" fill="${tkCol(t.m)}"/>`).join('');
+    const fd = F.map((f) => `<circle cx="${pos[f.id][0].toFixed(0)}" cy="${pos[f.id][1].toFixed(0)}" r="${(12 + 22 * Math.sqrt(f.n / mxF)).toFixed(1)}" fill="${tkCol(f.m)}" stroke="#fff" stroke-width="3"/>`).join('');
+    return `<svg class="pp-tk" viewBox="-330 -330 660 660" aria-hidden="true"><g class="pp-tk-e">${ed}</g><g class="pp-tk-s">${sp}</g>${dots}${fd}</svg>
+      <p class="pp-n">${F.length} Themenfelder (innen) · ${Tp.length} Themen (Ring) · Kreis = Aktivität, <span style="color:#d0581a">orange</span> wächst, <span style="color:#2a6db5">blau</span> schrumpft</p>`; },
   async angebote(c) { const H = await navJ('data/hub.json'); if (!H) return '';
     const st = { S: ['Bachelor, Master', '#3d6fb0'], W: ['Weiterbildung (CAS, DAS, MAS)', '#8fb0dc'], K: ['Kurse', '#d5e1f0'] }, cnt = { S: 0, W: 0, K: 0 }, fh = {};
     H.off.forEach((o) => { cnt[o[3]] = (cnt[o[3]] || 0) + 1; fh[o[0]] = (fh[o[0]] || 0) + 1; });
