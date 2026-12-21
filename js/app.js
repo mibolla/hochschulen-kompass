@@ -3711,6 +3711,15 @@ function paCard(o) {
 
 // ---------- Themen: ontology graph + topic radar (UC-FO-01, UC-FO-02; ADR-014; K-THM-01..04)
 let TK = null; const TKD = {};
+// project size × funder in a Schwerpunkt (UC-FO-02, V-05): five size classes, each column stacked by funder; legend = funder shares of all projects
+const TKS_SZ = ['< 25k', '25–100k', '100–300k', '0.3–1 Mio', '> 1 Mio'];
+function tksSize(p) {
+  const sz = p.sz || [], tot = sz.map((c) => Object.values(c).reduce((a, v) => a + v, 0)), mx = Math.max(1, ...tot);
+  if (!tot.some((v) => v)) return '<p class="muted small">Keine Beträge bekannt.</p>';
+  return `<div class="tks-sz" role="img" aria-label="Projekte nach Grösse und Geldgeber">${sz.map((c, k) => {
+    const segs = TK_FUND.filter(([g]) => c[g]).map(([g, col]) => [g, c[g], col]).concat(Object.entries(c).filter(([g]) => !TK_FUND.some((f) => f[0] === g)).map(([g, v]) => [g, v, '#c3cad1']));
+    return `<div class="tks-szc" data-tip="${esc(`${TKS_SZ[k]} CHF: ${fmt(tot[k])} Projekte${segs.length ? ` – ${segs.map(([g, v]) => `${g} ${fmt(v)}`).join(', ')}` : ''}`)}"><span class="tks-szb"><em>${tot[k] || ''}</em><span style="height:${(100 * tot[k] / mx).toFixed(0)}%">${segs.map(([, v, col]) => `<i style="flex:${v};background:${col}"></i>`).join('')}</span></span><small>${TKS_SZ[k]}</small></div>`; }).join('')}</div>`;
+}
 const TK_FUND = [['Innosuisse', '#3d7bbf'], ['SNF', '#d07a35'], ['EU', '#8a5cc4'], ['Bund', '#2f8a57'], ['Kantone, Gemeinden', '#b5476b'], ['Stiftungen, Private', '#c9a227'], ['Wirtschaft, Dritte', '#0a7ea4'], ['intern', '#6b4f3a'], ['andere', '#aab3bb'], ['unbekannt', '#d9dee3']];
 // trend colour: diverging, shrinking blue – grey – growing orange (K-THM-02)
 // trend colour in steps (user decision 21.12.2026): falling blue, rising orange to red; the breaks −40/−20/0/+20/+40/+80 %
@@ -4271,15 +4280,15 @@ function tkSub(b, d) {
     ${S.map(row).join('')}
     <p class="tk-note">▸ Klick auf einen Schwerpunkt (oder «alle aufklappen») zeigt Hochschulen, Geldgeber, Institute und neueste Projekte. Ein Objekt kann zu zwei Schwerpunkten gehören. Ohne Schwerpunkt: ${fmt(d.sub_rest)} Objekte (${fmt(100 * d.sub_rest / tot)} %).</p>`;
   const detail = (x) => { const p = x[5] || {}, fmx = Math.max(1, ...(p.fh || []).map((f) => f[1])), umx = Math.max(1, ...(p.units || []).map((u) => u[3])), fsum = (p.fund || []).reduce((a, f) => a + f[1], 0) || 1;
-    return `<div class="tks-d"><div><h4>Hochschulen</h4>${(p.fh || []).map((f) => `<div class="tks-b" data-tip="${esc(`${fk(f[0])} im Schwerpunkt «${x[1]}»: ${fmt(f[1])} Objekte (${fmt(100 * f[1] / x[2])} % des Schwerpunkts)${f[2] ? ` · Spezialisierung ${fmt(f[2], 1)}× – ${f[2] >= 1.2 ? 'stärker' : f[2] <= 0.8 ? 'schwächer' : 'etwa so stark'} vertreten als in ihrer gesamten Tätigkeit` : ''}`)}"><span>${signetImg(`org:${f[0]}`, 28) || ''}${esc(fk(f[0]))}</span><i><b style="width:${(100 * f[1] / fmx).toFixed(0)}%"></b></i><em>${fmt(f[1])}</em>${f[2] ? `<small style="color:${tkLqCol(f[2])}" title="Spezialisierung">${fmt(f[2], 1)}×</small>` : '<small></small>'}</div>`).join('')}</div>
-      <div><h4>Geldgeber der Projekte</h4><span class="tk-fb">${(p.fund || []).map(([g, v]) => `<i style="flex:${v};background:${(TK_FUND.find((z) => z[0] === g) || [, '#c3cad1'])[1]}" data-tip="${esc(`${g}: ${fmt(v)} Projekte`)}"></i>`).join('')}</span>
-        <p class="tks-fl">${(p.fund || []).map(([g, v]) => `<span><i style="background:${(TK_FUND.find((z) => z[0] === g) || [, '#c3cad1'])[1]}"></i>${esc(g)} ${fmt(100 * v / fsum)} %</span>`).join('')}</p>
-        ${p.chf?.[2] ? `<p class="tks-chf"><b>${fmt(p.chf[0] / 1e6, 1)} Mio. CHF</b> bewilligt · typisches Projekt ${fmt(p.chf[1] / 1e3)}'000 CHF <small>(Median aus ${fmt(p.chf[2])} Projekten mit Betrag)</small></p>` : ''}
-        <h4>Institute</h4>${(p.units || []).map((u) => `<div class="tks-b" data-uf="${esc(u[2])}"><span>${signetImg(`org:${u[2]}`, 28) || ''}<button type="button" class="pv-u tk-unb" data-lv="auto" data-v="${esc(u[1] || u[0])}">${esc(u[1] || u[0])}</button></span><i data-tip="${esc(`${u[1] || u[0]} (${fk(u[2])}): ${fmt(u[3])} Objekte im Schwerpunkt «${x[1]}»`)}"><b style="width:${(100 * u[3] / umx).toFixed(0)}%;background:#2f8a57"></b></i><em>${fmt(u[3])}</em><small></small></div>`).join('') || '<p class="muted small">keine Institute zugeordnet</p>'}</div>
-      <div><h4>Neueste Projekte</h4><ul class="tks-new">${(p.new || []).map((z, i) => `<li data-n="${i}" data-tip="${esc(`${z[1] || ''} · ${fk(z[6])}${z[2] ? ` · ${z[2]}` : ''}
+    return `<div class="tks-d"><div class="tks-fc"><h4>Hochschulen</h4>${(p.fh || []).map((f) => `<div class="tks-b" data-tip="${esc(`${fk(f[0])} im Schwerpunkt «${x[1]}»: ${fmt(f[1])} Objekte (${fmt(100 * f[1] / x[2])} % des Schwerpunkts)${f[2] ? ` · Spezialisierung ${fmt(f[2], 1)}× – ${f[2] >= 1.2 ? 'stärker' : f[2] <= 0.8 ? 'schwächer' : 'etwa so stark'} vertreten als in ihrer gesamten Tätigkeit` : ''}`)}"><span>${signetImg(`org:${f[0]}`, 28) || ''}${esc(fk(f[0]))}</span><i><b style="width:${(100 * f[1] / fmx).toFixed(0)}%"></b></i><em>${fmt(f[1])}</em>${f[2] ? `<small style="color:${tkLqCol(f[2])}" title="Spezialisierung">${fmt(f[2], 1)}×</small>` : '<small></small>'}</div>`).join('')}</div>
+      <div class="tks-ic"><h4>Institute</h4>${(p.units || []).map((u) => `<div class="tks-b" data-uf="${esc(u[2])}"><span>${signetImg(`org:${u[2]}`, 28) || ''}<button type="button" class="pv-u tk-unb" data-lv="auto" data-v="${esc(u[1] || u[0])}" title="${esc(u[1] || u[0])}">${esc(u[1] || u[0])}</button></span><i data-tip="${esc(`${u[1] || u[0]} (${fk(u[2])}): ${fmt(u[3])} Objekte im Schwerpunkt «${x[1]}»`)}"><b style="width:${(100 * u[3] / umx).toFixed(0)}%;background:#2f8a57"></b></i><em>${fmt(u[3])}</em><small></small></div>`).join('') || '<p class="muted small">keine Institute zugeordnet</p>'}
+        <h4 class="tks-nh">Neueste Projekte</h4><ul class="tks-new">${(p.new || []).map((z, i) => `<li data-n="${i}" data-tip="${esc(`${z[1] || ''} · ${fk(z[6])}${z[2] ? ` · ${z[2]}` : ''}
 ${z[0]}
 Klick öffnet das Projekt im Seitenfenster`)}"><span class="tk-y">${z[1] || ''}</span><span>${esc(z[0])}</span>${signetImg(`org:${z[6]}`, 28) || ''}</li>`).join('') || '<li class="muted small">keine Projekte</li>'}</ul>
-        <a class="tks-go" href="#/themenkarte/${x[0].replace(/^sp-/, '')}" hidden></a></div></div>`; };
+        <a class="tks-go" href="#/themenkarte/${x[0].replace(/^sp-/, '')}" hidden></a></div>
+      <div class="tks-rc"><h4>Geldgeber und Projektgrösse</h4>${tksSize(p)}
+        <p class="tks-fl">${(p.fund || []).map(([g, v]) => `<span><i style="background:${(TK_FUND.find((z) => z[0] === g) || [, '#c3cad1'])[1]}"></i>${esc(g)} ${fmt(100 * v / fsum)} %</span>`).join('')}</p>
+        ${p.chf?.[2] ? `<p class="tks-chf"><b>${fmt(p.chf[0] / 1e6, 1)} Mio. CHF</b> bewilligt · Median ${fmt(p.chf[1] / 1e3)}'000 CHF <small>· Betrag bekannt für ${fmt(p.chf[2])}${p.np ? ` von ${fmt(p.np)}` : ''} Projekten (v. a. Innosuisse, SNF, EU)</small></p>` : ''}</div></div>`; };
   b.addEventListener('click', (e) => { const oc = e.target.closest('.tki-c'); if (oc) { const r = b.querySelector(`.tks-r[data-i="${oc.dataset.open}"]`);
       if (r.getAttribute('aria-expanded') !== 'true') r.click(); r.scrollIntoView({ behavior: 'smooth', block: 'center' }); r.classList.add('tks-flash'); setTimeout(() => r.classList.remove('tks-flash'), 1400); return; }
     const li = e.target.closest('.tks-new li[data-n]'); if (li) { const x = S[+li.closest('.tks-x').previousElementSibling.dataset.i], z = x[5].new[+li.dataset.n]; openPersonProject(z, z[6], li); return; }

@@ -1893,3 +1893,25 @@ html .pv-ks .pv-k small { display: inline-flex; font-size: .68rem; color: var(--
 .tk-ch .ax { font-size: 13px; fill: #6b7883; }
 /* bar segment labels: one line, at least ~11px; hidden where they do not fit (21.12.2026, V-05) */
 .hl-s i { white-space: nowrap; font-size: .72rem; } .hl-s i.seg-x { color: transparent; }
+/* Schwerpunkt detail (21.12.2026): Hochschulen and Institute side by side on the left, funding + newest projects on the right; tighter rows */
+.tks-d { grid-template-columns: minmax(0, .8fr) minmax(0, 1.05fr) minmax(0, 1.25fr); gap: 22px; }
+@media (max-width: 1000px) { .tks-d { grid-template-columns: 1fr 1fr; } .tks-d .tks-rc { grid-column: 1 / -1; } }
+@media (max-width: 640px) { .tks-d { grid-template-columns: 1fr; } }
+.tks-d .tks-b { grid-template-columns: minmax(0, 1fr) 54px 30px 28px; gap: 6px; margin-bottom: 2px; min-height: 22px; }
+.tks-d .tks-ic .tks-b { grid-template-columns: minmax(0, 1fr) 54px 28px; }
+.tks-d .tks-ic .tks-b small { display: none; }
+.tks-d .tks-ic .tks-b > span { min-width: 0; }
+.tks-d .tks-ic .tk-unb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; text-align: left; }
+.tks-d .tks-b .signet { flex: none; }
+.tks-d .tks-rc h4:not(:first-child) { margin-top: 14px !important; }
+.tks-d .tks-new li { padding-top: 4px; padding-bottom: 4px; }
+/* Schwerpunkt: project size × funder columns (21.12.2026) */
+.tks-sz { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 2px 0 6px; }
+.tks-szc { display: flex; flex-direction: column; align-items: stretch; cursor: default; }
+.tks-szb { height: 74px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.tks-szb em { font: 600 .74rem var(--fd); font-style: normal; color: #3d4b57; margin-bottom: 2px; }
+.tks-szb > span { width: 100%; max-width: 46px; min-height: 2px; display: flex; flex-direction: column-reverse; gap: 1px; border-radius: 4px 4px 0 0; overflow: hidden; }
+.tks-szb > span i { display: block; min-height: 2px; }
+.tks-szc small { text-align: center; font-size: .7rem; color: #6b7883; border-top: 1px solid #d9dee3; padding-top: 3px; white-space: nowrap; }
+.tks-szc:hover .tks-szb > span { filter: brightness(1.08); }
+.tks-d .tks-ic .tks-nh { margin-top: 14px !important; } .tks-d .tks-ic .tks-new li { font-size: .78rem; }
