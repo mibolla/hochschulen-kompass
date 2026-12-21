@@ -1869,3 +1869,17 @@ html.gs-on .st-fh { top: 100px; } html.gs-on #tk-d { scroll-margin-top: 120px; }
 .tk-win .tk-play { width: 24px; height: 24px; border-radius: 50%; border: 1px solid #e3cbd4; background: #fff; color: #8d2f50; font-size: .62rem; line-height: 1; cursor: pointer; padding: 0; }
 .tk-win .tk-play:hover { background: #f6eef1; } .tk-win .tk-wr { width: 180px; accent-color: #8d2f50; } .tk-win .tk-wl { font-weight: 600; color: #1b2a3a; font-variant-numeric: tabular-nums; min-width: 118px; } .tk-win small { color: #8b97a1; font-style: italic; }
 .tk-svg .tk-n circle { transition: fill .45s ease; }
+/* person card, compact (21.12.2026): header in three columns (no overlap), tighter tree, facts as one slim row instead of grey tiles */
+html .pv-h { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 10px; }
+html .pv-av { width: 40px; height: 40px; font-size: .92rem; } html .pv-nm { min-width: 0; } html .pv-nm h3 { margin: 0; line-height: 1.2; }
+html .pv-nm > span { display: block; font-size: .78rem; line-height: 1.3; color: var(--muted); overflow-wrap: anywhere; }
+html .pv-prof { white-space: nowrap; padding: 3px 9px; font-size: .72rem; align-self: start; }
+html .pv-steps, html .sp .pe-card .pv-steps { margin: 8px 0 6px; gap: 0; }
+html .pv-steps .pv-u { padding: 1px 6px 1px 4px; } html .pv-steps .pv-u b { font-size: .78rem; line-height: 1.25; } html .pv-steps .pv-u .pkc-ic { width: 18px; height: 18px; padding: 3px; }
+html .pv-steps li:not(:first-child)::before { top: -4px; height: 13px; }
+html .pv-ks, html .sp .pe-card .pv-ks { display: flex; flex-wrap: wrap; gap: 4px 0; margin: 4px 0 10px; padding: 6px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+html .pv-ks .pv-k, html .sp .pe-card .pv-k { background: none; padding: 0 12px; border-radius: 0; gap: 5px; border-left: 1px solid var(--line); align-items: center; }
+html .pv-ks .pv-k:first-child { border-left: 0; padding-left: 2px; } html .pv-ks .pv-k > .pkc-ic { width: 13px; height: 13px; color: #8b97a1; }
+html .pv-ks .pv-k span { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; }
+html .pv-ks .pv-k b, html .sp .pe-card .pv-k b, html .sp .pe-card .pv-k:nth-child(n+3) b { display: inline; font: 700 .84rem/1.2 var(--fd); }
+html .pv-ks .pv-k small { display: inline-flex; font-size: .68rem; color: var(--muted); }
