@@ -1685,3 +1685,12 @@ body.sp-on #main .wrap:not(.wrap .wrap), body.sp-on .topbar-in { margin-left: ma
 .tki-lq { position: relative; display: block; height: 7px; border-radius: 4px; background: linear-gradient(90deg, #8fb8ea, #eceff2 50%, #f0a070); }
 .tki-lq u { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: #8b97a1; } .tki-lq i { position: absolute; top: -3px; width: 13px; height: 13px; margin-left: -6px; border-radius: 50%; background: var(--hc); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--hc); }
 .tks-flash { animation: tksfl 1.4s ease; } @keyframes tksfl { 0%, 60% { background: #efe2f4; } 100% { background: transparent; } }
+/* offer panel: lean */
+.an-st-i { display: inline-block; font-size: .62rem; padding: 1px 6px; margin-right: 4px; vertical-align: 1px; }
+.sp .an-k b { font-size: 1rem; } .sp .an-desc.clamp { max-height: 7.4em; } .sp .an-desc p { margin: 0 0 6px; font-size: .84rem; line-height: 1.5; }
+.an-miss { font-size: .74rem; color: #7a5a1e; background: #fbf5e6; border-radius: 7px; padding: 6px 9px; margin: 10px 0 4px; }
+.sp .an-links { margin: 6px 0 0; font-size: .78rem; } .sp .an-links a { margin-right: 10px; }
+/* Themenkarte: visible selection with a way out */
+.tk-sel { display: inline-flex; align-items: center; gap: 8px; padding: 3px 4px 3px 12px; border-radius: 999px; background: #f4ecf7; border: 1px solid #d9c3e3; font-size: .78rem; color: #4a2a56; }
+.tk-sel b { color: #8a3b8f; } .tk-sel button { border: 0; background: #8a3b8f; color: #fff; font: 600 .72rem var(--fb, inherit); padding: 3px 10px; border-radius: 999px; cursor: pointer; } .tk-sel button:hover { background: #6d2c72; }
+.tk-sel[hidden] { display: none; } .tk-svg.has-sel { cursor: default; }
