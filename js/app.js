@@ -3675,8 +3675,14 @@ function pkCard(f, k, d) {
     clearTimeout(timer); clearTimeout(hideT); hideT = setTimeout(hide, 180); });
   document.addEventListener('focusin', (e) => { const t = target(e.target); if (t && t !== cur) { cur = t; show(t); } });
   document.addEventListener('focusout', () => { hideT = setTimeout(hide, 180); });
-  document.addEventListener('click', (e) => { const t = e.target.closest?.('[data-go]'); if (t) { hide(); location.hash = t.dataset.go; } });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); else if (e.key === 'Enter' && e.target.dataset?.go) location.hash = e.target.dataset.go; });
+  // a person name without its own link (data-pn, e.g. the people of an FH project) behaves like a person link: side card,
+  // on the persons page itself (outside a side panel) the page; other targets go to their page
+  const goTo = (t) => { hide(); const g = t.dataset.go;
+    if (g.startsWith('#/personen/') && !(location.hash.startsWith('#/personen') && !t.closest('.sp'))) {
+      const [f, ...r] = g.slice('#/personen/'.length).split('/'); if (f && r.length) { personDrawer(f, decodeURIComponent(r.join('/')), t); return; } }
+    location.hash = g; };
+  document.addEventListener('click', (e) => { const t = e.target.closest?.('[data-go]'); if (t && t.dataset.go.startsWith('#')) { e.preventDefault(); goTo(t); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); else if (e.key === 'Enter' && e.target.dataset?.go?.startsWith('#')) goTo(e.target); });
   addEventListener('hashchange', hide); addEventListener('scroll', () => { if (!box.hidden) hide(); }, { passive: true, capture: true });
 }
 
