@@ -281,7 +281,7 @@ function pageHome() {
       <div class="h2o-top"><p class="eyebrow">Offene Daten · ${currentOrgs().length} FH · seit 2000</p>
         <div class="search sm"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2"/></svg>
           <input id="q" type="search" placeholder="Suchen: HSLU, Design …" autocomplete="off" aria-label="Hochschule oder Fachbereich suchen"><div class="results" id="res" hidden></div></div></div>
-      <h1>Die Fachhochschulen der Schweiz in acht Perspektiven</h1>
+      <h1>Die Fachhochschulen der Schweiz in zehn Perspektiven</h1>
       <p class="lead">Offene Daten seit 2000, vergleichbar über Hochschulen, Themen, Regionen und Jahre – jede Zahl mit Quelle.</p>
       ${homeHub()}
     </div><div class="h2o-r"><div id="hmap" class="hmap"></div><div id="hktr" class="hktr" hidden></div><div id="hfh" class="hfh"></div>
@@ -2687,6 +2687,7 @@ function navPop(n) {
 const HX = [ // id, row (t = top, b = bottom), verb, inward flow, teaser
   ['nachwuchs', 't', 'zieht an', true, 'Woher kommen die Studierenden von morgen? Maturitäten, Lehre und Übergänge je Kanton – und was das BFS bis 2035 erwartet.'],
   ['themen', 't', 'lehrt in', false, 'Zwölf Fachbereiche von Technik bis Gesundheit: Wo wächst die Nachfrage, welche Hochschule ist wo stark?'],
+  ['themenkarte', 't', 'arbeitet an', false, 'Von KI bis Pflege: Welche Themen bearbeiten die Fachhochschulen in Projekten, Studium und Weiterbildung – und wer arbeitet woran?'],
   ['projekte', 't', 'forscht in', false, 'Tausende Bundesprojekte mit FH-Beteiligung seit 2000 – mit Geldgebern, Partnern und Ergebnissen.'],
   ['personen', 'b', 'beschäftigt', false, 'Wer arbeitet wo? Personen mit Departement, Institut, Kompetenzzentrum und Campus – und den Projekten, an denen sie beteiligt sind.'],
   ['organisation', 'b', 'gliedert sich in', false, 'Departemente, Schulen und Institute: Wie ist jede Fachhochschule aufgebaut?'],
@@ -2695,11 +2696,240 @@ const HX = [ // id, row (t = top, b = bottom), verb, inward flow, teaser
   ['angebote', 'b', 'bietet an', false, 'Bachelor, Master und Weiterbildung: Was kann man wo studieren – nach Hochschule, Departement und Thema, mit Link zur offiziellen Seite.'],
   ['strategien', 't', 'verfolgt', true, 'Was wollen Bund, Kantone und Fachhochschulen erreichen? Ziele mit Zahl, was daraus wurde – und wie gut die BFS-Prognosen trafen.']];
 // cross-links between perspectives (shown faintly, lit when one of the two is active): the data are linked with each other
-const HXR = [['projekte', 'partner'], ['projekte', 'personen'], ['personen', 'organisation'], ['projekte', 'finanzierung'], ['themen', 'projekte'], ['nachwuchs', 'themen'], ['partner', 'personen'], ['organisation', 'finanzierung'], ['strategien', 'finanzierung'], ['strategien', 'nachwuchs'], ['angebote', 'themen'], ['angebote', 'nachwuchs']];
+const HXR = [['themenkarte', 'projekte'], ['themenkarte', 'angebote'], ['themenkarte', 'themen'], ['projekte', 'partner'], ['projekte', 'personen'], ['personen', 'organisation'], ['projekte', 'finanzierung'], ['themen', 'projekte'], ['nachwuchs', 'themen'], ['partner', 'personen'], ['organisation', 'finanzierung'], ['strategien', 'finanzierung'], ['strategien', 'nachwuchs'], ['angebote', 'themen'], ['angebote', 'nachwuchs']];
+// ---------- Landing page prototypes (UC-EI-01, M-01, M-11, navigation.html «Folgerungen»):
+// #/start2 «Wer – Was – Worüber»: actors → activities → lenses, bands with real counts, a lens (Thema, Kanton, Zeitraum)
+// recomputes every number, and a rotating real example (project or partner) lights up its path through the columns.
+// #/start3 question-led entry: questions from the use cases, each with a live answer and its path in the same schematic.
+let HUB = null; const WXT = {};
+async function hubData() {
+  await Promise.all([loadOrg(), loadGeo()]);
+  HUB ??= await fetch('data/hub.json').then((r) => r.json());
+  PART ??= await fetch('data/partner.json').then((r) => r.json());
+  if (!HUB._byP) {
+    const m = PART.projekte.map(() => []); PART.orgs.forEach((o) => o.p.forEach((i) => m[i]?.push(o))); HUB._byP = m;
+    HUB._ti = Object.fromEntries(HUB.t.map((x, i) => [x[0], i]));
+    const kt = {}; ORG.einheiten.filter((u) => !u.hist).forEach((u) => (u.standorte || []).forEach((s) => { const k = GEO?.orte?.[s]?.kt; if (k) (kt[u.fh] ??= new Set()).add(k); })); HUB._fhKt = kt;
+  }
+  return HUB;
+}
+const wxY = () => new Date().getFullYear();
+// subset for a lens L = { t: topic index or -1, kt: canton or '', per: 0 | 5 | 10 (last years), fh: FH id or '' }
+function wxSub(L) {
+  const H = HUB, P = PART.projekte, fhs = new Set(currentOrgs().map((o) => o.id)), y0 = L.per ? wxY() - L.per + 1 : 0;
+  const pi = [];
+  P.forEach((q, i) => {
+    if (L.t >= 0 && !H.pt[i].includes(L.t)) return; if (y0 && +q[4] < y0) return; if (L.fh && !q[3].includes(L.fh)) return;
+    if (L.kt && !(H._byP[i].some((o) => o.kt === L.kt) || q[3].some((f) => H._fhKt[f]?.has(L.kt)))) return; pi.push(i);
+  });
+  const fh = new Map(), pa = new Map(), gg = new Map(); let chf = 0, fhL = 0, paL = 0;
+  pi.forEach((i) => { const q = P[i]; chf += +q[5] || 0;
+    q[3].forEach((f) => { if (fhs.has(f)) { fh.set(f, (fh.get(f) || 0) + 1); fhL++; } });
+    H._byP[i].forEach((o) => { pa.set(o, (pa.get(o) || 0) + 1); paL++; });
+    const g = q[6] || 'unbekannt', x = gg.get(g) || [0, 0]; x[0]++; x[1] += +q[5] || 0; gg.set(g, x); });
+  const off = H.off.filter((o) => (L.t < 0 || o[2].includes(L.t)) && (!L.kt || o[1] === L.kt) && (!L.fh || `org:${o[0]}` === L.fh));
+  const tc = new Map(); pi.forEach((i) => H.pt[i].forEach((t) => { if (H.t[t][2] >= 0) tc.set(t, (tc.get(t) || 0) + 1); }));
+  const kc = new Map(); pa.forEach((n, o) => { if (o.kt) kc.set(o.kt, (kc.get(o.kt) || 0) + 1); });
+  const yc = {}; pi.forEach((i) => { const y = +P[i][4]; if (y >= 2000) yc[y] = (yc[y] || 0) + 1; });
+  const units = ORG.einheiten.filter((u) => !u.hist && fhs.has(u.fh) && (!L.fh || u.fh === L.fh) && (!L.kt || (u.standorte || []).some((s) => GEO?.orte?.[s]?.kt === L.kt))).length;
+  const PF = H.pers.fh, sumP = (k) => Object.entries(PF).filter(([f]) => !L.fh || `org:${f}` === L.fh).reduce((a, [, x]) => a + x[k], 0);
+  const pers = L.t >= 0 || L.per ? null : L.kt ? (H.pers.kt[L.kt] || 0) : sumP(0), persP = L.t >= 0 || L.kt || L.per ? null : sumP(1);
+  return { pi, fh, pa, gg, chf, fhL, paL, off, tc, kc, yc, units, pers, persP };
+}
+const WXN = { // node → [NAV id for icon/colour, label, href]
+  fh: ['hochschulen', 'Hochschulen', '#/hochschulen'], unit: ['organisation', 'Departemente und Institute', '#/organisation'], pers: ['personen', 'Personen', '#/personen'],
+  pa: ['partner', 'Partner', '#/partner'], gg: ['finanzierung', 'Geldgeber', '#/finanzierung'],
+  pj: ['projekte', 'Forschungsprojekte', '#/projekte'], an: ['angebote', 'Studium und Weiterbildung', '#/angebote'], chf: ['finanzierung', 'Bewilligte Projektmittel', '#/finanzierung'],
+  th: ['themenkarte', 'Themen', '#/themenkarte'], kt: ['nachwuchs', 'Kantone', '#/partner'], zt: ['strategien', 'Zeit', '#/projekte'],
+};
+const WXB = [['fh', 'pj'], ['fh', 'an'], ['unit', 'an'], ['pers', 'pj'], ['pa', 'pj'], ['gg', 'pj'], ['gg', 'chf'], ['pj', 'th'], ['pj', 'kt'], ['pj', 'zt'], ['an', 'th'], ['an', 'kt']];
+function wxCard(k) { const N = Object.fromEntries(NAV.map((n) => [n.id, n])), [nid, l, h] = WXN[k];
+  return `<a class="wx-n" data-n="${k}" href="${h}" style="--c:${N[nid]?.c || '#1f5fa8'}"><span class="hx-ic">${N[nid]?.ic || ''}</span><span class="wx-tx"><b class="wx-v">…</b><span class="wx-l">${l}</span><small class="wx-s"></small></span></a>`; }
+function wxSchema(mini) {
+  return `<div class="wx-g${mini ? ' mini' : ''}"><svg class="wx-svg" aria-hidden="true"></svg>
+    <div class="wx-col"><h4>Wer <small>Akteure</small></h4>${['fh', 'unit', 'pers', 'pa', 'gg'].map(wxCard).join('')}</div>
+    <div class="wx-col"><h4>Was <small>Tätigkeiten</small></h4>${['pj', 'an', 'chf'].map(wxCard).join('')}</div>
+    <div class="wx-col"><h4>Worüber <small>Linsen</small></h4>${['th', 'kt', 'zt'].map(wxCard).join('')}</div></div>`;
+}
+function wxTopicOpts(sel, allLabel = 'alle Themen') {
+  const T = HUB.t; return `<option value="-1">${allLabel}</option>${T.map((x, i) => [x, i]).filter(([x]) => x[2] < 0).map(([f, fi]) => `<optgroup label="${esc(f[1])}"><option value="${fi}"${sel === fi ? ' selected' : ''}>${esc(f[1])} (ganzes Feld)</option>${T.map((x, i) => [x, i]).filter(([x]) => x[2] === fi).sort((a, b) => a[0][1].localeCompare(b[0][1], 'de')).map(([x, i]) => `<option value="${i}"${sel === i ? ' selected' : ''}>${esc(x[1])}</option>`).join('')}</optgroup>`).join('')}`;
+}
+const wxKtOpts = (sel, allLabel = 'alle Kantone') => `<option value="">${allLabel}</option>${[...KT_NR].sort().map((k) => `<option${sel === k ? ' selected' : ''}>${k}</option>`).join('')}`;
+// numbers, sublines and bands of the schematic for a subset S
+function wxFill(root, S, L) {
+  const set = (k, v, sub) => { const n = root.querySelector(`[data-n="${k}"]`); if (!n) return; const b = $('.wx-v', n), to = v == null ? null : +v;
+    const tok = (b._tok = {});
+    if (to == null) { b.textContent = '–'; b.dataset.v = 0; } else { const from = +(b.dataset.v || 0), t0 = performance.now(); b.dataset.v = to;
+      const st = (t) => { if (b._tok !== tok) return; const e = Math.min(1, (t - t0) / 600), x = from + (to - from) * (1 - Math.pow(1 - e, 3)); b.textContent = k === 'chf' ? chfR(x).replace('CHF ', '') : fmt(Math.round(x)); if (e < 1 && b.isConnected) requestAnimationFrame(st); }; requestAnimationFrame(st); }
+    $('.wx-s', n).innerHTML = sub || ''; };
+  const firms = [...S.pa.keys()].filter((o) => o.t === 'Firma').length, ggTop = [...S.gg].sort((a, b) => b[1][1] - a[1][1]).slice(0, 2).map(([g]) => g).join(', ');
+  const offG = (g) => S.off.filter((o) => o[3] === g).length;
+  set('fh', S.fh.size, `${fmt(S.fhL)} Projektbeteiligungen`);
+  set('unit', S.units, L.t >= 0 ? 'nicht nach Thema' : 'aktuelle Struktur');
+  set('pers', S.pers, S.pers == null ? (L.per ? 'Stand heute' : 'nicht nach Thema') : S.persP != null ? `${fmt(S.persP)} mit Bundesprojekten` : 'nach Campus');
+  set('pa', S.pa.size, `${fmt(firms)} Firmen`);
+  set('gg', S.gg.size, ggTop);
+  set('pj', S.pi.length, 'ARAMIS, mit Partnern');
+  set('an', S.off.length, `${fmt(offG('S'))} Studium · ${fmt(offG('W'))} Weiterbildung`);
+  set('chf', S.chf, 'CHF, ganze Projekte');
+  const chip = (attr, v, l, n) => `<button type="button" class="wx-chip" data-${attr}="${v}">${esc(l)} <i>${fmt(n)}</i></button>`;
+  const tN = root.querySelector('[data-n="th"]'), kN = root.querySelector('[data-n="kt"]'), zN = root.querySelector('[data-n="zt"]');
+  if (tN) { $('.wx-v', tN).textContent = fmt(S.tc.size); $('.wx-s', tN).innerHTML = [...S.tc].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([t, n]) => chip('t', t, HUB.t[t][1], n)).join(''); }
+  if (kN) { $('.wx-v', kN).textContent = fmt(S.kc.size); $('.wx-s', kN).innerHTML = [...S.kc].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, n]) => chip('kt', k, k, n)).join(''); }
+  if (zN) { const Y = wxY(), ys = Array.from({ length: Y - 2000 + 1 }, (_, i) => 2000 + i), mx = Math.max(1, ...ys.map((y) => S.yc[y] || 0));
+    $('.wx-v', zN).textContent = '2000–' + String(Y).slice(2);
+    $('.wx-s', zN).innerHTML = `<span class="wx-spark">${ys.map((y) => `<i style="height:${(100 * (S.yc[y] || 0) / mx).toFixed(0)}%" title="${y}: ${fmt(S.yc[y] || 0)} Projekte"></i>`).join('')}</span>`; }
+  root._bands = { 'fh>pj': [S.fhL, `${fmt(S.fhL)} Beteiligungen von Hochschulen an Projekten`], 'fh>an': [S.off.length, `${fmt(S.off.length)} Angebote`],
+    'unit>an': [S.off.filter((o) => o[4]).length, `${fmt(S.off.filter((o) => o[4]).length)} Angebote mit Departement`],
+    'pers>pj': [S.persP || 0, S.persP ? `${fmt(S.persP)} Personen mit Bundesprojekten (ARAMIS)` : 'nach dieser Linse nicht verfügbar'],
+    'pa>pj': [S.paL, `${fmt(S.paL)} Beteiligungen von Partnern`], 'gg>pj': [S.pi.length, `${fmt(S.pi.length)} Projekte, je ein Geldgeber`],
+    'gg>chf': [S.pi.length, `${chfR(S.chf)} bewilligt`] };
+  wxBands(root);
+}
+function wxBands(root) {
+  const g = $('.wx-g', root), svg = $('.wx-svg', root); if (!g || !svg) return; const R = g.getBoundingClientRect();
+  const B = root._bands || {}, mx = Math.max(1, ...Object.values(B).map((x) => x[0])), c = (k) => getComputedStyle(root.querySelector(`[data-n="${k}"]`)).getPropertyValue('--c');
+  svg.setAttribute('viewBox', `0 0 ${R.width} ${R.height}`); svg.setAttribute('width', R.width); svg.setAttribute('height', R.height);
+  const box = (k) => root.querySelector(`[data-n="${k}"]`).getBoundingClientRect(), slot = (list, k, me) => { const L2 = list.filter((x) => x !== undefined), i = L2.indexOf(me); return L2.length < 2 ? 0.5 : 0.25 + 0.5 * i / (L2.length - 1); };
+  const inc = (k) => WXB.filter(([, b]) => b === k).map(([a]) => a).sort((x, y) => box(x).top - box(y).top), out = (k) => WXB.filter(([a]) => a === k).map(([, b]) => b).sort((x, y) => box(x).top - box(y).top);
+  svg.innerHTML = WXB.map(([a, b]) => { const A = box(a), Bb = box(b);
+    const x1 = A.right - R.left, y1 = A.top + A.height * slot(out(a), a, b) - R.top, x2 = Bb.left - R.left, y2 = Bb.top + Bb.height * slot(inc(b), b, a) - R.top, dx = (x2 - x1) / 2, d = `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`;
+    const v = B[`${a}>${b}`]; if (!v) return `<path class="wx-lk" data-a="${a}" data-b="${b}" d="${d}"/>`;
+    const w = v[0] ? 2 + 16 * Math.sqrt(v[0] / mx) : 1; return `<path class="wx-bd${v[0] ? '' : ' off'}" data-a="${a}" data-b="${b}" d="${d}" style="stroke:${c(a)};stroke-width:${w.toFixed(1)}px"><title>${esc(v[1])}</title></path>`; }).join('');
+}
+function wxLight(root, ks) {
+  const on = new Set(ks || []); root.classList.toggle('lit', on.size > 0);
+  root.querySelectorAll('.wx-n').forEach((n) => n.classList.toggle('on', on.has(n.dataset.n)));
+  root.querySelectorAll('.wx-svg path').forEach((p) => p.classList.toggle('on', on.has(p.dataset.a) && on.has(p.dataset.b)));
+}
+// ---- A + B: page #/start2
+async function pageStart2() {
+  pageHome();
+  const host = $('.hx')?.parentElement; if (!host) return;
+  $('.hx-tease')?.remove(); $('.hx').outerHTML = '<div id="wx" class="wx"><p class="muted small">Lädt …</p></div>';
+  $('.h2o-l h1').textContent = 'Wer macht was – und worüber?';
+  $('.h2o-l .lead').innerHTML = 'Hochschulen, Personen und Partner <b>tun</b> etwas: forschen, lehren, weiterbilden. Jede Linse – Thema, Kanton, Zeitraum – zeigt dasselbe Netz aus einem anderen Blickwinkel.';
+  await hubData(); const root = $('#wx'); if (!root) return;
+  const L = { t: -1, kt: '', per: 0, fh: '' };
+  root.innerHTML = `<div class="wx-lens"><span class="wx-ll">Linse</span>
+      <label>Thema <select data-k="t">${wxTopicOpts(-1)}</select></label>
+      <label>Kanton <select data-k="kt">${wxKtOpts('')}</select></label>
+      <span class="seg" role="group" aria-label="Zeitraum">${[[0, 'seit 2000'], [10, '10 Jahre'], [5, '5 Jahre']].map(([v, l]) => `<button type="button" data-per="${v}" aria-pressed="${!v}">${l}</button>`).join('')}</span>
+      <button type="button" class="wx-reset" hidden>× Linse aufheben</button></div>
+    ${wxSchema(false)}
+    <div class="wx-ex"><div class="wx-ex-h"><span class="eyebrow">Ein Beispiel aus den Daten</span><span class="wx-ex-nav"><button type="button" data-ex="-1" aria-label="voriges Beispiel">‹</button><button type="button" data-ex="1" aria-label="nächstes Beispiel">›</button></span></div><div class="wx-ex-b"></div></div>`;
+  let S, ex = [], ei = 0, timer = null, paused = false;
+  const update = () => {
+    S = wxSub(L); wxFill(root, S, L);
+    $('.wx-reset', root).hidden = L.t < 0 && !L.kt && !L.per;
+    root.querySelectorAll('[data-per]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.per === L.per));
+    $('[data-k="t"]', root).value = L.t; $('[data-k="kt"]', root).value = L.kt;
+    // examples: big projects with partners and a funder, alternating with the most active partner companies
+    const pj = S.pi.filter((i) => HUB._byP[i].length >= 2 && PART.projekte[i][6]).sort((a, b) => (+PART.projekte[b][5] || 0) - (+PART.projekte[a][5] || 0)).slice(0, 24);
+    const fi = [...S.pa].filter(([o]) => o.t === 'Firma').sort((a, b) => b[1] - a[1]).slice(0, 12).map(([o]) => o);
+    ex = []; for (let k = 0; k < Math.max(pj.length, fi.length); k++) { if (pj[k] != null) ex.push(['p', pj[k]]); if (k % 2 === 1 && fi[k >> 1]) ex.push(['f', fi[k >> 1]]); }
+    ei = 0; showEx();
+  };
+  const sat = (html, ang, r, cls = '') => { const x = 50 + r * Math.cos(ang), y = 50 + r * 1.05 * Math.sin(ang); return [`<span class="wx-sat ${cls}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%">${html}</span>`, x, y]; };
+  const star = (center, sats) => { const pts = sats.map((s, i) => sat(s[0], -Math.PI / 2 + (2 * Math.PI * i) / sats.length, 40, s[1]));
+    return `<div class="wx-star"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${pts.map(([, x, y]) => `<line x1="50" y1="50" x2="${x}" y2="${y}"/>`).join('')}</svg>${pts.map((p) => p[0]).join('')}<span class="wx-ctr">${center}</span></div>`; };
+  const lg = (o) => (o.logo ? `<img src="${esc(o.logo)}" alt="" class="${o.logo_hell ? 'dark' : ''}">` : `<b>${esc((o.n || '').slice(0, 2))}</b>`);
+  function showEx() {
+    const b = $('.wx-ex-b', root); if (!b) return; const e = ex[ei % Math.max(1, ex.length)];
+    if (!e) { b.innerHTML = '<p class="muted small">Für diese Linse gibt es kein Beispiel mit Partnern.</p>'; wxLight(root, []); return; }
+    if (e[0] === 'p') { const i = e[1], q = PART.projekte[i], ps = HUB._byP[i].slice(0, 3), t = HUB.pt[i].find((x) => HUB.t[x][2] >= 0), fhs = q[3].filter((f) => orgById(f));
+      b.innerHTML = `${star(`<b>Projekt</b>${esc((q[2] || '').split(/\s[-–:]\s/)[0].slice(0, 34))}`, [...fhs.slice(0, 2).map((f) => [signetImg(f, 30) || esc(orgById(f).kurz), 'fh']), ...ps.map((o) => [lg(o), 'pa']), [esc(q[6] || '–'), 'gg'], [q[4], 'zt'], ...(t != null ? [[esc(HUB.t[t][1]), 'th']] : [])])}
+        <div class="wx-ex-t"><b>${esc(q[2])}</b><p>${esc(fhs.map((f) => orgById(f).kurz).join(' und '))} forschen ${q[4] ? `seit ${q[4]} ` : ''}mit ${esc(HUB._byP[i].slice(0, 3).map((o) => (o.n || '').replace(/&amp;/g, '&')).join(', '))}${HUB._byP[i].length > 3 ? ` und ${HUB._byP[i].length - 3} weiteren` : ''}. ${q[6] ? `Geldgeber: ${esc(q[6])}${q[5] ? `, ${chfR(+q[5])}` : ''}${/\.$/.test(chfR(+q[5] || 0)) && q[5] ? '' : '.'}` : ''}${t != null ? ` Thema: ${esc(HUB.t[t][1])}.` : ''}</p>
+        <p class="wx-ex-go"><button type="button" class="btn" data-open-p="${i}">Projekt ansehen</button><span class="small muted">So läuft der Weg: Hochschule → Projekt → Partner, Geldgeber, Thema, Jahr</span></p></div>`;
+      wxLight(root, ['fh', 'pj', 'pa', 'gg', 'chf', 'zt', ...(t != null ? ['th'] : [])]);
+    } else { const o = e[1], P = o.p.map((i) => PART.projekte[i]), F = new Map(), G = new Map(), T = new Map();
+      P.forEach((q) => { q[3].forEach((f) => F.set(f, (F.get(f) || 0) + 1)); if (q[6]) G.set(q[6], (G.get(q[6]) || 0) + 1); });
+      o.p.forEach((i) => HUB.pt[i].forEach((t) => { if (HUB.t[t][2] >= 0) T.set(t, (T.get(t) || 0) + 1); }));
+      const fh = [...F].sort((a, b) => b[1] - a[1]).map(([f]) => f).filter((f) => orgById(f)), tt = [...T].sort((a, b) => b[1] - a[1])[0]?.[0], gg = [...G].sort((a, b) => b[1] - a[1])[0]?.[0];
+      b.innerHTML = `${star(`${lg(o)}<span>${esc((o.n || '').replace(/&amp;/g, '&').slice(0, 30))}</span>`, [...fh.slice(0, 3).map((f) => [signetImg(f, 30) || esc(orgById(f).kurz), 'fh']), [`${fmt(o.p.length)} Projekte`, 'pj'], ...(o.kt ? [[o.kt, 'kt']] : []), ...(gg ? [[esc(gg), 'gg']] : []), ...(tt != null ? [[esc(HUB.t[tt][1]), 'th']] : [])])}
+        <div class="wx-ex-t"><b>${esc((o.n || '').replace(/&amp;/g, '&'))}</b><p>${o.ort ? `Sitz ${esc(o.ort)}${o.kt ? ` ${o.kt}` : ''}. ` : ''}${fmt(o.p.length)} Projekte mit ${esc(fh.slice(0, 4).map((f) => orgById(f).kurz).join(', '))}${gg ? `, meist finanziert von ${esc(gg)}` : ''}.${tt != null ? ` Häufigstes Thema: ${esc(HUB.t[tt][1])}.` : ''}</p>
+        <p class="wx-ex-go"><a class="btn" href="#/partner/${encodeURIComponent(o.id)}">Partner ansehen</a><span class="small muted">So läuft der Weg: Partner → Projekte → Hochschulen, Geldgeber, Thema, Kanton</span></p></div>`;
+      wxLight(root, ['pa', 'pj', 'fh', 'gg', ...(o.kt ? ['kt'] : []), ...(tt != null ? ['th'] : [])]);
+    }
+  }
+  const tick = () => { clearInterval(timer); if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; timer = setInterval(() => { if (!root.isConnected) { clearInterval(timer); return; } if (!paused) { ei = (ei + 1) % Math.max(1, ex.length); showEx(); } }, 7000); };
+  root.addEventListener('change', (e) => { const k = e.target.dataset.k; if (!k) return; L[k] = k === 't' ? +e.target.value : e.target.value; update(); tick(); });
+  root.addEventListener('click', (e) => {
+    const p = e.target.closest('[data-per]'), c = e.target.closest('.wx-chip'), x = e.target.closest('[data-ex]'), op = e.target.closest('[data-open-p]');
+    if (p) { L.per = +p.dataset.per; update(); tick(); }
+    else if (c) { e.preventDefault(); if (c.dataset.t) L.t = +c.dataset.t; if (c.dataset.kt) L.kt = c.dataset.kt; update(); tick(); }
+    else if (x) { ei = (ei + (+x.dataset.ex) + ex.length) % Math.max(1, ex.length); showEx(); tick(); }
+    else if (op) openPaProject(+op.dataset.openP);
+    else if (e.target.closest('.wx-reset')) { Object.assign(L, { t: -1, kt: '', per: 0 }); update(); tick(); }
+  });
+  const exEl = $('.wx-ex', root); exEl.addEventListener('mouseenter', () => { paused = true; }); exEl.addEventListener('mouseleave', () => { paused = false; });
+  // hovering a card lights its bands
+  root.addEventListener('mouseover', (e) => { const n = e.target.closest('.wx-n'); if (!n || e.target.closest('.wx-ex')) return; const k = n.dataset.n; wxLight(root, [k, ...WXB.filter((b) => b.includes(k)).flat()]); paused = true; });
+  $('.wx-g', root).addEventListener('mouseleave', () => { paused = false; showEx(); });
+  addEventListener('resize', () => root.isConnected && wxBands(root));
+  update(); tick();
+}
+// ---- D: page #/start3, question-led entry
+const WQ = [
+  { q: 'Welche Firmen forschen mit den Fachhochschulen zu', sel: 't', def: 'ko-ki-machine-learning', path: ['th', 'pj', 'pa'],
+    a: (S) => { const F = [...S.pa].filter(([o]) => o.t === 'Firma').sort((a, b) => b[1] - a[1]); return `<b>${fmt(F.length)} Firmen</b> in ${fmt(S.pi.length)} Projekten – am häufigsten ${esc(F.slice(0, 3).map(([o]) => (o.n || '').replace(/&amp;/g, '&')).join(', '))}`; },
+    go: (v) => `#/themenkarte/${HUB.t[v]?.[0] || ''}`, gl: 'Zum Thema' },
+  { q: 'Was kann man studieren im Kanton', sel: 'kt', def: 'LU', path: ['kt', 'an', 'th'],
+    a: (S) => { const T = new Map(); S.off.forEach((o) => o[2].forEach((t) => { if (HUB.t[t][2] >= 0) T.set(t, (T.get(t) || 0) + 1); })); const g = (x) => S.off.filter((o) => o[3] === x).length;
+      return `<b>${fmt(S.off.length)} Angebote</b> (${fmt(g('S'))} Studiengänge, ${fmt(g('W'))} Weiterbildungen) – Themen: ${esc([...T].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([t]) => HUB.t[t][1]).join(', '))}`; },
+    go: () => '#/angebote', gl: 'Zu den Angeboten' },
+  { q: 'Wer bezahlt die Forschung der FH zu', sel: 't', def: -1, path: ['gg', 'pj', 'chf', 'th'],
+    a: (S) => `<b>${chfR(S.chf)}</b> in ${fmt(S.pi.length)} Projekten – ${esc([...S.gg].sort((a, b) => b[1][1] - a[1][1]).slice(0, 3).map(([g, x]) => `${g} ${chfR(x[1]).replace('CHF ', '')}`).join(', '))}`,
+    go: () => '#/finanzierung', gl: 'Zur Finanzierung' },
+  { q: 'Welche Hochschule ist führend beim Thema', sel: 't', def: 'ko-pflege', path: ['th', 'pj', 'fh'],
+    a: (S) => `${[...S.fh].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([f, n], i) => `${i ? '' : '<b>'}${esc(orgById(f)?.kurz || f)} ${fmt(n)}${i ? '' : '</b>'}`).join(' · ')} Projekte`,
+    go: (v) => `#/themenkarte/${HUB.t[v]?.[0] || ''}`, gl: 'Zum Thema' },
+  { q: 'Mit wem arbeitet zusammen:', sel: 'fh', def: 'org:hslu', path: ['fh', 'pj', 'pa'],
+    a: (S) => { const F = [...S.pa].sort((a, b) => b[1] - a[1]); return `<b>${fmt(S.pa.size)} Partner</b> in ${fmt(S.pi.length)} Projekten – am häufigsten ${esc(F.slice(0, 3).map(([o]) => (o.n || '').replace(/&amp;/g, '&')).join(', '))}`; },
+    go: (v) => `#/org/${short(v)}`, gl: 'Zur Hochschule' },
+  { q: 'Welche Themen wachsen in der Forschung?', sel: '', path: ['zt', 'pj', 'th'],
+    a: () => { const Y = wxY(), a = wxSub({ t: -1, kt: '', per: 5, fh: '' }), all = wxSub({ t: -1, kt: '', per: 10, fh: '' }), n0 = all.pi.length - a.pi.length;
+      const R = [...a.tc].map(([t, n]) => [t, n, (all.tc.get(t) || 0) - n]).filter((x) => x[1] >= 15 && x[2] >= 5).map((x) => [x[0], (x[1] / a.pi.length) / (x[2] / n0) - 1]).sort((p, q) => q[1] - p[1]);
+      return `${R.slice(0, 3).map(([t, r], i) => `${i ? '' : '<b>'}${esc(HUB.t[t][1])} ${r >= 0 ? '+' : ''}${fmt(r * 100)} %${i ? '' : '</b>'}`).join(' · ')} <span class="muted">(Anteil an Projekten ${Y - 4}–${Y} gegenüber den 5 Jahren davor)</span>`; },
+    go: () => '#/themenkarte', gl: 'Zur Themenkarte' },
+  { q: 'Wer arbeitet an', sel: 'fh', def: 'org:zhaw', path: ['fh', 'unit', 'pers', 'pj'],
+    a: (S) => `<b>${fmt(S.pers || 0)} Personen</b> in ${fmt(S.units)} Einheiten – ${fmt(S.persP || 0)} davon in Bundesprojekten (ARAMIS)`,
+    go: () => '#/personen', gl: 'Zu den Personen' },
+];
+async function pageStart3() {
+  pageHome();
+  const hx = $('.hx'); if (!hx) return; $('.hx-tease')?.remove();
+  $('.h2o-l h1').textContent = 'Was möchten Sie über die Fachhochschulen wissen?';
+  $('.h2o-l .lead').innerHTML = 'Wählen Sie eine Frage – die Antwort kommt direkt aus den Daten, der Weg dahin leuchtet rechts im Netz auf.';
+  hx.outerHTML = '<div id="wq" class="wq"><p class="muted small">Lädt …</p></div>';
+  // the map on the right becomes the schematic
+  const r = $('.h2o-r'); r.innerHTML = `<div id="wqs" class="wx wqs"><p class="eyebrow">Wer – Was – Worüber</p>${'<div class="wx-g mini"></div>'}<p class="small muted wqs-c">Hover über eine Frage zeigt ihren Weg durch die Daten.</p></div>`;
+  await hubData(); const root = $('#wq'), sch = $('#wqs'); if (!root || !sch) return;
+  $('.wx-g', sch).outerHTML = wxSchema(true);
+  wxFill(sch, wxSub({ t: -1, kt: '', per: 0, fh: '' }), { t: -1, kt: '', per: 0 });
+  const fhOpts = (sel) => currentOrgs().map((o) => `<option value="${o.id}"${o.id === sel ? ' selected' : ''}>${esc(o.kurz)}</option>`).join('');
+  const val = (Q, v) => (Q.sel === 't' ? (typeof v === 'string' ? HUB._ti[v] ?? -1 : v) : v);
+  root.innerHTML = WQ.map((Q, i) => { const v = val(Q, Q.def);
+    const ctl = Q.sel === 't' ? `<select data-q="${i}">${wxTopicOpts(v, 'allen Themen')}</select>` : Q.sel === 'kt' ? `<select data-q="${i}">${wxKtOpts(v, 'ganze Schweiz')}</select>` : Q.sel === 'fh' ? `<select data-q="${i}">${fhOpts(v)}</select>` : '';
+    return `<article class="wq-c" data-i="${i}" tabindex="0"><h3>${esc(Q.q)} ${ctl}${Q.sel && !/[?:]$/.test(Q.q) ? '?' : ''}</h3><p class="wq-a"></p>
+      <p class="wq-p">${Q.path.map((k) => `<span style="--c:${getComputedStyle(sch.querySelector(`[data-n="${k}"]`)).getPropertyValue('--c')}">${esc(WXN[k][1])}</span>`).join('<i>→</i>')}<a class="wq-go" href="#">${esc(Q.gl)} →</a></p></article>`; }).join('');
+  const answer = (i) => { const Q = WQ[i], c = root.querySelector(`.wq-c[data-i="${i}"]`), s = $('select', c), v = s ? (Q.sel === 't' ? +s.value : s.value) : null;
+    const L = { t: Q.sel === 't' ? v : -1, kt: Q.sel === 'kt' ? v : '', per: 0, fh: Q.sel === 'fh' ? v : '' };
+    $('.wq-a', c).innerHTML = Q.a(wxSub(L)); $('.wq-go', c).href = Q.go(v); return L; };
+  WQ.forEach((_, i) => answer(i));
+  root.addEventListener('change', (e) => { const s = e.target.closest('select[data-q]'); if (!s) return; const L = answer(+s.dataset.q); wxFill(sch, wxSub(L), L); wxLight(sch, WQ[+s.dataset.q].path); });
+  const hi = (c) => { if (!c) return; root.querySelectorAll('.wq-c.on').forEach((x) => x.classList.remove('on')); c.classList.add('on'); const Q = WQ[+c.dataset.i], s = $('select', c);
+    const L = { t: Q.sel === 't' && s ? +s.value : -1, kt: Q.sel === 'kt' && s ? s.value : '', per: Q.path[0] === 'zt' ? 5 : 0, fh: Q.sel === 'fh' && s ? s.value : '' };
+    wxFill(sch, wxSub(L), L); wxLight(sch, Q.path); $('.wqs-c', sch).textContent = `Weg: ${Q.path.map((k) => WXN[k][1]).join(' → ')}`; };
+  root.addEventListener('mouseover', (e) => { const c = e.target.closest('.wq-c'); if (c && !c.classList.contains('on')) hi(c); });
+  root.addEventListener('focusin', (e) => hi(e.target.closest('.wq-c')));
+  addEventListener('resize', () => sch.isConnected && wxBands(sch));
+  hi(root.querySelector('.wq-c'));
+}
 function homeHub() {
   const N = Object.fromEntries(NAV.map((n) => [n.id, n]));
   const nAr = arFH().reduce((a, o) => a + o.n.reduce((s2, x) => s2 + x, 0), 0), fin = FIN?.quellen?.jahre ? fundRow('', FIN.quellen.jahre.at(-1)).total : 0;
-  const SUB = { nachwuchs: 'Matura, Lehre, 2035', themen: '12 Fachbereiche', projekte: `${fmt(nAr)} Projekte`, personen: 'Einheiten, Projekte', organisation: 'Departemente', finanzierung: fin ? `${fmt(fin / 1e9, 2)} Mrd. CHF` : 'Geldgeber', partner: 'Firmen, Institutionen', strategien: 'Ziele, Prognosen', angebote: 'Studiengänge, CAS, MAS' };
+  const SUB = { nachwuchs: 'Matura, Lehre, 2035', themen: '12 Fachbereiche', themenkarte: 'Themen und Felder', projekte: `${fmt(nAr)} Projekte`, personen: 'Einheiten, Projekte', organisation: 'Departemente', finanzierung: fin ? `${fmt(fin / 1e9, 2)} Mrd. CHF` : 'Geldgeber', partner: 'Firmen, Institutionen', strategien: 'Ziele, Prognosen', angebote: 'Studiengänge, CAS, MAS' };
   const node = (id, cls, sub, i) => { const n = N[id]; return `<a class="hx-n ${cls}" data-id="${id}" href="${n.href}" style="--c:${n.c};--i:${i}"><span class="hx-ic">${n.ic}</span><span class="hx-t">${esc(n.l)}</span><small>${sub}</small></a>`; };
   return `<div class="hx hx-o" aria-label="So hängen die Perspektiven zusammen">
     <svg class="hx-l" aria-hidden="true"></svg>
@@ -2894,7 +3124,7 @@ function route() {
   tip.hidden = true;
   if (p === 'nachwuchs' && NWI && main.querySelector('#nwroot .nw-in')) { NWI.go(a, b2); return; } // section jump inside the loaded page
   if (p === 'themenkarte' && main.querySelector('#tk-root')) { pageThemenkarte(a); return; } // keep the graph, swap the radar
-  ({ '': pageHome, hochschulen: () => pageOrgs(a), org: () => pageOrg(a), organisation: pageOrgStructure, projekte: pageProjects, partner: () => pagePartner(a), personen: () => pagePersons(a, b2), strategien: () => pageStrategies(a), nachwuchs: () => pageNachwuchs(a, b2), themen: pageThemes, thema: () => pageTheme(a), finanzierung: pageFinance, daten: pageData, themenkarte: () => pageThemenkarte(a), angebote: () => pageAngebote(a, b2) }[p || ''] || notFound)();
+  ({ '': pageHome, start2: pageStart2, start3: pageStart3, hochschulen: () => pageOrgs(a), org: () => pageOrg(a), organisation: pageOrgStructure, projekte: pageProjects, partner: () => pagePartner(a), personen: () => pagePersons(a, b2), strategien: () => pageStrategies(a), nachwuchs: () => pageNachwuchs(a, b2), themen: pageThemes, thema: () => pageTheme(a), finanzierung: pageFinance, daten: pageData, themenkarte: () => pageThemenkarte(a), angebote: () => pageAngebote(a, b2) }[p || ''] || notFound)();
   if ($('.hx')) requestAnimationFrame(wireHub);
   main.focus({ preventScroll: true }); window.scrollTo(0, 0);
 }
@@ -3254,10 +3484,39 @@ function tkFh(b, d) {
   const lq = (q) => { if (q == null) return '<span class="muted small">–</span>'; const p = Math.min(100, 100 * q / 3); return `<span class="tk-lq" title="Spezialisierung ${fmt(q, 2)}"><i style="left:${(100 / 3).toFixed(1)}%"></i><em style="left:${p.toFixed(1)}%;background:${q >= 1.3 ? '#d0581a' : q <= 0.7 ? '#2a6db5' : '#8b97a1'}"></em></span><b>${fmt(q, 1)}</b>`; };
   b.innerHTML = `<table class="tk-hm"><thead><tr><th></th>${d.per.map((p) => `<th>${esc(p.replace('–', '–\u200b'))}</th>`).join('')}<th>Spezialisierung</th></tr></thead><tbody>
     ${F.map((f) => `<tr><th><a href="#/org/${f.f}">${signetImg(`org:${f.f}`, 32) || ''}${esc(f.k)}</a></th>${f.per.map((v, i) => `<td class="tk-cell" data-f="${f.f}" data-p="${i}" style="background:${shade(v)};color:${v / mx > 0.45 ? '#fff' : '#1b2a3a'}">${v ? fmt(v) : ''}</td>`).join('')}<td class="tk-lqc">${lq(f.lq)}</td></tr>`).join('')}</tbody></table>
-    <p class="tk-note">Hell bis dunkel = wenige bis viele Objekte; Hover auf eine Zelle zeigt die Aufteilung. Spezialisierung: Punkt rechts der Linie = stärker als im eigenen Durchschnitt.</p>`;
+    <p class="tk-note">Hell bis dunkel = wenige bis viele Objekte; Hover auf eine Zelle zeigt die Aufteilung, Klick öffnet das Seitenfenster. Spezialisierung: Punkt rechts der Linie = stärker als im eigenen Durchschnitt.</p>`;
   const byF = Object.fromEntries(d.fhs.map((f) => [f.f, f]));
   b.addEventListener('mousemove', (e) => { const c = e.target.closest('.tk-cell'); if (!c) { tip.hidden = true; return; } const f = byF[c.dataset.f], i = +c.dataset.p; if (!f?.per[i]) { tip.hidden = true; return; } showTip(tkCellTip(d, f, i), e); });
+  b.addEventListener('click', (e) => { const c = e.target.closest('.tk-cell'); if (!c) return; const f = byF[c.dataset.f], i = +c.dataset.p; if (!f?.per[i]) return;
+    tip.hidden = true; b.querySelectorAll('.tk-cell.sel').forEach((x) => x.classList.remove('sel')); c.classList.add('sel'); tkCellOpen(d, f, i, c); });
   b.addEventListener('mouseleave', () => { tip.hidden = true; });
+}
+// side panel for one cell «FH × topic × period» (UC-FO-02, M-11): what the FH does in the topic, with examples and units
+function tkCellOpen(d, f, i, from, lvl) {
+  const dr = drawer(lvl), body = $('.dbody', dr); dr._from = from;
+  const n = f.per[i], bd = f.bd?.[i] || [], C = d.cat || Object.keys(TK_CAT), all = d.fhs.reduce((a, x) => a + (x.per[i] || 0), 0);
+  const segs = C.map((k, j) => [k, bd[j] || 0]).filter(([, v]) => v), proj = segs.filter(([k]) => ['FH-Seite', 'ARAMIS', 'SNF', 'EU'].includes(k)).reduce((a, x) => a + x[1], 0);
+  const [y0, y1] = (d.per[i].match(/\d{4}/g) || []).map(Number), inP = (y) => y >= y0 && y <= (y1 || y0);
+  const sp = Object.entries(f.sp?.[i] || {}).map(([j, v]) => [d.sub?.[+j], v]).filter(([x]) => x).sort((a, c) => c[1] - a[1]).slice(0, 8), smx = Math.max(1, ...sp.map((x) => x[1]));
+  const ex = [...(d.big || []), ...(d.newest || []), ...(d.pubs || [])].filter((x) => x[6] === f.f && inP(+x[1]));
+  const seen = new Set(), exU = ex.filter((x) => (seen.has(x[0]) ? false : seen.add(x[0]))).slice(0, 8);
+  const units = [...(d.deps || []), ...(d.insts || [])].filter((u) => u.fh === f.f).sort((a, c) => c.n - a.n).slice(0, 8), umx = Math.max(1, ...units.map((u) => u.n));
+  const pmx = Math.max(1, ...f.per);
+  body.innerHTML = `<p class="eyebrow">Thema · Fachhochschule · Zeitraum</p>
+    <div class="pd-h">${signetImg(`org:${f.f}`, 48) || ''}<h2 id="drawer-h">${esc(f.k)} · ${esc(d.l)}</h2></div>
+    <p class="pmeta"><span class="pm-c">${esc(d.per[i])}</span>${f.lq != null ? `<span class="pm-c ${f.lq >= 1.3 ? 'on' : ''}">Spezialisierung ${fmt(f.lq, 2)}</span>` : ''}</p>
+    <div class="pd-k"><span><b>${fmt(n)}</b>Objekte</span><span><b>${fmt(proj)}</b>Projekte</span><span><b>${fmt(100 * n / Math.max(1, all))} %</b>Anteil im Thema</span><span><b>${fmt(f.n)}</b>seit 2000</span></div>
+    <h3 class="an-h3">Woraus es besteht</h3><span class="tk-tip-bar" style="height:10px">${segs.map(([k, v]) => `<i style="flex:${v};background:${TK_CAT[k][1]}"></i>`).join('')}</span>
+    <div class="tk-tip-lg" style="margin:6px 0">${segs.map(([k, v]) => `<span><i style="background:${TK_CAT[k][1]}"></i>${esc(TK_CAT[k][0])} <b>${fmt(v)}</b></span>`).join('')}</div>
+    <h3 class="an-h3">Verlauf bei ${esc(f.k)}</h3>
+    <div class="tkc-tl">${f.per.map((v, j) => `<button type="button" class="tkc-p${j === i ? ' on' : ''}" data-p="${j}" ${v ? '' : 'disabled'} title="${esc(d.per[j])}: ${fmt(v)}"><i style="height:${(100 * v / pmx).toFixed(0)}%"></i><span>${esc(d.per[j].replace(/(\d{2})(\d{2})–\d{2}(\d{2})/, '$2–$3'))}</span></button>`).join('')}</div>
+    ${sp.length ? `<h3 class="an-h3">${d.sub_typ === 'Thema' ? 'Themen' : 'Schwerpunkte'}</h3><div class="an-pb">${sp.map(([x, v]) => `<div class="tk-tip-sp"><span>${esc(x[1])}</span><i><b style="width:${(100 * v / smx).toFixed(0)}%"></b></i><em>${fmt(v)}</em></div>`).join('')}</div>` : ''}
+    ${units.length ? `<h3 class="an-h3">Departemente und Institute (seit 2000)</h3><div class="an-pb">${units.map((u) => `<div class="tk-tip-sp"><span><a href="#/org/${f.f}">${esc(u.name || u.id)}</a></span><i><b style="width:${(100 * u.n / umx).toFixed(0)}%"></b></i><em>${fmt(u.n)}</em></div>`).join('')}</div>` : ''}
+    <h3 class="an-h3">Beispiele ${esc(d.per[i])}</h3>${exU.length ? `<ul class="tkc-ex">${exU.map((x) => `<li><span class="tkc-k" style="--c:${(TK_CAT[x[2] === 'repo' ? 'Publikation' : x[8] === 'Publikation' ? 'Publikation' : x[2]] || TK_CAT.andere)[1]}">${esc(x[8] || x[2])}</span>${x[3] ? `<a href="${esc(x[3])}" target="_blank" rel="noopener">${esc(x[0])}</a>` : esc(x[0])} <span class="small muted">${x[1]}${x[7] ? ` · ${chfR(x[7])}` : ''}</span></li>`).join('')}</ul>` : '<p class="small muted">Unter den grössten und neusten Objekten des Themas ist keines aus diesem Zeitraum – die Themenkarte zeigt alle.</p>'}
+    ${f.ang && f.ang[0] + f.ang[1] ? `<h3 class="an-h3">Im aktuellen Angebot</h3><p class="small">${fmt(f.ang[0])} Studiengänge, ${fmt(f.ang[1])} Weiterbildungen und Kurse zum Thema · <a href="#/angebote">Angebote →</a></p>` : ''}
+    <div class="pd-go"><a class="btn" href="#/org/${f.f}">${esc(f.k)} im Detail →</a></div>
+    <p class="srcline">Ontologie (ADR-014), Zuordnung mit Konfidenz ≥ 0.7; Quellen: ARAMIS, SNF, CORDIS, Websites und Repositorien der FH. Ein Objekt kann zu mehreren Themen gehören.</p>`;
+  body.querySelectorAll('.tkc-p').forEach((bt) => (bt.onclick = () => tkCellOpen(d, f, +bt.dataset.p, from, +dr.dataset.l)));
 }
 const TK_CAT = { 'FH-Seite': ['Projekt (FH-Seite)', '#7d8790'], ARAMIS: ['Projekt (ARAMIS)', '#3d7bbf'], SNF: ['Projekt (SNF)', '#d07a35'], EU: ['Projekt (EU)', '#8a5cc4'], Publikation: ['Publikation', '#2f8a57'], Abschlussarbeit: ['Abschlussarbeit', '#c9a227'], andere: ['andere', '#c3cad1'] };
 function tkCellTip(d, f, i) {
@@ -3575,9 +3834,23 @@ function anListRender(D, S) {
   $('.an-ul', b).innerHTML = L.slice(0, S.n).map(([r, i]) => `<li data-i="${i}" tabindex="0" role="button">
     <span class="an-org">${signetImg(`org:${r.org}`, 44) || `<b>${esc(anKurz(r.org))}</b>`}</span>
     <span class="an-st" style="background:${AN_COL[r.stufe] || '#c3cad1'}">${esc(r.stufe)}</span>
-    <span class="an-tt"><b>${esc(r.titel)}</b><small>${esc([D.deps[r.dep] ? D.deps[r.dep].replace(/^(Departement|Dipartimento|Département)\s+/, '') : '', r.ort, r.spr.map((x) => x.toUpperCase()).join('/'), r.zeit.join(', '), r.ects ? `${fmt(r.ects)} ECTS` : ''].filter(Boolean).join(' · '))}</small>
+    <span class="an-tt"><b>${esc(r.titel)}</b><small>${esc([D.deps[r.dep] ? D.deps[r.dep].replace(/^(Departement|Dipartimento|Département)\s+/, '') : '', r.ort, r.spr.map((x) => x.toUpperCase()).join('/'), r.zeit.join(', '), r.ects ? `${fmt(r.ects)} ECTS` : '', r.chf ? `CHF ${fmt(r.chf)}` : ''].filter(Boolean).join(' · '))}</small>
       ${r.th.length ? `<span class="an-th">${r.th.slice(0, 3).map((t) => (D.themen[t] ? `<a href="#/themenkarte/${t}">${esc(D.themen[t][0])}</a>` : '')).join('')}</span>` : ''}</span></li>`).join('') || '<li class="muted">Keine Angebote mit diesen Filtern.</li>';
   $('.an-more', b).innerHTML = L.length > S.n ? `<button type="button" class="an-mb">${fmt(Math.min(60, L.length - S.n))} weitere anzeigen (${fmt(L.length - S.n)} übrig)</button>` : '';
+}
+const dmy = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('.') : '');
+const AN_TK = { start: 'Start', ende: 'Ende', daten: 'Durchführung', anmeldeschluss: 'Anmeldeschluss' };
+// costs, dates, admission and lecturers of one offer (ADR-018, revised 2026-12-21): t = [.., kosten, zulassung, sdbb-url, sdbb-stand, termine, dozierende, seite-stand, seite-kosten]
+function anFacts(t) {
+  const kost = t[11] || t[4], kq = t[11] ? 'laut Angebotsseite' : t[4] ? 'laut berufsberatung.ch' : '';
+  const T = t[8] || [], P = (t[9] || []).slice().sort((a, b) => (a[3] === 'Leitung' ? 0 : 1) - (b[3] === 'Leitung' ? 0 : 1));
+  if (!kost && !T.length && !P.length && !t[5]) return '';
+  const pl = (x) => `<li>${x[2] ? `<a href="${esc(x[2])}" target="_blank" rel="noopener">${esc(x[0])}</a>` : `<b>${esc(x[0])}</b>`}${x[3] === 'Leitung' ? ' <span class="an-ld">Leitung</span>' : ''}${x[1] ? `<small>${esc(x[1])}</small>` : ''}</li>`;
+  return `<div class="an-facts">
+    ${kost || T.length ? `<dl class="an-dl an-kt">${kost ? `<dt>Kosten</dt><dd><b>${esc(kost)}</b> <span class="small muted">${kq}</span></dd>` : ''}${T.map(([k, v]) => `<dt>${esc(AN_TK[k] || k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
+    ${t[5] ? `<details class="an-zul"><summary>Zulassung</summary><p class="small">${esc(t[5]).replace(/\n/g, '<br>')}</p></details>` : ''}
+    ${P.length ? `<h3 class="an-h3">Leitung und Dozierende (${fmt(P.length)})</h3><ul class="an-doz">${P.slice(0, 8).map(pl).join('')}</ul>${P.length > 8 ? `<details class="an-more-d"><summary>alle ${fmt(P.length)} zeigen</summary><ul class="an-doz">${P.slice(8).map(pl).join('')}</ul></details>` : ''}` : ''}
+  </div>`;
 }
 async function anOpen(D, r, li) {
   const d = drawer(), body = $('.dbody', d);
@@ -3590,9 +3863,10 @@ async function anOpen(D, r, li) {
   body.innerHTML = `<p class="eyebrow">${esc(AN_GRP[(AN_ST.find((x) => x[0] === r.stufe) || [])[2]] || 'Angebot')} · ${esc(anKurz(r.org))}</p><h2 id="drawer-h">${esc(r.titel)}</h2>
     <div class="an-dh">${signetImg(`org:${r.org}`, 56) || ''}<span class="an-st" style="background:${AN_COL[r.stufe] || '#c3cad1'}">${esc(r.stufe)}</span></div>
     <dl class="an-dl">${dl.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+    ${anFacts(t)}
     ${t[0] ? `<h3 class="an-h3">Beschreibung</h3><div class="pabs-w">${esc(t[0])}${t[0].length >= 900 ? ' …' : ''}</div>` : ''}
     ${t[1] ? `<h3 class="an-h3">Vertiefungen</h3><p class="small">${esc(t[1])}</p>` : ''}
     ${r.th.length ? `<h3 class="an-h3">Themen</h3><p class="an-th">${r.th.map((x) => (D.themen[x] ? `<a href="#/themenkarte/${x}">${esc(D.themen[x][0])}</a>` : '')).join('')}</p>` : ''}
     <p class="an-links">${r.url ? `<a class="btn" href="${esc(r.url)}" target="_blank" rel="noopener">Offizielle Seite ↗</a>` : ''}${t[2] && t[2] !== r.url ? `<a href="${esc(t[2])}" target="_blank" rel="noopener">Eintrag bei ${esc(r.q === 'sdbb' ? 'berufsberatung.ch' : 'studyprogrammes.ch')} ↗</a>` : ''}</p>
-    <p class="small muted">Quelle: ${esc(src[0])}, Katalog vom ${esc((D.stand || '').split('-').reverse().join('.'))}. Gebühren, Termine und Zulassung bitte auf der offiziellen Seite prüfen.</p>`;
+    <p class="small muted">Quelle: ${esc(src[0])}, Katalog vom ${esc(dmy(D.stand))}${t[4] || t[5] ? `; Kosten und Zulassung: <a href="${esc(t[6] || 'https://www.berufsberatung.ch')}" target="_blank" rel="noopener">berufsberatung.ch</a> (SDBB), Stand ${esc(dmy(t[7]))}` : ''}${(t[8] || []).length || (t[9] || []).length || t[11] ? `; Termine${(t[9] || []).length ? ' und Dozierende' : ''}: offizielle Angebotsseite, Stand ${esc(dmy(t[10]))}` : ''}. Angaben können sich ändern – verbindlich ist die offizielle Seite.</p>`;
 }
