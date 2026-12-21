@@ -817,32 +817,59 @@ async function openPaProject(qi) {
   const q = PART.projekte[qi]; if (!q) return;
   const d = drawer(), L = +d.dataset.l, body = $('.dbody', d);
   PART._byP ??= (() => { const m = {}; PART.orgs.forEach((o) => o.p.forEach((i) => { (m[i] ??= []).push(o); })); return m; })();
-  const ps = (PART._byP[qi] || []).sort((a, b) => b.p.length - a.p.length), fhs = q[3].filter((f) => orgById(f));
-  const lg = (x) => (x.logo ? `<img class="pa-logo${x.logo_hell ? ' dark' : ''}" src="${esc(x.logo)}" alt="">` : `<span class="pa-ini">${esc((x.n || '?').replace(/^[^A-Za-zÀ-ÿ]+/, '').slice(0, 2))}</span>`);
-  const render = (abs) => {
+  PART._by ??= Object.fromEntries(PART.orgs.map((o) => [o.id, o]));
+  const ps = (PART._byP[qi] || []).slice().sort((a, b) => b.p.length - a.p.length), fhs = q[3].filter((f) => orgById(f));
+  const lg = (x) => (x?.logo ? `<img class="pa-logo${x.logo_hell ? ' dark' : ''}" src="${esc(x.logo)}" alt="">` : `<span class="pa-ini">${esc((x?.n || '?').replace(/^[^A-Za-zÀ-ÿ]+/, '').slice(0, 2))}</span>`);
+  const yr = (t) => (t ? String(t).slice(0, 4) : '');
+  // p: project row from data/aramis/<fh>.json (dates, status, areas); x: details (summary, roles, institute, links)
+  const render = (p, x, fh) => {
+    const y0 = +yr(p?.start) || +q[4] || 0, y1 = +yr(p?.ende) || y0, Y0 = 2000, Y1 = Math.max(2030, y1), now = new Date().getFullYear();
+    const pos = (y) => (100 * (y - Y0) / (Y1 - Y0 + 1)).toFixed(1);
+    const run = p?.status === 'In Bearbeitung' || (y1 >= now && y0 <= now);
+    const other = x ? [['DE', x.titel_de], ['EN', x.titel_en], ['FR', x.titel_fr], ['IT', x.titel_it]].filter(([, t]) => t && t !== q[2]) : [];
+    const T = x?.texte || [], kw = (T.find(([k]) => k === 'Schlüsselwörter')?.[1] || '').split(/\s*[,;]\s*/).filter(Boolean);
+    const ab = x ? (x.abstract || T.find(([k]) => k === 'Abstract')?.[1] || T.find(([k]) => k === 'Kurzbeschreibung')?.[1] || '') : null;
+    // roles per organisation from ARAMIS «Beteiligte»
+    const role = {}; (x?.bet || []).forEach(([r, o, , , , id]) => { const k = id || o; (role[k] ??= new Set()).add(ROLE[r] || r); });
+    const unit = x?.k_unit && x.k_unit[1] ? `${esc(x.k_unit[0] || '')}${x.k_unit[1] ? ` › ${esc(x.k_unit[1])}` : ''}` : '';
+    const lead = fh ? `<div class="pj-lead">${signetImg(fh, 26)}<span><b>${esc(orgById(fh)?.kurz || '')}</b>${x?.dep ? ` · ${depHtml(x.dep, x)}` : ''}${unit ? `<br><span class="small muted">${unit}</span>` : ''}${x?.k_name ? `<br><span class="small">Kontakt: ${x.k_unit?.[9] ? `<a class="pk-person" href="#/personen/${esc(x.k_unit[9].split('/')[0])}/${encodeURIComponent(x.k_unit[9].split('/').slice(1).join('/'))}">${esc(x.k_name)}</a>` : esc(x.k_name)}</span>` : ''}</span></div>` : '';
+    const fhRows = fhs.map((f) => `<li><a href="#/org/${short(f)}">${signetImg(f, 18) || esc(orgById(f).kurz)}<span>${esc(orgById(f).kurz)}</span></a><em>${esc([...(role[f] || [])].join(', ') || 'beteiligt')}</em></li>`).join('');
+    const paRows = ps.map((o) => `<li><a href="#/partner/${encodeURIComponent(o.id)}">${lg(o)}<span>${esc((o.n || '').replace(/&amp;/g, '&'))}</span></a><em>${esc([...(role[o.id] || [])].join(', ') || (o.t === 'Firma' ? 'Partner' : ''))}</em></li>`).join('');
+    const fp = (x?.links || []).filter((l) => l[3]).slice(0, 2);
     body.innerHTML = `<p class="eyebrow">Projekt · ${esc(fhs.map((f) => orgById(f).kurz).join(', '))}</p><h2 id="drawer-h">${esc(q[2] || q[0])}</h2>
-      <p class="pmeta"><span class="pm-nr">${esc(q[0])}</span><span class="pm-c">${esc(q[6] || '–')}</span><span class="pm-c">Start ${esc(q[4] || '–')}</span>${q[5] ? `<span class="pm-c">CHF ${fmt(+q[5])}</span>` : ''}</p>
-      <div class="pd-k"><span><b>${fmt(fhs.length)}</b>${fhs.length === 1 ? 'Fachhochschule' : 'Fachhochschulen'}</span><span><b>${fmt(ps.length)}</b>${ps.length === 1 ? 'Partner' : 'Partner'}</span>${q[7] ? `<span><b style="font-size:.95rem">${esc(q[7].replace(/^\d+\s*/, ''))}</b>Bereich</span>` : ''}</div>
-      <div class="pj-fh">${fhs.map((f) => `<a href="#/org/${short(f)}" title="${esc(orgById(f).kurz)}">${signetImg(f, 28) || esc(orgById(f).kurz)}</a>`).join('')}</div>
+      ${other.length ? `<p class="small muted ptitles">${other.map(([l, t]) => `<span class="lang">${l}</span> ${esc(t)}`).join('<br>')}</p>` : ''}
+      <p class="pmeta"><span class="pm-nr">${esc(q[0])}</span><span class="pm-c">${esc(q[6] || '–')}</span><span class="pm-c ${run ? 'on' : ''}">${run ? 'laufend' : 'abgeschlossen'}</span>${q[1] ? `<a class="arlink" href="https://www.aramis.admin.ch/Grunddaten/?ProjectID=${+q[1]}&Sprache=de-CH" target="_blank" rel="noopener">ARAMIS ↗</a>` : ''}${fp.map((l) => `<a class="arlink" href="${esc(l[3])}" target="_blank" rel="noopener">Projektseite ${esc((l[2] || '').toUpperCase())} ↗</a>`).join('')}</p>
+      <div class="pd-k"><span><b>${y0 ? (y1 && y1 !== y0 ? `${y0}–${String(y1).slice(2)}` : y0) : '–'}</b>Laufzeit${y1 > y0 ? ` · ${y1 - y0 + 1} J.` : ''}</span><span><b>${q[5] ? chfR(+q[5]).replace('CHF ', '') : '–'}</b>CHF bewilligt</span><span><b>${fmt(fhs.length)}</b>${fhs.length === 1 ? 'FH' : 'FH'}</span><span><b>${fmt(ps.length)}</b>Partner</span></div>
+      ${y0 ? `<div class="pj-tl" title="Laufzeit ${y0}–${y1}"><i style="left:${pos(y0)}%;width:${Math.max(1.2, pos(y1 + 1) - pos(y0))}%"></i><u style="left:${pos(now + 0.5)}%"></u><span>${Y0}</span><span>heute</span><span>${Y1}</span></div>` : ''}
+      ${lead}
+      <dl class="facts2 pj-f">${[['Politikbereich', p?.nabs], ['ARAMIS-Bereich', (p?.bereich || q[7] || '').replace(/^\d+\s*/, '')], ['Fachgebiet', (p?.fb || '').replace(/^[A-Z]?\d+\s*/, '')]].filter(([, v]) => v).map(([a2, v]) => `<div><dt>${a2}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+      ${kw.length ? `<p class="pkw">${kw.map((w) => `<span>${esc(w)}</span>`).join('')}</p>` : ''}
       <div class="pd-go"><button type="button" class="btn pj-more">Projekt im Detail →</button></div>
-      <h3 class="an-h3">Zusammenfassung</h3><p class="pj-sum">${abs == null ? '<span class="muted">Lädt …</span>' : abs ? esc(abs.length > 700 ? `${abs.slice(0, 700).replace(/\s+\S*$/, '')} …` : abs) : '<span class="muted">Keine Zusammenfassung erfasst.</span>'}</p>
-      <h3 class="an-h3">Beteiligte Partner (${fmt(ps.length)})</h3>
-      <ul class="pj-ps">${ps.map((x) => `<li><a href="#/partner/${encodeURIComponent(x.id)}">${lg(x)}<span>${esc((x.n || '').replace(/&amp;/g, '&'))}</span></a></li>`).join('')}</ul>
-      <p class="srcline">${AR_SRC}; bewilligter Betrag für das ganze Projekt (alle Beteiligten).</p>`;
-    $('.pj-more', body).onclick = async () => { for (const fh of fhs) { const k = short(fh);
-      ARP[k] ??= await (await fetch(`data/aramis/${k}.json`)).json();
-      const p = ARP[k].find((y) => y.nr === q[0]); if (p) { SP.lvl = L; openProject(orgById(fh), p, null); return; } } };
-    body.querySelectorAll('.pj-ps a').forEach((a) => (a.onclick = (e) => { if (e.metaKey || e.ctrlKey) return;
-      const o = PART.orgs.find((y) => y.id === decodeURIComponent(a.getAttribute('href').slice('#/partner/'.length))); if (!o) return;
-      e.preventDefault(); paDrawer(o, PART.projekte, a); }));
+      <h3 class="an-h3">Zusammenfassung</h3>${ab == null ? '<p class="muted small">Lädt …</p>' : ab ? `<div class="pabs-w">${ab.split(/\n{2,}/).map((t) => `<p>${esc(t)}</p>`).join('')}</div>` : '<p class="small muted">In ARAMIS ist keine Zusammenfassung erfasst.</p>'}
+      <h3 class="an-h3">Fachhochschulen</h3><ul class="pj-ps pj-r">${fhRows}</ul>
+      <h3 class="an-h3">Partner (${fmt(ps.length)})</h3><ul class="pj-ps pj-r">${paRows || '<li class="small muted">Keine weiteren Beteiligten erfasst.</li>'}</ul>
+      <p class="srcline">${AR_SRC}; bewilligter Betrag für das ganze Projekt (alle Beteiligten); Rollen laut ARAMIS «Beteiligte».</p>`;
+    $('.pj-more', body).onclick = () => { if (p) { SP.lvl = L; openProject(orgById(fh), p, null); } };
+    if (!p) $('.pj-more', body).disabled = true;
+    body.querySelectorAll('.pj-ps a[href^="#/partner/"]').forEach((a2) => (a2.onclick = (e) => { if (e.metaKey || e.ctrlKey) return;
+      const o = PART._by[decodeURIComponent(a2.getAttribute('href').slice('#/partner/'.length))]; if (!o) return;
+      e.preventDefault(); paDrawer(o, PART.projekte, a2); }));
   };
-  render(null);
-  // summary: the abstract, else the «Abstract» / «Kurzbeschreibung» text block (same order as the full view)
-  let abs = '';
-  for (const fh of fhs) { try { const k = short(fh); ARD[k] ??= await (await fetch(`data/aramis/${k}_details.json`)).json(); const x = ARD[k][q[0]];
-    if (x) { const T = (x.texte || []).filter(([k2]) => k2 === 'Abstract' || k2 === 'Kurzbeschreibung').sort((a) => (a[0] === 'Abstract' ? -1 : 1));
-      abs = x.abstract || T[0]?.[1] || ''; if (abs) break; } } catch { /* next FH */ } }
-  if (body.isConnected && body.querySelector('.pj-sum') && $('.sp-col', SP.el).contains(d)) render(abs);
+  render(null, null, fhs[0]);
+  // the FH whose ARAMIS files hold the project (lead FH first), then row + details
+  const got = [];
+  for (const fh of fhs) {
+    try { const k = short(fh);
+      ARP[k] ??= await (await fetch(`data/aramis/${k}.json`)).json();
+      const p = ARP[k].find((y) => y.nr === q[0]); if (!p) continue;
+      ARD[k] ??= await (await fetch(`data/aramis/${k}_details.json`)).json();
+      got.push([p, ARD[k][q[0]] || {}, fh]);
+    } catch { /* next FH */ }
+  }
+  // lead FH = the FH of the ARAMIS contact person, else the first one with the project
+  const lead = got.find(([, x, fh]) => (x.bet || []).some((b) => b[0] === 'Kontaktperson' && b[5] === fh)) || got[0];
+  if (!body.isConnected || !$('.sp-col', SP.el).contains(d) || body.querySelector('#drawer-h, [id^="sp-h"]')?.textContent !== (q[2] || q[0])) return;
+  if (lead) render(...lead); else render(null, {}, fhs[0]);
 }
 
 // unified mapping (ADR-008): participants laut ARAMIS and linked records from the FH repositories, each with its confidence
@@ -3416,7 +3443,7 @@ async function pageAngebote(a, b2) {
       <div id="an-c1"></div><div id="an-c2"></div><div id="an-c3"></div></div>`;
   const S = { org: a && a !== '-' ? a : '', th: b2 && !b2.startsWith('kompass-') ? b2 : '', feld: b2 && b2.startsWith('kompass-') ? b2 : '', stufe: '', grp: '', spr: '', form: '', zeit: '', q: '', n: 40, uh: false };
   const SRCL = `Quellen: swissuniversities (studyprogrammes.ch) und SDBB (berufsberatung.ch) · Katalog vom ${esc((D.stand || '').split('-').reverse().join('.'))}`;
-  card($('#an-c1'), { title: 'Angebot je Hochschule', sub: 'Studiengänge, Weiterbildungen und Kurse nach Stufe. Hover zeigt die Departemente, Klick filtert die Liste unten.', kz: ['K-ANG-01'], src: ['studyprogrammes', 'sdbb-weiterbildung'], srcline: SRCL,
+  card($('#an-c1'), { title: 'Angebot je Hochschule', sub: 'Studiengänge, Weiterbildungen und Kurse nach Stufe. Hover zeigt die Departemente, Klick öffnet das Seitenfenster unten.', kz: ['K-ANG-01'], src: ['studyprogrammes', 'sdbb-weiterbildung'], srcline: SRCL,
     draw: (b) => anByOrg(b, D, S, apply), table: () => { const O = anOrgs(R, S.uh); return tableHtml(['Hochschule', ...AN_ST.map((x) => x[0]), 'Total'], O.map(([f, L]) => [anKurz(f), ...AN_ST.map(([k]) => L.filter((r) => r.stufe === k).length), L.length])); } });
   card($('#an-c2'), { title: 'Wo wird welches Themenfeld gelehrt?', sub: 'Angebote je Themenfeld und Fachhochschule. Farbe = Anteil am Angebot der Hochschule (Spalte), so werden Schwerpunkte sichtbar. Klick filtert die Liste.', kz: ['K-ANG-02'], src: ['studyprogrammes', 'sdbb-weiterbildung'], srcline: `${SRCL} · Themen: Ontologie (ADR-014)`,
     draw: (b) => anMatrix(b, D, S, apply), table: () => { const O = anOrgs(FH, false).slice(0, 12); return tableHtml(['Themenfeld', ...O.map(([f]) => anKurz(f))], Object.entries(D.themenfelder).map(([k, l]) => [l, ...O.map(([, L]) => L.filter((r) => r.felder.includes(k)).length)])); } });
@@ -3440,7 +3467,7 @@ function anByOrg(b, D, S, apply) {
   };
   draw();
   b.addEventListener('click', (e) => { const u = e.target.closest('[data-uh]'); if (u) { S.uh = u.dataset.uh === '1'; draw(); return; }
-    const r = e.target.closest('.an-br'); if (r) apply({ org: S.org === r.dataset.f ? '' : r.dataset.f }); });
+    const r = e.target.closest('.an-br'); if (r) { tip.hidden = true; anOrgOpen(D, r.dataset.f, apply, r); } });
   b.addEventListener('mousemove', (e) => { const r = e.target.closest('.an-br'); if (!r) { tip.hidden = true; return; }
     const L = D.rows.filter((x) => x.org === r.dataset.f), dep = {}; L.forEach((x) => { if (x.dep) dep[x.dep] = (dep[x.dep] || 0) + 1; });
     const dl = Object.entries(dep).sort((x, y) => y[1] - x[1]).slice(0, 7), dmx = Math.max(1, ...dl.map((x) => x[1]));
@@ -3451,6 +3478,34 @@ function anByOrg(b, D, S, apply) {
       ${dl.length ? `<div class="tk-tip-t">Departemente</div>${dl.map(([k, n]) => `<div class="tk-tip-sp"><span>${esc(D.deps[k] || k)}</span><i><b style="width:${(100 * n / dmx).toFixed(0)}%"></b></i><em>${fmt(n)}</em></div>`).join('')}` : ''}
       ${L.length - L.filter((x) => x.dep).length ? `<div class="tk-tip-s">${fmt(L.length - L.filter((x) => x.dep).length)} ohne Departement</div>` : ''}</div>`, e); });
   b.addEventListener('mouseleave', () => { tip.hidden = true; });
+}
+// side panel for one university (UC-ST-01, M-11): levels, departments, subject areas, all offers; a click on an offer
+// opens it one level deeper, «in der Liste filtern» sets the filter of the list below
+function anOrgOpen(D, f, apply, from) {
+  const d = drawer(), body = $('.dbody', d); d._from = from;
+  const L = D.rows.map((r, i) => [r, i]).filter(([r]) => r.org === f), n = L.length;
+  const c = AN_ST.map(([k, col]) => [k, col, L.filter(([r]) => r.stufe === k).length]).filter((x) => x[2]);
+  const cnt = (key) => { const m = {}; L.forEach(([r]) => [].concat(key(r) || []).forEach((k) => { if (k) m[k] = (m[k] || 0) + 1; })); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+  const dep = cnt((r) => r.dep), fe = cnt((r) => r.felder), sp = cnt((r) => r.spr), orte = cnt((r) => r.ort);
+  const bars = (arr, lab, max = 8) => { const mx = Math.max(1, ...arr.map((x) => x[1])); return arr.slice(0, max).map(([k, v]) => `<div class="tk-tip-sp"><span>${esc(lab(k))}</span><i><b style="width:${(100 * v / mx).toFixed(0)}%"></b></i><em>${fmt(v)}</em></div>`).join(''); };
+  const ord = Object.fromEntries(AN_ST.map(([k], i) => [k, i]));
+  const rows = L.slice().sort((x, y) => (ord[x[0].stufe] ?? 99) - (ord[y[0].stufe] ?? 99) || x[0].titel.localeCompare(y[0].titel, 'de'));
+  const org = orgById(`org:${f}`);
+  body.innerHTML = `<p class="eyebrow">Studienangebot · ${org ? 'Hochschule' : 'Universitäre Hochschule'}</p>
+    <div class="pd-h">${signetImg(`org:${f}`, 48) || ''}<h2 id="drawer-h">${esc(org?.name || anKurz(f))}</h2></div>
+    <div class="pd-k"><span><b>${fmt(n)}</b>Angebote</span><span><b>${fmt(c.filter(([k]) => AN_ST.find((x) => x[0] === k)?.[2] === 'S').reduce((a, x) => a + x[2], 0))}</b>Studium</span><span><b>${fmt(c.filter(([k]) => AN_ST.find((x) => x[0] === k)?.[2] === 'W').reduce((a, x) => a + x[2], 0))}</b>Weiterbildung</span><span><b>${fmt(dep.length)}</b>Departemente</span></div>
+    <div class="pd-go" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn an-flt">In der Liste filtern ↓</button>${org ? `<a class="btn" style="background:#fff;color:#8d2f50;border:1px solid #8d2f50" href="#/org/${short(`org:${f}`)}">Hochschulseite →</a>` : ''}</div>
+    <h3 class="an-h3">Nach Stufe</h3><span class="tk-tip-bar" style="height:10px">${c.map(([, col, v]) => `<i style="flex:${v};background:${col}"></i>`).join('')}</span>
+    <div class="tk-tip-lg" style="margin:6px 0 4px">${c.map(([k, col, v]) => `<span><i style="background:${col}"></i>${esc(k)} <b>${fmt(v)}</b></span>`).join('')}</div>
+    ${dep.length ? `<h3 class="an-h3">Departemente</h3><div class="an-pb">${bars(dep, (k) => (D.deps[k] || k).replace(/^(Departement|Dipartimento|Département)\s+/, ''))}</div>` : ''}
+    ${fe.length ? `<h3 class="an-h3">Themenfelder</h3><div class="an-pb">${bars(fe, (k) => D.themenfelder[k] || k, 6)}</div>` : ''}
+    <p class="small muted" style="margin:8px 0 0">${esc([sp.length ? `Sprachen: ${sp.map(([k, v]) => `${(AN_LANG[k] || k)} ${fmt(v)}`).join(', ')}` : '', orte.length ? `Orte: ${orte.slice(0, 5).map(([k]) => k).join(', ')}${orte.length > 5 ? ' …' : ''}` : ''].filter(Boolean).join(' · '))}</p>
+    <h3 class="an-h3">Alle Angebote (${fmt(n)})</h3>
+    <ul class="an-pl">${rows.map(([r, i]) => `<li data-i="${i}" tabindex="0" role="button"><span class="an-st" style="background:${AN_COL[r.stufe] || '#c3cad1'}">${esc(r.stufe)}</span><span><b>${esc(r.titel)}</b><small>${esc([D.deps[r.dep] ? D.deps[r.dep].replace(/^(Departement|Dipartimento|Département)\s+/, '') : '', r.ort, r.spr.map((x) => x.toUpperCase()).join('/')].filter(Boolean).join(' · '))}</small></span></li>`).join('')}</ul>
+    <p class="srcline">Quelle: <a href="https://www.studyprogrammes.ch" target="_blank" rel="noopener">studyprogrammes.ch</a> (swissuniversities) und <a href="https://www.berufsberatung.ch" target="_blank" rel="noopener">berufsberatung.ch</a> (SDBB), Stand siehe Methode; Zuordnung zu Departement und Thema abgeleitet.</p>`;
+  $('.an-flt', body).onclick = () => { apply({ org: f }); document.getElementById('an-c3')?.scrollIntoView({ behavior: 'smooth' }); };
+  body.querySelectorAll('.an-pl li[data-i]').forEach((li) => { const go = () => { body.querySelectorAll('.an-pl li.sel').forEach((y) => y.classList.remove('sel')); li.classList.add('sel'); anOpen(D, D.rows[+li.dataset.i], li); };
+    li.onclick = go; li.onkeydown = (e) => { if (e.key === 'Enter') go(); }; });
 }
 function anByOrgMark(S) { document.querySelectorAll('.an-br').forEach((x) => x.classList.toggle('on', x.dataset.f === S.org)); }
 function anMatrix(b, D, S, apply) {
@@ -3518,10 +3573,10 @@ function anListRender(D, S) {
   const act = [S.org && anKurz(S.org), S.feld && D.themenfelder[S.feld], S.th && D.themen[S.th]?.[0], S.grp && AN_GRP[S.grp], S.stufe, S.spr && AN_LANG[S.spr], S.form, S.zeit, S.q && `«${S.q}»`].filter(Boolean);
   $('.an-res', b).innerHTML = `<b>${fmt(L.length)}</b> Angebote${S.org ? '' : ' an Fachhochschulen'}${act.length ? ` · ${act.map(esc).join(' · ')} <button type="button" class="an-x">Filter zurücksetzen</button>` : ''}`;
   $('.an-ul', b).innerHTML = L.slice(0, S.n).map(([r, i]) => `<li data-i="${i}" tabindex="0" role="button">
+    <span class="an-org">${signetImg(`org:${r.org}`, 44) || `<b>${esc(anKurz(r.org))}</b>`}</span>
     <span class="an-st" style="background:${AN_COL[r.stufe] || '#c3cad1'}">${esc(r.stufe)}</span>
     <span class="an-tt"><b>${esc(r.titel)}</b><small>${esc([D.deps[r.dep] ? D.deps[r.dep].replace(/^(Departement|Dipartimento|Département)\s+/, '') : '', r.ort, r.spr.map((x) => x.toUpperCase()).join('/'), r.zeit.join(', '), r.ects ? `${fmt(r.ects)} ECTS` : ''].filter(Boolean).join(' · '))}</small>
-      ${r.th.length ? `<span class="an-th">${r.th.slice(0, 3).map((t) => (D.themen[t] ? `<a href="#/themenkarte/${t}">${esc(D.themen[t][0])}</a>` : '')).join('')}</span>` : ''}</span>
-    <span class="an-org">${signetImg(`org:${r.org}`, 44) || `<b>${esc(anKurz(r.org))}</b>`}</span></li>`).join('') || '<li class="muted">Keine Angebote mit diesen Filtern.</li>';
+      ${r.th.length ? `<span class="an-th">${r.th.slice(0, 3).map((t) => (D.themen[t] ? `<a href="#/themenkarte/${t}">${esc(D.themen[t][0])}</a>` : '')).join('')}</span>` : ''}</span></li>`).join('') || '<li class="muted">Keine Angebote mit diesen Filtern.</li>';
   $('.an-more', b).innerHTML = L.length > S.n ? `<button type="button" class="an-mb">${fmt(Math.min(60, L.length - S.n))} weitere anzeigen (${fmt(L.length - S.n)} übrig)</button>` : '';
 }
 async function anOpen(D, r, li) {

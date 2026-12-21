@@ -1472,3 +1472,19 @@ a.pk-person { color: inherit; text-decoration: underline dotted; text-underline-
 .pj-fh { display: flex; gap: 8px; align-items: center; margin: 2px 0 8px; }
 .sp-trail button.on { max-width: 220px; } .sp-trail i { flex: none; } .pj-fh img, .pj-fh svg { height: 24px !important; width: auto !important; }
 #sstack[hidden] { display: none; }
+/* project panel (partner context) */
+.pj-tl { position: relative; height: 26px; margin: 8px 0 12px; border-bottom: 1px solid #dfe5ea; font-size: .64rem; color: #8b97a1; }
+.pj-tl i { position: absolute; top: 4px; height: 10px; border-radius: 3px; background: #3d7bbf; } .pj-tl u { position: absolute; top: 0; bottom: 0; width: 2px; background: #c8442f; }
+.pj-tl span { position: absolute; bottom: -15px; } .pj-tl span:nth-of-type(1) { left: 0; } .pj-tl span:nth-of-type(2) { left: 50%; transform: translateX(-50%); visibility: hidden; } .pj-tl span:nth-of-type(3) { right: 0; }
+.pj-lead { display: flex; gap: 10px; align-items: flex-start; margin: 18px 0 8px; padding: 9px 11px; background: #f7f9fa; border-radius: 8px; font-size: .84rem; line-height: 1.4; }
+.pj-f { margin: 6px 0; } .pj-f dd { font-size: .84rem; }
+.pj-r li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; border-bottom: 1px solid #eef1f4; }
+.pj-r li em { font-style: normal; font-size: .7rem; color: #6b7782; text-align: right; max-width: 170px; }
+.pj-r li a { grid-template-columns: 40px 1fr; }
+/* offers list: FH logo on the left; side panel of one university */
+.an-ul li { grid-template-columns: 56px 84px 1fr; } .an-ul .an-org { text-align: left; padding-top: 2px; } .an-ul .an-org .signet { object-position: left center; }
+.an-pb .tk-tip-sp { display: grid; grid-template-columns: minmax(0, 1fr) 120px 34px; gap: 8px; align-items: center; font-size: .8rem; padding: 2px 0; }
+.an-pb .tk-tip-sp span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .an-pb .tk-tip-sp i { display: block; height: 8px; background: #eef1f4; border-radius: 4px; } .an-pb .tk-tip-sp i b { display: block; height: 100%; background: #3d6fb0; border-radius: 4px; } .an-pb .tk-tip-sp em { font-style: normal; text-align: right; color: #55626e; }
+.an-pl { list-style: none; margin: 0; padding: 0 4px 0 0; max-height: 380px; overflow-y: auto; border-top: 1px solid #e6ebef; }
+.an-pl li { display: grid; grid-template-columns: 76px 1fr; align-items: start; gap: 8px; padding: 6px 4px; border-bottom: 1px solid #eef1f4; cursor: pointer; font-size: .82rem; line-height: 1.3; border-radius: 6px; }
+.an-pl li:hover { background: #f3f6fb; } .an-pl li.sel { background: #e6eef8; box-shadow: inset 3px 0 0 #3d6fb0; } .an-pl small { display: block; color: #6b7782; font-size: .72rem; } .an-pl .an-st { font-size: .64rem; }
