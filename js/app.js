@@ -766,7 +766,7 @@ function spClose(L) {
 }
 function spLayout() {
   if (!SP.el) return;
-  const ps = spPanels(); SP.el.hidden = !ps.length; SP.el.dataset.n = ps.length; if (!ps.length) return;
+  const ps = spPanels(); SP.el.hidden = !ps.length; SP.el.dataset.n = ps.length; document.body.classList.toggle('sp-on', !!ps.length); if (!ps.length) return;
   if (!ps.some((p) => +p.dataset.l === SP.focus)) SP.focus = +ps.at(-1).dataset.l;
   ps.forEach((p) => { const f = +p.dataset.l === SP.focus; p.classList.toggle('cmp', !f); p.setAttribute('aria-expanded', f); });
   const page = document.querySelector('#pnav .pn.on .pn-t')?.textContent.trim() || 'Start';

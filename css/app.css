@@ -1570,3 +1570,7 @@ a.pk-person { color: inherit; text-decoration: underline dotted; text-underline-
 .pl-i { vertical-align: middle; object-fit: contain; flex: none; } .pl-i.dark { padding: 1px 2px; }
 .pchip-r { display: inline-flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; } .pchip-r:hover b { text-decoration: underline; }
 .wq-pn { white-space: nowrap; } .wq-pn .pl-i { margin-right: 4px; }
+/* side panels open: shift the page content left as far as the screen allows, so less of it sits under the panels (width unchanged) */
+#main .wrap:not(.wrap .wrap), .topbar-in { transition: margin-left .25s ease; }
+body.sp-on #main .wrap:not(.wrap .wrap), body.sp-on .topbar-in { margin-left: max(12px, min(calc((100vw - var(--max)) / 2), calc(100vw - var(--max) - 560px))); }
+@media (prefers-reduced-motion: reduce) { #main .wrap:not(.wrap .wrap), .topbar-in { transition: none; } }
