@@ -155,7 +155,9 @@ const fbIconSvg = (id, x, y, size = 18) => (FB_ICON[id] ? `<svg x="${x}" y="${y}
 
 // signet (uniform 2:1 crop of the official logo) for an org id – inside SVG charts or as HTML
 const signetSvg = (id, x, y, w = 40) => { const o = orgById(id); return o?.signet ? `<image href="${esc(o.signet.datei)}" x="${x}" y="${y}" width="${w}" height="${w / 2}" preserveAspectRatio="xMidYMid meet"><title>Signet ${esc(o.kurz)} (Ausschnitt des offiziellen Logos)</title></image>` : ''; };
-const signetImg = (id, w = 40) => { const o = orgById(id); return o?.signet ? `<img class="signet" src="${esc(o.signet.datei)}" width="${w}" height="${w / 2}" alt="" title="Signet ${esc(o.kurz)}">` : ''; };
+const signetImg = (id, w = 40) => { const o = orgById(id); if (o?.signet) return `<img class="signet" src="${esc(o.signet.datei)}" width="${w}" height="${w / 2}" alt="" title="Signet ${esc(o.kurz)}">`;
+  // universities: official logo (ADR-016), fitted into the same 2:1 box as the FH signets
+  const u = META?.uni_logos?.[String(id).split(':').pop()]; return u ? `<img class="signet uni" src="${esc(u.datei)}" width="${w}" height="${w / 2}" alt="" title="${esc(u.name)}">` : ''; };
 function barsH(el, items, { unit = '', valueFmt = fmt, maxV = 0 } = {}) {
   const sig = items.some((d) => orgById(d.id)?.signet), ico = !sig && items.some((d) => FB_ICON[d.id]), sw = sig ? 48 : ico ? 26 : 0;
   // FH bars: logo only (larger), name in the hover; text label only where an org has no signet

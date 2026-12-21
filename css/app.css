@@ -1793,3 +1793,4 @@ body.sp-on #main .wrap:not(.wrap .wrap), body.sp-on .topbar-in { margin-left: ma
 .an-mf-s { border-left: 0; margin-left: 4px; padding-left: 0; } .an-mf-s button { padding: 2px 9px; font-size: .72rem; }
 .an-mf-s button[aria-pressed="true"] { background: var(--c); border-color: var(--c); color: #fff; }
 .an-mf-s button[aria-pressed="true"] { background: #fff; color: #1b2a3a; border: 2px solid var(--c); font-weight: 600; }
+img.signet.uni { object-fit: contain; object-position: left center; }
