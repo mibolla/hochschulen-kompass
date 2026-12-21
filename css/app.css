@@ -1694,3 +1694,21 @@ body.sp-on #main .wrap:not(.wrap .wrap), body.sp-on .topbar-in { margin-left: ma
 .tk-sel { display: inline-flex; align-items: center; gap: 8px; padding: 3px 4px 3px 12px; border-radius: 999px; background: #f4ecf7; border: 1px solid #d9c3e3; font-size: .78rem; color: #4a2a56; }
 .tk-sel b { color: #8a3b8f; } .tk-sel button { border: 0; background: #8a3b8f; color: #fff; font: 600 .72rem var(--fb, inherit); padding: 3px 10px; border-radius: 999px; cursor: pointer; } .tk-sel button:hover { background: #6d2c72; }
 .tk-sel[hidden] { display: none; } .tk-svg.has-sel { cursor: default; }
+/* Themenkarte: the level below, directly under the header */
+.tk-rel { margin: 4px 0 14px; padding: 12px 14px; background: #fff; border: 1px solid #ece3f0; border-left: 4px solid #8a4fa0; border-radius: 10px; }
+.tk-rel h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin: 0 0 8px; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: #4a2a56; }
+.tk-rel h3 small { text-transform: none; letter-spacing: 0; font-weight: 400; color: #8b97a1; font-size: .72rem; }
+.tk-up { text-transform: none; letter-spacing: 0; color: #8a4fa0; text-decoration: none; font-weight: 600; } .tk-up:hover { text-decoration: underline; }
+.tk-rel .tk-kids a:hover { background: #f6f0f9; }
+/* Themenkarte: selection bar and «Worum geht es?» */
+.tk-state { position: sticky; top: 62px; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; padding: 7px 10px; background: rgba(255,255,255,.95); backdrop-filter: blur(4px); border: 1px solid #e6ebef; border-radius: 10px; box-shadow: 0 2px 8px rgba(23,35,44,.06); font-size: .78rem; }
+.tks-lab { font: 600 .64rem var(--fd); text-transform: uppercase; letter-spacing: .07em; color: #8b97a1; margin-right: 2px; }
+.tk-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 3px 2px 10px; border-radius: 999px; border: 1px solid; }
+.tk-chip small { color: inherit; opacity: .7; font-size: .66rem; } .tk-chip .signet { height: 14px; width: auto; }
+.tk-chip.t { background: #f4ecf7; border-color: #d9c3e3; color: #6d2c72; } .tk-chip.h { background: #ebf2fa; border-color: #c4d6ec; color: #2f5c94; }
+.tk-chip.off { border-style: dashed; border-color: #d3dae0; color: #8b97a1; padding-right: 10px; }
+.tk-chip button { width: 20px; height: 20px; border-radius: 50%; border: 0; background: rgba(0,0,0,.08); color: inherit; font-size: .9rem; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+.tk-chip button:hover { background: rgba(0,0,0,.18); }
+.tk-reset { margin-left: auto; border: 0; background: none; color: #8d2f50; font: 600 .74rem var(--fb, inherit); cursor: pointer; text-decoration: underline; }
+.tk-about { margin: 4px 0 8px; max-width: 900px; font-size: .86rem; line-height: 1.5; color: #3d4b57; } .tk-about b { color: #1b2a3a; }
+.tkp-none { margin: 14px 0 6px; padding: 14px; background: #f7f9fa; border-radius: 8px; color: #55626e; font-size: .84rem; }
