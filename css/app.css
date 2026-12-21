@@ -1341,11 +1341,11 @@ a.pk-person { color: inherit; text-decoration: underline dotted; text-underline-
 .tks-h { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 6px; }
 .tks-h li { display: flex; gap: 8px; background: #faf7fb; border-radius: 8px; padding: 7px 10px; font-size: .8rem; line-height: 1.4; } .tks-h li i { font-style: normal; font-weight: 700; color: #8a3b8f; width: 14px; flex: none; }
 .tks-h .h-trend i { color: #d0581a; } .tks-h .h-fh i { color: #1f5fa8; } .tks-h .h-einheit i { color: #a8861a; } .tks-h .h-geld i { color: #2f8a57; }
-.tks-hd, .tks-r { display: grid; grid-template-columns: minmax(200px, 1.5fr) minmax(90px, 1fr) 150px 130px 130px 60px; gap: 14px; align-items: center; }
+.tks-hd, .tks-r { display: grid; grid-template-columns: minmax(200px, 1.5fr) minmax(70px, .6fr) 220px 130px 130px 60px; gap: 14px; align-items: center; }
 .tks-hd { font-size: .62rem; color: #8b97a1; text-transform: uppercase; letter-spacing: .05em; padding-bottom: 4px; } .tks-hd span:nth-child(5) { display: flex; gap: 3px; } .tks-hd span:nth-child(5) i { flex: 1; font-style: normal; text-align: center; text-transform: none; }
 .tks-r { padding: 7px 4px; border-bottom: 1px solid #f0f2f4; font-size: .82rem; cursor: pointer; border-radius: 6px; } .tks-r:hover, .tks-r[aria-expanded="true"] { background: #f8f6fa; } .tks-r b { font-weight: 600; color: #1b2a3a; }
 .tks-r[aria-expanded="true"] b::before { content: '▾ '; color: #8a3b8f; } .tks-r:focus-visible { outline: 2px solid #8a3b8f; }
-.tks-fh { display: flex; gap: 8px; } .tks-fh > span { display: flex; flex-direction: column; align-items: center; font-size: .62rem; color: #6b7782; } .tks-fh .signet { width: 32px; height: 16px; object-fit: contain; }
+.tks-fh { display: flex; gap: 10px; } .tks-fh > span { display: flex; flex-direction: column; align-items: center; min-width: 42px; font-size: .72rem; font-variant-numeric: tabular-nums; color: #55626d; } .tks-fh .signet { width: 32px; height: 16px; object-fit: contain; }
 .tks-mix { display: flex; height: 10px; gap: 2px; border-radius: 3px; overflow: hidden; } .tks-mix i { min-width: 2px; }
 .tks-x { background: #faf7fb; border-radius: 0 0 10px 10px; margin: -2px 0 8px; padding: 12px 14px; }
 .tks-d { display: grid; grid-template-columns: 1fr 1.2fr 1.2fr; gap: 24px; } @media (max-width: 900px) { .tks-d { grid-template-columns: 1fr; } }
@@ -1845,3 +1845,4 @@ html.gs-on .st-fh { top: 100px; } html.gs-on #tk-d { scroll-margin-top: 120px; }
 .tk-tt i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; } .tk-tt small { color: #8b97a1; font-size: .66rem; }
 .tk-tt.dk { color: #dfe6ec; } .tk-tt.dk small, .tk-tt.dk .muted { color: #9aa6b1; } .tk-tt.dk { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; }
 .tk-tt.dk small { display: none; } .tk-tt.dk span { white-space: nowrap; } .tk-tt.dk span:last-child::after { content: "Anteil, kein Verlauf"; font-size: .62rem; color: #9aa6b1; margin-left: 3px; }
+.tk-unb { all: unset; cursor: pointer; color: #1f5fa8; text-decoration: underline; text-decoration-color: #c4d3e4; text-underline-offset: 2px; } .tk-unb:hover { text-decoration-color: currentColor; } .tk-unf { display: inline-flex; }

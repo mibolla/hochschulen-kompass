@@ -1741,12 +1741,25 @@ async function unitDrawer(f, lv, v, from) {
 // unit steps in side panels: hover = unit card, click = FH or unit side panel
 {
   let uT = null; const fOf = (b) => b.closest('.sp')?.querySelector('[data-uf]')?.dataset.uf || b.closest('[data-uf]')?.dataset.uf;
-  document.addEventListener('mouseover', async (e) => { const b = e.target.closest?.('.sp .pv-u'); if (!b) return; clearTimeout(uT); const f = fOf(b); if (!f) return; await pxLoad();
-    uT = setTimeout(() => { const ub = PUC(); ub.innerHTML = puCard(PX.P, f, b.dataset.lv, b.dataset.v); ub.hidden = false; const r = b.getBoundingClientRect();
+  const SEL = '.sp .pv-u, .pv-u.tk-unb';
+  // unit names differ between sources («Institut für Pflege (IPF)», «IGW - Inst. f. Gesundheitswissenschaften»): match on a normalised form
+  const uNorm = (x) => String(x || '').replace(/^[A-Z0-9&]{2,6}\s*[-–]?\s+(?=\S)/, '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/\binst\.\s*/g, 'institut ').replace(/\bf\.\s*/g, 'für ')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const uRes = (b, f) => { const v = b.dataset.v, lv0 = b.dataset.lv; if (b._ur) return b._ur; const P = (PX?.P || []).filter((p) => p.fh === f);
+    const lvs = lv0 === 'auto' ? ['dep', 'inst', 'cc'] : [lv0];
+    if (lv0 === 'fh') return (b._ur = [lv0, v]);
+    // all spellings with the same normalised name; the one carrying the most persons wins (a single project-only entry may match exactly)
+    const n = uNorm(v), C = new Map();
+    for (const p of P) for (const l of lvs) if (p[l] && (p[l] === v || uNorm(p[l]) === n)) { const k = `${l}\u0001${p[l]}`; C.set(k, (C.get(k) || 0) + 1 + (p.prof ? 2 : 0)); }
+    if (C.size) { const [k] = [...C].sort((a, c) => c[1] - a[1])[0]; return (b._ur = k.split('\u0001')); }
+    return (b._ur = [lv0 === 'auto' ? 'inst' : lv0, v]); };
+  const lvOf = (b, f) => uRes(b, f)[0], vOf = (b, f) => uRes(b, f)[1];
+  document.addEventListener('mouseover', async (e) => { const b = e.target.closest?.(SEL); if (!b) return; clearTimeout(uT); const f = fOf(b); if (!f) return; await pxLoad();
+    uT = setTimeout(() => { const ub = PUC(); ub.innerHTML = puCard(PX.P, f, lvOf(b, f), vOf(b, f)); ub.hidden = false; const r = b.getBoundingClientRect();
       ub.style.left = `${Math.min(Math.max(8, r.left), innerWidth - ub.offsetWidth - 8)}px`; ub.style.top = `${r.bottom + ub.offsetHeight + 8 > innerHeight ? Math.max(8, r.top - ub.offsetHeight - 8) : r.bottom + 8}px`; ub.classList.add('in'); }, 180); });
-  document.addEventListener('mouseout', (e) => { const b = e.target.closest?.('.sp .pv-u'); if (b && !b.contains(e.relatedTarget)) { clearTimeout(uT); PUC().hidden = true; PUC().classList.remove('in'); } });
-  document.addEventListener('click', (e) => { const b = e.target.closest?.('.sp .pv-u'); if (!b) return; const f = fOf(b); if (!f) return; e.preventDefault(); clearTimeout(uT); PUC().hidden = true;
-    if (b.dataset.lv === 'fh') fhDrawer(`org:${f}`, b); else unitDrawer(f, b.dataset.lv, b.dataset.v, b); });
+  document.addEventListener('mouseout', (e) => { const b = e.target.closest?.(SEL); if (b && !b.contains(e.relatedTarget)) { clearTimeout(uT); PUC().hidden = true; PUC().classList.remove('in'); } });
+  document.addEventListener('click', async (e) => { const b = e.target.closest?.(SEL); if (!b) return; const f = fOf(b); if (!f) return; e.preventDefault(); clearTimeout(uT); PUC().hidden = true;
+    if (b.dataset.lv === 'fh') { fhDrawer(`org:${f}`, b); return; } await pxLoad(); unitDrawer(f, lvOf(b, f), vOf(b, f), b); });
 }
 // person side panel (M-11, P-09: name, function, unit, profile link, projects – nothing else)
 async function personDrawer(f, k, from) {
@@ -4121,7 +4134,8 @@ function tkFund(b, d) {
   b.addEventListener('mouseleave', () => { tip.hidden = true; });
 }
 function tkUnits(b, d) {
-  const row = (u, mx, dep) => `<li><span class="tk-un">${signetImg(`org:${u.fh}`, 40) || ''}<span class="tk-unl"><a href="#/org/${u.fh}">${esc(u.name || u.id)}</a>${dep && u.aus ? '<em class="tk-aus" title="Departement ausserhalb des Fachbereichs, zu dem das Thema gehört">ausserhalb Fachbereich</em>' : ''}</span></span><i><b style="width:${(100 * u.n / mx).toFixed(1)}%"></b></i><span class="tk-uv">${fmt(u.n)}</span></li>`;
+  // unit name: hover = unit card, click = unit side panel (level resolved from the person index: Departement, Institut or CC)
+  const row = (u, mx, dep) => `<li data-uf="${esc(u.fh)}"><span class="tk-un"><a href="#/org/${u.fh}" class="tk-unf">${signetImg(`org:${u.fh}`, 40) || ''}</a><span class="tk-unl"><button type="button" class="pv-u tk-unb" data-lv="${dep ? 'dep' : 'auto'}" data-v="${esc(u.name || u.id)}">${esc(u.name || u.id)}</button>${dep && u.aus ? '<em class="tk-aus" title="Departement ausserhalb des Fachbereichs, zu dem das Thema gehört">ausserhalb Fachbereich</em>' : ''}</span></span><i><b style="width:${(100 * u.n / mx).toFixed(1)}%"></b></i><span class="tk-uv">${fmt(u.n)}</span></li>`;
   const md = Math.max(1, ...d.deps.map((u) => u.n)), mi = Math.max(1, ...d.insts.map((u) => u.n));
   b.innerHTML = `<div class="tk-u2"><div><h4>Departemente</h4><ul class="tk-ul">${d.deps.slice(0, 10).map((u) => row(u, md, true)).join('')}</ul></div>
     <div><h4>Institute</h4><ul class="tk-ul">${d.insts.slice(0, 10).map((u) => row(u, mi, false)).join('') || '<li class="muted small">keine Institute zugeordnet</li>'}</ul></div></div>`;
@@ -4199,7 +4213,7 @@ function tkSub(b, d) {
   const row = (x, k) => { const p = x[5] || {}, m = p.mix || [0, 0, 0], mt = Math.max(1, m[0] + m[1] + m[2]);
     return `<div class="tks-r" data-i="${k}" tabindex="0" role="button" aria-expanded="false"><b><span class="tks-cv" aria-hidden="true"></span><span class="tks-nm">${esc(x[1])}</span><span class="tks-more">Details</span></b>
       <span class="tk-sub-n"><i style="width:${(100 * x[2] / mx).toFixed(1)}%;background:${tkCol(x[4])}"></i><em>${fmt(x[2])}</em></span>
-      <span class="tks-fh">${(p.fh || []).slice(0, 3).map((f) => `<span data-tip="${esc(`${fk(f[0])}: ${fmt(f[1])} Objekte (${fmt(100 * f[1] / x[2])} %)${f[2] ? ` · Spezialisierung ${fmt(f[2], 1)}` : ''}`)}">${signetImg(`org:${f[0]}`, 32) || esc(fk(f[0]))}<small>${fmt(100 * f[1] / x[2])}%</small></span>`).join('')}</span>
+      <span class="tks-fh">${(p.fh || []).slice(0, 4).map((f) => `<span data-tip="${esc(`${fk(f[0])}: ${fmt(f[1])} Objekte (${fmt(100 * f[1] / x[2])} %)${f[2] ? ` · Spezialisierung ${fmt(f[2], 1)}` : ''}`)}">${signetImg(`org:${f[0]}`, 32) || esc(fk(f[0]))}<small>${fmt(100 * f[1] / x[2])}%</small></span>`).join('')}</span>
       <span class="tks-mix" data-tip="${esc(MIX.map(([l], i) => `${l} ${fmt(m[i])} (${fmt(100 * m[i] / mt)} %)`).join(' · '))}">${MIX.map(([, c], i) => (m[i] ? `<i style="flex:${m[i]};background:${c}"></i>` : '')).join('')}</span>
       <span class="tk-sub-p">${x[3].map((v, i) => `<i style="height:${(2 + 22 * v / pm).toFixed(1)}px" data-tip="${esc(`${x[1]} ${d.per[i]}: ${fmt(v)}`)}"></i>`).join('')}</span>
       <span class="tk-sub-t" style="color:${x[4] == null ? '#8b97a1' : x[4] >= 0 ? '#b5470f' : '#2a6db5'}">${x[4] == null ? '–' : `${x[4] >= 0 ? '+' : '−'}${fmt(Math.abs(x[4]) * 100)} %`}</span></div><div class="tks-x" hidden></div>`; };
