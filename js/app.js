@@ -4210,7 +4210,7 @@ async function pageAngebote(a, b2) {
   const SRCL = `Quellen: swissuniversities (studyprogrammes.ch) und SDBB (berufsberatung.ch) · Katalog vom ${esc((D.stand || '').split('-').reverse().join('.'))}`;
   card($('#an-c1'), { title: 'Angebot je Hochschule', sub: 'Studiengänge, Weiterbildungen und Kurse nach Stufe. Hover zeigt die Departemente, Klick öffnet das Seitenfenster unten.', kz: ['K-ANG-01'], src: ['studyprogrammes', 'sdbb-weiterbildung'], srcline: SRCL,
     draw: (b) => anByOrg(b, D, S, apply), table: () => { const O = anOrgs(R, S.uh); return tableHtml(['Hochschule', ...AN_ST.map((x) => x[0]), 'Total'], O.map(([f, L]) => [anKurz(f), ...AN_ST.map(([k]) => L.filter((r) => r.stufe === k).length), L.length])); } });
-  card($('#an-c2'), { title: 'Wo wird welches Themenfeld gelehrt?', sub: 'Angebote je Themenfeld und Fachhochschule. Farbe = Anteil am Angebot der Hochschule (Spalte), so werden Schwerpunkte sichtbar. Klick filtert die Liste.', kz: ['K-ANG-02'], src: ['studyprogrammes', 'sdbb-weiterbildung'], srcline: `${SRCL} · Themen: Ontologie (ADR-014)`,
+  card($('#an-c2'), { title: 'Wo wird welches Themenfeld gelehrt?', sub: 'Angebote je Themenfeld und Fachhochschule. Farbe = Anteil am Angebot der Hochschule (Spalte), so werden Schwerpunkte sichtbar. Klick auf eine Zelle öffnet das Seitenfenster.', kz: ['K-ANG-02'], src: ['studyprogrammes', 'sdbb-weiterbildung'], srcline: `${SRCL} · Themen: Ontologie (ADR-014)`,
     draw: (b) => anMatrix(b, D, S, apply), table: () => { const O = anOrgs(FH, false).slice(0, 12); return tableHtml(['Themenfeld', ...O.map(([f]) => anKurz(f))], Object.entries(D.themenfelder).map(([k, l]) => [l, ...O.map(([, L]) => L.filter((r) => r.felder.includes(k)).length)])); } });
   card($('#an-c3'), { title: 'Angebote finden', sub: 'Filtern nach Hochschule, Stufe, Thema, Sprache und Form. Klick öffnet Beschreibung und Link zur offiziellen Seite.', kz: ['K-ANG-01', 'K-ANG-02'], src: ['studyprogrammes', 'sdbb-weiterbildung'], srcline: SRCL,
     draw: (b) => anList(b, D, S) });
@@ -4246,9 +4246,13 @@ function anByOrg(b, D, S, apply) {
 }
 // side panel for one university (UC-ST-01, M-11): levels, departments, subject areas, all offers; a click on an offer
 // opens it one level deeper, «in der Liste filtern» sets the filter of the list below
-function anOrgOpen(D, f, apply, from) {
+// side panel of an FH's offer; with ctx = { feld, stufen, lab } narrowed to one Themenfeld (and the stage filter of the matrix)
+function anOrgOpen(D, f, apply, from, ctx) {
   const d = drawer(), body = $('.dbody', d); d._from = from;
-  const L = D.rows.map((r, i) => [r, i]).filter(([r]) => r.org === f), n = L.length;
+  const okSt = (r) => !ctx?.stufen || ctx.stufen.has(r.stufe);
+  const L = D.rows.map((r, i) => [r, i]).filter(([r]) => r.org === f && okSt(r) && (!ctx?.feld || r.felder.includes(ctx.feld))), n = L.length;
+  const allF = D.rows.filter((r) => r.org === f && okSt(r) && r.felder.length).length || 1, allK = ctx?.feld ? D.rows.filter((r) => !r.uh && okSt(r) && r.felder.includes(ctx.feld)).length || 1 : 1;
+  const thm = ctx?.feld ? (() => { const m = {}; L.forEach(([r]) => r.th.forEach((t) => { if (D.themen[t]?.[1] === ctx.feld) m[t] = (m[t] || 0) + 1; })); return Object.entries(m).sort((a, b) => b[1] - a[1]); })() : [];
   const c = AN_ST.map(([k, col]) => [k, col, L.filter(([r]) => r.stufe === k).length]).filter((x) => x[2]);
   const cnt = (key) => { const m = {}; L.forEach(([r]) => [].concat(key(r) || []).forEach((k) => { if (k) m[k] = (m[k] || 0) + 1; })); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
   const dep = cnt((r) => r.dep), fe = cnt((r) => r.felder), sp = cnt((r) => r.spr), orte = cnt((r) => r.ort);
@@ -4256,7 +4260,18 @@ function anOrgOpen(D, f, apply, from) {
   const ord = Object.fromEntries(AN_ST.map(([k], i) => [k, i]));
   const rows = L.slice().sort((x, y) => (ord[x[0].stufe] ?? 99) - (ord[y[0].stufe] ?? 99) || x[0].titel.localeCompare(y[0].titel, 'de'));
   const org = orgById(`org:${f}`);
-  body.innerHTML = `<p class="eyebrow">Studienangebot · ${org ? 'Hochschule' : 'Universitäre Hochschule'}</p>
+  body.innerHTML = ctx?.feld ? `<p class="eyebrow">Studienangebot · Hochschule im Themenfeld${ctx.lab ? ` · ${esc(ctx.lab)}` : ''}</p>
+    <div class="pd-h">${signetImg(`org:${f}`, 48) || ''}<h2 id="drawer-h">${esc(anKurz(f))} · ${esc(D.themenfelder[ctx.feld])}</h2></div>
+    <div class="pd-k"><span><b>${fmt(n)}</b>Angebote</span><span><b>${fmt(100 * n / allF)} %</b>des Angebots der FH</span><span><b>${fmt(100 * n / allK)} %</b>aller Angebote im Feld</span></div>
+    <div class="pd-go"><button type="button" class="btn an-flt">In der Liste filtern ↓</button><a class="btn" href="#/themenkarte/${esc(ctx.feld)}">Themenfeld in der Themenkarte →</a>${org ? `<a class="btn" href="#/org/${short(`org:${f}`)}">Hochschulseite →</a>` : ''}</div>
+    <h3 class="an-h3">Nach Stufe</h3><span class="tk-tip-bar" style="height:10px">${c.map(([, col, v]) => `<i style="flex:${v};background:${col}"></i>`).join('')}</span>
+    <div class="tk-tip-lg" style="margin:6px 0 4px">${c.map(([k, col, v]) => `<span><i style="background:${col}"></i>${esc(k)} <b>${fmt(v)}</b></span>`).join('')}</div>
+    ${thm.length ? `<h3 class="an-h3">Themen im Feld</h3><div class="an-pb">${(() => { const mx = Math.max(1, ...thm.map((x) => x[1])); return thm.slice(0, 8).map(([t, v]) => `<div class="tk-tip-sp"><span><a href="#/themenkarte/${esc(t)}">${esc(D.themen[t][0])}</a></span><i><b style="width:${(100 * v / mx).toFixed(0)}%"></b></i><em>${fmt(v)}</em></div>`).join(''); })()}</div>` : ''}
+    ${dep.length ? `<h3 class="an-h3">Departemente</h3><div class="an-pb">${bars(dep, (k) => (D.deps[k] || k).replace(/^(Departement|Dipartimento|Département)\s+/, ''))}</div>` : ''}
+    <h3 class="an-h3">Angebote (${fmt(n)})</h3>
+    <ul class="an-pl">${rows.map(([r, i]) => `<li data-i="${i}" tabindex="0" role="button"><span class="an-st" style="background:${AN_COL[r.stufe] || '#c3cad1'}">${esc(r.stufe)}</span><span><b>${esc(r.titel)}</b><small>${esc([D.deps[r.dep] ? D.deps[r.dep].replace(/^(Departement|Dipartimento|Département)\s+/, '') : '', r.ort].filter(Boolean).join(' · '))}</small></span></li>`).join('')}</ul>
+    <p class="srcline">Quelle: studyprogrammes.ch (swissuniversities) und berufsberatung.ch (SDBB); Zuordnung zu Themenfeldern über die Ontologie (ADR-014). Ein Angebot kann zu mehreren Themenfeldern gehören.</p>`
+  : `<p class="eyebrow">Studienangebot · ${org ? 'Hochschule' : 'Universitäre Hochschule'}</p>
     <div class="pd-h">${signetImg(`org:${f}`, 48) || ''}<h2 id="drawer-h">${esc(org?.name || anKurz(f))}</h2></div>
     <div class="pd-k"><span><b>${fmt(n)}</b>Angebote</span><span><b>${fmt(c.filter(([k]) => AN_ST.find((x) => x[0] === k)?.[2] === 'S').reduce((a, x) => a + x[2], 0))}</b>Studium</span><span><b>${fmt(c.filter(([k]) => AN_ST.find((x) => x[0] === k)?.[2] === 'W').reduce((a, x) => a + x[2], 0))}</b>Weiterbildung</span><span><b>${fmt(dep.length)}</b>Departemente</span></div>
     <div class="pd-go"><button type="button" class="btn an-flt">In der Liste filtern ↓</button>${org ? `<a class="btn" href="#/org/${short(`org:${f}`)}">Hochschulseite →</a>` : ''}</div>
@@ -4268,7 +4283,7 @@ function anOrgOpen(D, f, apply, from) {
     <h3 class="an-h3">Alle Angebote (${fmt(n)})</h3>
     <ul class="an-pl">${rows.map(([r, i]) => `<li data-i="${i}" tabindex="0" role="button"><span class="an-st" style="background:${AN_COL[r.stufe] || '#c3cad1'}">${esc(r.stufe)}</span><span><b>${esc(r.titel)}</b><small>${esc([D.deps[r.dep] ? D.deps[r.dep].replace(/^(Departement|Dipartimento|Département)\s+/, '') : '', r.ort, r.spr.map((x) => x.toUpperCase()).join('/')].filter(Boolean).join(' · '))}</small></span></li>`).join('')}</ul>
     <p class="srcline">Quelle: <a href="https://www.studyprogrammes.ch" target="_blank" rel="noopener">studyprogrammes.ch</a> (swissuniversities) und <a href="https://www.berufsberatung.ch" target="_blank" rel="noopener">berufsberatung.ch</a> (SDBB), Stand siehe Methode; Zuordnung zu Departement und Thema abgeleitet.</p>`;
-  $('.an-flt', body).onclick = () => { apply({ org: f }); document.getElementById('an-c3')?.scrollIntoView({ behavior: 'smooth' }); };
+  $('.an-flt', body).onclick = () => { apply(ctx?.feld ? { org: f, feld: ctx.feld, th: '' } : { org: f }); document.getElementById('an-c3')?.scrollIntoView({ behavior: 'smooth' }); };
   body.querySelectorAll('.an-pl li[data-i]').forEach((li) => { const go = () => { body.querySelectorAll('.an-pl li.sel').forEach((y) => y.classList.remove('sel')); li.classList.add('sel'); anOpen(D, D.rows[+li.dataset.i], li); };
     li.onclick = go; li.onkeydown = (e) => { if (e.key === 'Enter') go(); }; });
 }
@@ -4300,7 +4315,9 @@ function anMatrix(b, D, S, apply) {
     const fb = e.target.closest('.an-mf button'); if (fb) { tip.hidden = true;
       if (fb.dataset.g != null) { grp = fb.dataset.g; stg = ''; } else stg = stg === fb.dataset.s ? '' : fb.dataset.s;
       draw(); return; }
-    const c = e.target.closest('.an-mc'); if (c) apply({ org: c.dataset.f, feld: c.dataset.k, th: '' }); });
+    const c = e.target.closest('.an-mc'); if (!c) return; tip.hidden = true;
+    b.querySelectorAll('.an-mc.sel').forEach((x) => x.classList.remove('sel')); c.classList.add('sel');
+    anOrgOpen(D, c.dataset.f, apply, c, { feld: c.dataset.k, stufen: sel(), lab: stg || (grp && GR.find((x) => x[0] === grp)[1]) || '' }); });
   // row label: the whole Themenfeld – size, stages, which FH, which topics
   const fieldTip = (k) => { const X = cnt(FH, k), th = {}, fh = {};
     X.forEach((r) => { fh[r.org] = (fh[r.org] || 0) + 1; r.th.forEach((t) => { if (D.themen[t]?.[1] === k) th[t] = (th[t] || 0) + 1; }); });

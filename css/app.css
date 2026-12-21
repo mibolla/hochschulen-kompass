@@ -1819,3 +1819,4 @@ img.signet.uni { object-fit: contain; object-position: left center; }
 /* offer list: own scroll box */
 .an-ul.an-scroll { max-height: 640px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid #e6eaee; border-radius: 8px; padding: 4px; scrollbar-width: thin; }
 .an-ul.an-scroll + .an-more:empty { display: none; }
+.an-mc.sel { outline: 2px solid #1b2a3a; outline-offset: -1px; }
