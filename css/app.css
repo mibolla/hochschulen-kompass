@@ -1769,3 +1769,13 @@ body.sp-on #main .wrap:not(.wrap .wrap), body.sp-on .topbar-in { margin-left: ma
 .pj-rl { margin-left: auto; font-style: normal; font-size: .66rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #eef1f4; color: #55626e; white-space: nowrap; }
 .pj-rl.r-leitung { background: #e3ecf8; color: #1f5fa8; } .pj-rl.r-kontakt { background: #fbeee0; color: #b5520c; }
 .pj-rl.r-stv-leitung { background: #e3ecf8; color: #1f5fa8; }
+/* header popovers: visuals for every item */
+.pp-bub { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 4px; margin: 6px 0 4px; }
+.pp-bub span { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; } .pp-bub span i { display: block; border-radius: 50%; }
+.pp-bub small { font-size: .6rem; line-height: 1.15; color: #55626e; }
+.pp-map { display: block; margin: 6px auto 2px; max-width: 100%; height: auto; background: #f6f8fa; border-radius: 8px; }
+.pp-tb div { display: grid; grid-template-columns: 1fr 70px 26px; gap: 6px; align-items: center; margin: 3px 0; font-size: .7rem; }
+.pp-tb span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pp-tb u { height: 7px; background: #f1ece0; border-radius: 3px; overflow: hidden; text-decoration: none; display: block; } .pp-tb u i { display: block; height: 100%; } .pp-tb b { text-align: right; }
+.pp-v { min-height: 40px; margin-top: 6px; } .pp-v .pp-st { margin-top: 4px; }
+.pnav .pn:nth-last-child(-n+3) .pn-pop { left: auto; right: 0; transform: translate(0, -6px); } .pnav .pn:nth-last-child(-n+3):hover .pn-pop { transform: none; }
+.pp-map { width: 100%; }

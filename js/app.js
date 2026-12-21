@@ -1690,7 +1690,7 @@ async function unitDrawer(f, lv, v, from) {
       ub.style.left = `${Math.min(Math.max(8, r.left), innerWidth - ub.offsetWidth - 8)}px`; ub.style.top = `${r.bottom + ub.offsetHeight + 8 > innerHeight ? Math.max(8, r.top - ub.offsetHeight - 8) : r.bottom + 8}px`; ub.classList.add('in'); }, 180); });
   document.addEventListener('mouseout', (e) => { const b = e.target.closest?.('.sp .pv-u'); if (b && !b.contains(e.relatedTarget)) { clearTimeout(uT); PUC().hidden = true; PUC().classList.remove('in'); } });
   document.addEventListener('click', (e) => { const b = e.target.closest?.('.sp .pv-u'); if (!b) return; const f = fOf(b); if (!f) return; e.preventDefault(); clearTimeout(uT); PUC().hidden = true;
-    if (b.dataset.lv === 'fh') fhDrawer(f, b); else unitDrawer(f, b.dataset.lv, b.dataset.v, b); });
+    if (b.dataset.lv === 'fh') fhDrawer(`org:${f}`, b); else unitDrawer(f, b.dataset.lv, b.dataset.v, b); });
 }
 // person side panel (M-11, P-09: name, function, unit, profile link, projects – nothing else)
 async function personDrawer(f, k, from) {
@@ -1784,7 +1784,7 @@ async function pagePersons(fh, key) {
       ub.style.left = `${Math.min(Math.max(8, r.left), innerWidth - ub.offsetWidth - 8)}px`; ub.style.top = `${r.bottom + ub.offsetHeight + 8 > innerHeight ? Math.max(8, r.top - ub.offsetHeight - 8) : r.bottom + 8}px`; ub.classList.add('in'); }, 180); });
   $('#ps-card').addEventListener('mouseout', (e) => { const b = e.target.closest('.pv-u'); if (b && !b.contains(e.relatedTarget)) { clearTimeout(uT); ub.hidden = true; ub.classList.remove('in'); } });
   $('#ps-card').addEventListener('click', (e) => { const b = e.target.closest('.pv-u'); if (!b || !cur) return; ub.hidden = true; const f = cur.slice(0, cur.indexOf('|'));
-    if (b.dataset.lv === 'fh') { fhDrawer(f, b); return; }
+    if (b.dataset.lv === 'fh') { fhDrawer(`org:${f}`, b); return; }
     unitDrawer(f, b.dataset.lv, b.dataset.v, b);
     const uFH_ = $('#ps-ufh'); if (uFH_.value !== f) { uFH_.value = f; uFH_.dispatchEvent(new Event('change')); }
     const tr = $('#ps-tree'); let el = null;
@@ -2497,8 +2497,10 @@ function fhDrawer(id, from, partner) {
     li.onkeydown = (e) => { if (e.key === 'Enter') li.onclick(); }; });
   d.hidden = false; $('.dclose', d).focus({ preventScroll: true, focusVisible: false }); d.scrollTop = 0;
 }
-document.addEventListener('click', (e) => { const a = e.target.closest('.sp a[href^="#/org/"]'); if (!a || a.classList.contains('sp-go') || e.metaKey || e.ctrlKey || e.shiftKey) return;
-  const slug = decodeURIComponent(a.getAttribute('href').slice(6)).split('/')[0]; if (!orgById(`org:${slug}`)) return;
+// any link to an FH (logo, name, chart label) opens the FH side card; the page itself via «Hochschulseite öffnen →»,
+// the top navigation, breadcrumbs or Cmd/Ctrl-click
+document.addEventListener('click', (e) => { const a = e.target.closest('a[href^="#/org/"]'); if (!a || a.classList.contains('sp-go') || a.closest('.topbar, .band-t, .crumbs, .org-sub, nav') || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+  const rest = decodeURIComponent(a.getAttribute('href').slice(6)).split(/[/?]/); const slug = rest[0]; if (rest.length > 1 && rest[1] || !orgById(`org:${slug}`)) return;
   e.preventDefault(); e.stopPropagation(); fhDrawer(`org:${slug}`, a, a.closest('.sp')?._partner || null); }, true);
 
 function paDrawer(o, PR, from, flt, showAll = false, lvl = 0) {
@@ -2854,7 +2856,7 @@ const NAV = [
   { id: 'themen', href: '#/themen', l: 'Fachbereiche', c: '#2f8a57', ic: PI('<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>'), d: 'Die zwölf Fachbereiche im Vergleich – heute und vor zehn Jahren.' },
   { id: 'nachwuchs', href: '#/nachwuchs', l: 'Nachwuchs', c: '#0a7ea4', ic: PI('<path d="M12 21v-8"/><path d="M12 13c0-4-3-6.5-7.5-6.5 0 4 3 6.5 7.5 6.5z"/><path d="M12 11c0-4 3-6.5 7.5-6.5 0 4-3 6.5-7.5 6.5z"/>'), d: 'Wer kommt an die FH? Maturitäten und Lehre je Kanton, Übergänge, Herkunft der Studierenden und BFS-Szenarien bis 2035.' },
   { id: 'themenkarte', href: '#/themenkarte', l: 'Themen', c: '#8a3b8f', ic: PI('<circle cx="12" cy="12" r="2.2"/><circle cx="5" cy="6" r="1.8"/><circle cx="19" cy="6" r="1.8"/><circle cx="5" cy="18" r="1.8"/><circle cx="19" cy="18" r="1.8"/><path d="M6.4 7.2 10.3 10.6M17.6 7.2 13.7 10.6M6.4 16.8 10.3 13.4M17.6 16.8 13.7 13.4"/>'), d: 'Woran die FH arbeiten: Karte von 124 Themen in 16 Feldern – je Thema ein Radar mit Trend, Fachhochschulen, Geldgebern, Instituten und Projekten.' },
-  { id: 'angebote', href: '#/angebote', l: 'Studium', c: '#3d6fb0', ic: PI('<path d="M2.5 9 12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11v4.5c1.5 1.5 3.4 2.2 5.5 2.2s4-.7 5.5-2.2V11"/><path d="M21.5 9v5"/>'), d: 'Was man an den Fachhochschulen studieren kann: Bachelor, Master, MAS, DAS, CAS und Kurse je Hochschule, Departement und Thema – mit Link zur offiziellen Seite.' },
+  { id: 'angebote', href: '#/angebote', l: 'Angebot', c: '#3d6fb0', ic: PI('<path d="M2.5 9 12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11v4.5c1.5 1.5 3.4 2.2 5.5 2.2s4-.7 5.5-2.2V11"/><path d="M21.5 9v5"/>'), d: 'Was man an den Fachhochschulen studieren kann: Bachelor, Master, MAS, DAS, CAS und Kurse je Hochschule, Departement und Thema – mit Link zur offiziellen Seite.' },
   { id: 'projekte', href: '#/projekte', l: 'Projekte', c: '#e8701a', ic: PI('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>'), d: 'Forschungsprojekte mit Bundesförderung laut ARAMIS: Themen, Grössen, Partner.' },
   { id: 'partner', href: '#/partner', l: 'Partner', c: '#b5476b', ic: PI('<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 19c.5-3.2 2.8-5 5.5-5s5 1.8 5.5 5"/><path d="M13 14.4c.9-.3 1.9-.4 3-.4 2.7 0 5 1.8 5.5 5"/>'), d: 'Mit wem die FH forschen: Firmen (mit UID), Hochschulen und weitere Partner aus ARAMIS – je Partner Projekte, Fachhochschulen und weitere Partner.' },
   { id: 'personen', href: '#/personen', l: 'Personen', c: '#5b6b2f', ic: PI('<circle cx="12" cy="7.5" r="3.5"/><path d="M5 20c.6-4 3.4-6.5 7-6.5s6.4 2.5 7 6.5"/>'), d: 'Wer an den Fachhochschulen arbeitet: Departement, Institut, Kompetenzzentrum, Campus – und an welchen Projekten.' },
@@ -2878,8 +2880,43 @@ function navPop(n) {
     v = `<div class="pp-st">${FIN.quellen.gruppen.map((g) => `<i style="flex:${r.g[g.id]};background:${GCOL[g.id]}" title="${esc(g.label)}"></i>`).join('')}</div><div class="pp-lg">${FIN.quellen.gruppen.map((g) => `<span><i style="background:${GCOL[g.id]}"></i>${esc(g.label)} ${pct(r.g[g.id] / r.total, 0)}</span>`).join('')}</div><p class="pp-n">${fmt(r.total / 1e9, 2)} Mrd. CHF ${fy}</p>`; }
   if (n.id === 'nachwuchs') v = `<div class="pp-nw"><span>Lehre</span><i>→</i><span>Matura</span><i>→</i><span>FH</span><i>→</i><span>2035</span></div><p class="pp-n">Maturitäten, Lehre und Übergänge je Kanton · BFS-Szenarien</p>`;
   if (n.id === 'organisation') { v = `<div class="pp-mx">${Array.from({ length: 36 }, (_, k) => `<i style="opacity:${[1, .35, .7, .15, .55, .9][(k * 7) % 6]}"></i>`).join('')}</div><p class="pp-n">Matrix Hochschule × Fachbereich: welche Einheit ist wofür zuständig</p>`; }
+  if (!v && NAVV[n.id]) v = `<div class="pp-v" data-v="${n.id}"><p class="pp-n">Lädt …</p></div>`;
   return `<div class="pp"><div class="pp-h"><span class="pn-ic" style="--c:${n.c}">${n.ic}</span><b>${esc(n.l)}</b></div><p>${esc(n.d)}</p>${v}</div>`;
 }
+// visuals that need more data: loaded on the first hover of the header item, then kept
+const NAVJ = {}, navJ = (u) => (NAVJ[u] ??= fetch(u).then((r) => r.json()).catch(() => null));
+const NAVV = {
+  async themenkarte(c) { const T = await navJ('data/themen/index.json'); if (!T) return '';
+    const F = T.nodes.filter((x) => x.e === 'F').sort((a, b) => b.n - a.n), mx = F[0]?.n || 1;
+    return `<div class="pp-bub">${F.slice(0, 12).map((f) => `<span title="${esc(f.l)} · ${fmt(f.n)} Objekte · ${f.m == null ? '' : `${f.m >= 0 ? '+' : '−'}${fmt(Math.abs(f.m) * 100)} %`}"><i style="width:${(8 + 22 * Math.sqrt(f.n / mx)).toFixed(0)}px;height:${(8 + 22 * Math.sqrt(f.n / mx)).toFixed(0)}px;background:${tkCol(f.m)}"></i><small>${esc(tkShort(f.l, 16))}</small></span>`).join('')}</div>
+      <p class="pp-n">${F.length} Themenfelder · ${T.nodes.length - F.length} Themen · Kreis = Aktivität, <span style="color:#d0581a">orange</span> wächst, <span style="color:#2a6db5">blau</span> schrumpft</p>`; },
+  async angebote(c) { const H = await navJ('data/hub.json'); if (!H) return '';
+    const st = { S: ['Bachelor, Master', '#3d6fb0'], W: ['Weiterbildung (CAS, DAS, MAS)', '#8fb0dc'], K: ['Kurse', '#d5e1f0'] }, cnt = { S: 0, W: 0, K: 0 }, fh = {};
+    H.off.forEach((o) => { cnt[o[3]] = (cnt[o[3]] || 0) + 1; fh[o[0]] = (fh[o[0]] || 0) + 1; });
+    const tot = H.off.length, r = Object.entries(fh).sort((a, b) => b[1] - a[1]).slice(0, 5), mx = r[0]?.[1] || 1;
+    return `<div class="pp-st">${Object.entries(st).map(([k, [l, col]]) => `<i style="flex:${cnt[k]};background:${col}" title="${l}: ${fmt(cnt[k])}"></i>`).join('')}</div>
+      <div class="pp-lg">${Object.entries(st).map(([k, [l, col]]) => `<span><i style="background:${col}"></i>${l} ${fmt(cnt[k])}</span>`).join('')}</div>
+      <div class="pp-b">${r.map(([f, v]) => `<div><span>${signetImg(`org:${f}`, 36) || esc(f)}</span><u><i style="width:${(100 * v / mx).toFixed(1)}%;background:${c}"></i></u><b>${fmt(v)}</b></div>`).join('')}</div><p class="pp-n">${fmt(tot)} Angebote im aktuellen Katalog</p>`; },
+  async partner(c) { const K = await navJ('data/partner_karte.json'); if (!K) return '';
+    const W = 300, Hh = Math.round(300 * K.h / K.w);
+    return `<svg class="pp-map" viewBox="0 0 ${K.w} ${K.h}" width="${W}" height="${Hh}">${K.p.map(([, x, y, r]) => `<circle cx="${x}" cy="${y}" r="${Math.max(1.6, r * 0.55)}" fill="${c}" fill-opacity=".7"/>`).join('')}</svg>
+      <p class="pp-n">${fmt(K.p.length)} Firmen und Institutionen am Firmensitz · Kreis = Projekte mit Fachhochschulen</p>`; },
+  async personen(c) { const H = await navJ('data/hub.json'); if (!H?.pers) return '';
+    const r = Object.entries(H.pers.fh).filter(([, a]) => a[2]).map(([f, a]) => [f, a[2], false]).sort((a, b) => b[1] - a[1]), mx = r[0]?.[1] || 1;
+    const no = Object.entries(H.pers.fh).filter(([, a]) => !a[2] && a[0] >= 100).map(([f]) => orgById(`org:${f}`)?.kurz || f);
+    return `<div class="pp-b">${r.map(([f, v, noP]) => `<div><span>${signetImg(`org:${f}`, 36) || esc(f)}</span><u><i style="width:${(100 * v / mx).toFixed(1)}%;background:${c};opacity:${noP ? 0.45 : 1}"></i></u><b>${fmt(v)}</b></div>`).join('')}</div>
+      <p class="pp-n">${fmt(r.reduce((a, x) => a + x[1], 0))} Personen mit offiziellem Profil (heutiger Stand)${no.length ? ` · ohne Profilverzeichnis, nur aus Projektdaten: ${esc(no.join(', '))}` : ''}</p>`; },
+  async strategien(c) { const S = await navJ('data/strategien.json'); if (!S) return '';
+    const lv = {}; S.docs.forEach((d) => { lv[d.ebene] = (lv[d.ebene] || 0) + 1; });
+    const th = {}; Object.values(S.th || {}).forEach((m) => Object.entries(m).forEach(([k, v]) => { th[k] = (th[k] || 0) + v; }));
+    const top = Object.entries(th).sort((a, b) => b[1] - a[1]).slice(0, 5), mx = top[0]?.[1] || 1, LC = { Bund: '#7a5c1e', Kanton: '#b08a3e', Hochschule: '#d9c08a', FH: '#d9c08a' };
+    return `<div class="pp-st">${Object.entries(lv).map(([k, v]) => `<i style="flex:${v};background:${LC[k] || '#cbb88f'}" title="${esc(k)}: ${v}"></i>`).join('')}</div>
+      <div class="pp-lg">${Object.entries(lv).map(([k, v]) => `<span><i style="background:${LC[k] || '#cbb88f'}"></i>${esc(k)} ${v} Dokumente</span>`).join('')}</div>
+      <div class="pp-tb">${top.map(([k, v]) => `<div><span>${esc(k)}</span><u><i style="width:${(100 * v / mx).toFixed(1)}%;background:${c}"></i></u><b>${v}</b></div>`).join('')}</div>
+      <p class="pp-n">${fmt((S.bt || []).length)} Ziele mit Zahl · häufigste Themen in Strategien</p>`; },
+};
+document.addEventListener('mouseover', async (e) => { const a = e.target.closest?.('.pnav .pn'); if (!a) return; const el = a.querySelector('.pp-v:not([data-done])'); if (!el) return;
+  el.dataset.done = '1'; const n = NAV.find((x) => x.id === el.dataset.v); try { el.innerHTML = (await NAVV[n.id](n.c)) || ''; } catch { el.innerHTML = ''; } });
 // home hub (UC-HOME): the Hochschule in the centre, all perspectives of the header around it, each linked by a verb.
 // Connectors are measured from the real layout; they draw in on load, flow continuously, and a guided tour highlights one perspective after another.
 const HX = [ // id, row (t = top, b = bottom), verb, inward flow, teaser
@@ -2937,7 +2974,7 @@ function wxSub(L) {
 const WXN = { // node → [NAV id for icon/colour, label, href]
   fh: ['hochschulen', 'Hochschulen', '#/hochschulen'], unit: ['organisation', 'Departemente und Institute', '#/organisation'], pers: ['personen', 'Personen', '#/personen'],
   pa: ['partner', 'Partner', '#/partner'], gg: ['finanzierung', 'Geldgeber', '#/finanzierung'],
-  pj: ['projekte', 'Forschungsprojekte', '#/projekte'], an: ['angebote', 'Studium und Weiterbildung', '#/angebote'], chf: ['finanzierung', 'Bewilligte Projektmittel', '#/finanzierung'],
+  pj: ['projekte', 'Forschungsprojekte', '#/projekte'], an: ['angebote', 'Angebot: Studium und Weiterbildung', '#/angebote'], chf: ['finanzierung', 'Bewilligte Projektmittel', '#/finanzierung'],
   th: ['themenkarte', 'Themen', '#/themenkarte'], kt: ['nachwuchs', 'Kantone', '#/partner'], zt: ['strategien', 'Zeit', '#/projekte'],
 };
 const WXB = [['fh', 'pj'], ['fh', 'an'], ['unit', 'an'], ['pers', 'pj'], ['pa', 'pj'], ['gg', 'pj'], ['gg', 'chf'], ['pj', 'th'], ['pj', 'kt'], ['pj', 'zt'], ['an', 'th'], ['an', 'kt']];
@@ -4086,7 +4123,7 @@ async function pageAngebote(a, b2) {
   const D = await anLoad();
   const R = D.rows, FH = R.filter((r) => !r.uh), st = (k) => FH.filter((r) => (AN_ST.find((x) => x[0] === r.stufe) || [])[2] === k).length;
   const nFh = new Set(FH.map((r) => r.org)).size;
-  main.innerHTML = band('<a href="#/">Start</a> › Studium und Weiterbildung', 'Studium und Weiterbildung', 'Was kann man an den Fachhochschulen studieren?',
+  main.innerHTML = band('<a href="#/">Start</a> › Angebot', 'Angebot · Studium und Weiterbildung', 'Was kann man an den Fachhochschulen studieren?',
     `${fmt(FH.length)} Studiengänge, Weiterbildungen und Kurse an ${nFh} Fachhochschulen – nach Stufe, Departement und Thema. Zum Vergleich auch die universitären Hochschulen. Jeder Eintrag verlinkt auf die offizielle Seite.`)
     + `<div class="wrap page" id="an-root"><div class="an-kpis">
       <div><b>${fmt(st('S'))}</b><span>Studiengänge<br><small>Bachelor, Master, Lehrdiplom</small></span></div>
