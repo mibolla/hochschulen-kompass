@@ -896,7 +896,7 @@ async function openPaProject(qi) {
         return ab == null ? '<p class="muted small">Lädt …</p>' : ab && !same(ab, q[2]) && !other.some(([, t]) => same(ab, t)) ? `<h3 class="an-h3">Zusammenfassung</h3><div class="pabs-w">${ab.split(/\n{2,}/).map((t) => `<p>${esc(t)}</p>`).join('')}</div>` : ''; })()}
       ${fhs.length > 1 || !fh ? `<h3 class="an-h3">Fachhochschulen <span class="sp-n">${fhs.length}</span></h3><ul class="pj-ps pj-r">${fhRows}</ul>` : ''}
       <h3 class="an-h3">Partner <span class="sp-n">${fmt(ps.length)}</span></h3><ul class="pj-ps pj-r">${paRows || '<li class="small muted">Keine weiteren Beteiligten erfasst.</li>'}</ul>
-      <p class="srcline">${AR_SRC}; bewilligter Betrag für das ganze Projekt (alle Beteiligten); Rollen laut ARAMIS «Beteiligte».</p>`;
+      ${pjPP(fhs, [q[0]])}<p class="srcline">${AR_SRC}; bewilligter Betrag für das ganze Projekt (alle Beteiligten); Rollen laut ARAMIS «Beteiligte».</p>`;
     $('.pj-more', body).onclick = () => { if (p) { SP.lvl = L; openProject(orgById(fh), p, null); } };
     if (!p) $('.pj-more', body).disabled = true;
     body.querySelectorAll('.pj-ps a[href^="#/partner/"]').forEach((a2) => (a2.onclick = (e) => { if (e.metaKey || e.ctrlKey) return;
@@ -1014,7 +1014,7 @@ async function openProject(o, p, li) {
       <dl class="facts2">${F.map(([a, b, w]) => `<div class="${w || ''}"><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
       <h3>Zusammenfassung</h3>${x ? textHtml(x, p.titel, p.aid) : '<p class="muted">Lädt …</p>'}
       ${x ? betHtml(x.bet || []) + linksHtml(x.links || []) : ''}
-      <p class="srcline">${AR_SRC} · Stand ${esc(META.quellen.aramis?.stand || '')} · bewilligte Gesamtkosten des Projekts, nicht der Anteil der Hochschule</p>`;
+      ${pjPP([o.id], [p.nr])}<p class="srcline">${AR_SRC} · Stand ${esc(META.quellen.aramis?.stand || '')} · bewilligte Gesamtkosten des Projekts, nicht der Anteil der Hochschule</p>`;
   };
   render(null); d.hidden = false; $('#drawer-bg').hidden = false; $('.dclose', d).focus({ preventScroll: true, focusVisible: false }); d.scrollTop = 0;
   try { ARD[k] ??= await (await fetch(`data/aramis/${k}_details.json`)).json(); render(ARD[k][p.nr] || { abstract: '' }); } catch { render({ abstract: '' }); }
@@ -1075,7 +1075,7 @@ async function openEuProject(o, p, li) {
     ${q.ch?.length ? `<h3>Beteiligte aus der Schweiz <span class="small muted">(${q.ch.length})</span></h3><ul class="pbet2 pbet-fh">${q.ch.map(([n, ort, r, e, id]) =>
       `<li><span class="pb-tags"><span class="pb-t ${r === 'Koordination' ? '' : 'u'}">${esc(r)}</span></span><span class="pb-tx">${ours(id) ? `<a href="#/org/${short(id)}"><b>${esc(ours(id).kurz)}</b></a> <span class="small muted">${esc(n)}</span>` : `<b>${esc(n)}</b>`}${ort ? ` <span class="small muted">· ${esc(ort)}</span>` : ''}${e ? ` <span class="small muted">· ${eur(e)}</span>` : ''}</span></li>`).join('')}</ul>` : ''}
     ${linksHtml(q.links || [])}
-    <p class="srcline">Quelle: CORDIS, Europäische Kommission (© Europäische Union, CC BY 4.0), Export abgerufen ${dat(META.cordis_stand || '')} · nur Beteiligte aus der Schweiz · Beträge in EUR, nicht umgerechnet</p>`;
+    ${pjPP([o.id], [p.nr])}<p class="srcline">Quelle: CORDIS, Europäische Kommission (© Europäische Union, CC BY 4.0), Export abgerufen ${dat(META.cordis_stand || '')} · nur Beteiligte aus der Schweiz · Beträge in EUR, nicht umgerechnet</p>`;
 }
 async function openExtProject(o, p, li) {
   const E = { s: 'snf' }[p._ext], k = short(o.id), d = drawer(), body = $('.dbody', d);
@@ -1101,7 +1101,7 @@ async function openExtProject(o, p, li) {
       ? `<li class="pb-group"><span class="pb-tags"><span class="pb-t">${esc(r)}</span></span><span class="pb-many">${xs.map((x) => `<span>${esc(x.name)}${x.sub ? ` <small class="muted">${esc(x.sub)}</small>` : ''}</span>`).join('')}</span></li>`
       : xs.map((x) => `<li><span class="pb-tags"><span class="pb-t">${esc(r)}</span></span><span class="pb-tx">${esc(x.name)}${x.sub ? ` <span class="small muted">· ${esc(x.sub)}</span>` : ''}</span></li>`).join('')).join('')}</ul>` : ''}
     ${linksHtml(q.links || [])}
-    <p class="srcline">Quelle: SNF-Datenportal (data.snf.ch), Export via opendata.swiss · Betrag: bewilligte Summe des ganzen Projekts, nicht nur der Anteil der ${esc(o.kurz)} · Personen nur mit Name, Rolle und Institution</p>`;
+    ${pjPP([o.id], [p.nr])}<p class="srcline">Quelle: SNF-Datenportal (data.snf.ch), Export via opendata.swiss · Betrag: bewilligte Summe des ganzen Projekts, nicht nur der Anteil der ${esc(o.kurz)} · Personen nur mit Name, Rolle und Institution</p>`;
 }
 async function projectList(el, o) {
   const k = short(o.id); ARP[k] ??= await (await fetch(`data/aramis/${k}.json`)).json();
@@ -1577,6 +1577,27 @@ async function openPersonProject(z, fh, li) {
   } catch { /* fall back to the source page */ }
   ext();
 }
+// FH people of a project (P-09: name, function, role, link to the person card) – placeholder filled once the person data is loaded
+const pjPP = (fhs, keys) => `<div class="pj-pp" data-f="${esc(fhs.map((f) => short(f)).join(','))}" data-k="${esc(JSON.stringify(keys.filter(Boolean).map(String)))}"></div>`;
+const PJIX = {};
+async function pjFill(el) {
+  el.dataset.done = '1'; const keys = new Set(JSON.parse(el.dataset.k || '[]')); if (!keys.size) return; await pxLoad();
+  const RL = { leitung: 'Leitung', 'stv-leitung': 'Stv. Leitung', mitarbeit: 'Mitarbeit', kontakt: 'Kontakt' }, out = [];
+  for (const f of el.dataset.f.split(',').filter(Boolean)) {
+    PXF[f] ??= await fetch(`data/personen/${f}.json`).then((r) => r.json()).catch(() => ({ p: {}, pr: [] }));
+    if (!PJIX[f]) { const PR = PXF[f].pr, ix = {};  // project key → [person key, role]
+      Object.entries(PXF[f].p).forEach(([k, x]) => (x[10] || []).forEach((e) => [e[0], ...(e[5] || []).map((a) => a[0])].forEach((i) => { const r = PR[i]; if (!r) return;
+        [r[4], r[5]].filter(Boolean).forEach((id) => { (ix[String(id)] ??= []).push([k, e[1]]); }); })));
+      PJIX[f] = ix; }
+    const seen = new Set();
+    keys.forEach((id) => (PJIX[f][id] || []).forEach(([k, r]) => { if (seen.has(k)) return; seen.add(k); const p = PX.P.find((y) => y.fh === f && y.k === k); if (p) out.push({ f, k, p, fn: PXF[f].p[k]?.[3], r }); }));
+  }
+  if (!out.length) return;
+  const ord = { leitung: 0, 'stv-leitung': 1, kontakt: 2, mitarbeit: 3 }; out.sort((a, b) => (ord[a.r] ?? 3) - (ord[b.r] ?? 3) || a.p.name.localeCompare(b.p.name));
+  const ini = (n) => n.split(/\s+/).filter((w) => /^\p{Lu}/u.test(w)).map((w) => w[0]).slice(0, 2).join('');
+  el.innerHTML = `<h3 class="an-h3">Personen der Fachhochschule <span class="sp-n">${out.length}</span></h3><ul class="pj-pl">${out.map((x) => `<li><a href="#/personen/${x.f}/${encodeURIComponent(x.k)}"><span class="un-av">${esc(ini(x.p.name))}</span><span><b>${esc(x.p.name)}</b><small>${esc([x.fn, x.p.inst || x.p.dep].filter(Boolean).join(' · '))}</small></span>${x.r ? `<em class="pj-rl r-${x.r}">${RL[x.r] || esc(x.r)}</em>` : ''}</a></li>`).join('')}</ul>`;
+}
+new MutationObserver(() => document.querySelectorAll('.pj-pp:not([data-done])').forEach(pjFill)).observe(document.body, { childList: true, subtree: true });
 // visual person card (people page and person side panel): avatar, unit steps, tiles, projects per year by role, list
 function pvCard(p, x, PR, f) {
     const [depC, instQ, ccQ, fn, campQ, seit, seitR, von, bis, url, LL] = x;

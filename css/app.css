@@ -1762,3 +1762,10 @@ body.sp-on #main .wrap:not(.wrap .wrap), body.sp-on .topbar-in { margin-left: ma
 .sp .pd-h .puc-ic { display: inline-grid; place-items: center; } .sp .pd-h .puc-ic svg { width: 18px; height: 18px; }
 .sp .pd-h .puc-ic .pkc-ic { width: 18px; height: 18px; padding: 0; background: none; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .ps-curn { font-weight: 600; color: #6f7a3e; margin-right: 8px; }
+/* FH people in project panels */
+.pj-pl { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.pj-pl a { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 7px; color: inherit; text-decoration: none; font-size: .8rem; line-height: 1.25; }
+.pj-pl a:hover { background: #f4f7fa; } .pj-pl small { display: block; color: #7b8792; font-size: .7rem; }
+.pj-rl { margin-left: auto; font-style: normal; font-size: .66rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #eef1f4; color: #55626e; white-space: nowrap; }
+.pj-rl.r-leitung { background: #e3ecf8; color: #1f5fa8; } .pj-rl.r-kontakt { background: #fbeee0; color: #b5520c; }
+.pj-rl.r-stv-leitung { background: #e3ecf8; color: #1f5fa8; }
