@@ -753,29 +753,96 @@ document.addEventListener('click', (e) => { if (e.target.closest?.('a.arlink-d')
   document.body.appendChild(form); form.submit(); form.remove(); }, true);
 const pTip = (p) => `<b>${esc(p.titel || '(ohne Titel)')}</b><br><span class="tmuted">${esc(p.nr)} · ${esc(p.geldgeber || '')}</span><br>${dat(p.start)} – ${dat(p.ende)} · ${p.chf ? 'CHF ' + fmt(p.chf) : 'Betrag nicht angegeben'} · ${esc(p.status || '')}${p.fb ? `<br>${esc(p.fb.split(';')[0])}` : ''}${p.kurz ? `<br><span class="tabs">${esc(p.kurz)}</span>` : ''}<br><span class="tmuted">Klicken für Details</span>`;
 
-function drawer() {
-  let d = $('#drawer');
+// side panels (UC-KO-01): up to three levels stacked on the right. A click in the main view opens level 1, a click
+// inside panel n opens (or replaces) panel n+1 and closes deeper ones. The newest panel is large, the others compact;
+// a click on a compact panel enlarges it. The trail above shows where one is: page › panel 1 › panel 2 › panel 3.
+const SP = { el: null, focus: 0, lvl: 0 };
+let spClick = null; document.addEventListener('click', (e) => { spClick = e.target; }, true);
+const spPanels = () => (SP.el ? [...SP.el.querySelectorAll('.sp-col > .sp')] : []);
+function spClose(L) {
+  spPanels().filter((p) => +p.dataset.l >= L).forEach((p) => p.remove());
+  if (!spPanels().length) document.querySelectorAll('.plist li.sel, .pd-pl li.sel').forEach((x) => x.classList.remove('sel'));
+  spLayout();
+}
+function spLayout() {
+  if (!SP.el) return;
+  const ps = spPanels(); SP.el.hidden = !ps.length; SP.el.dataset.n = ps.length; if (!ps.length) return;
+  if (!ps.some((p) => +p.dataset.l === SP.focus)) SP.focus = +ps.at(-1).dataset.l;
+  ps.forEach((p) => { const f = +p.dataset.l === SP.focus; p.classList.toggle('cmp', !f); p.setAttribute('aria-expanded', f); });
+  const page = document.querySelector('#pnav .pn.on .pn-t')?.textContent.trim() || 'Start';
+  const it = ps.map((p) => { const kind = (p.querySelector('.eyebrow')?.textContent || '').split('·')[0].trim(), t = p.querySelector('.dbody h2')?.textContent.trim() || '…';
+    return `<i>›</i><button type="button" data-l="${p.dataset.l}" class="${+p.dataset.l === SP.focus ? 'on' : ''}" title="${esc(`${kind}: ${t}`)}">${kind ? `<small>${esc(kind.replace(/^Partner(firma|organisation)$/, 'Partner'))}</small>` : ''}${esc(t)}</button>`; }).join('');
+  $('.sp-trail', SP.el).innerHTML = `<button type="button" data-l="0" title="Zur Hauptansicht (Seitenfenster schliessen)">${esc(page)}</button>${it}<button type="button" class="sp-x" aria-label="Alle Seitenfenster schliessen">×</button>`;
+}
+function drawer(level) {
+  if (!SP.el) {
+    document.body.insertAdjacentHTML('beforeend', '<div id="drawer-bg" hidden></div><div id="sstack" hidden><nav class="sp-trail" aria-label="Wo bin ich?"></nav><div class="sp-col"></div></div>');
+    SP.el = $('#sstack');
+    $('.sp-trail', SP.el).onclick = (e) => { const b = e.target.closest('button'); if (!b) return;
+      if (b.classList.contains('sp-x') || b.dataset.l === '0') { spClose(1); return; }
+      const L = +b.dataset.l; SP.focus = L; spClose(L + 1); };
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && spPanels().length && !document.querySelector('.pkc:not([hidden])')) { spClose(+spPanels().at(-1).dataset.l); } });
+    window.addEventListener('hashchange', () => spClose(1));
+  }
+  const from = SP.lvl || (+spClick?.closest?.('.sp')?.dataset.l || 0) + 1;
+  const L = Math.min(3, level || from); SP.lvl = 0;
+  spClose(L + 1);
+  let d = SP.el.querySelector(`.sp[data-l="${L}"]`);
   if (!d) {
-    document.body.insertAdjacentHTML('beforeend', '<div id="drawer-bg" hidden></div><aside id="drawer" role="dialog" aria-modal="false" aria-labelledby="drawer-h" hidden><button type="button" class="dclose" aria-label="Schliessen">×</button><div class="dbody"></div></aside>');
-    d = $('#drawer');
-    const close = () => { d.hidden = true; $('#drawer-bg').hidden = true; document.querySelectorAll('.plist li.sel').forEach((x) => x.classList.remove('sel')); d._from?.focus(); };
-    $('.dclose', d).onclick = close; $('#drawer-bg').onclick = close;
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !d.hidden) close(); });
-    window.addEventListener('hashchange', () => { d.hidden = true; $('#drawer-bg').hidden = true; });
-    // long descriptions: first 10 lines, «Weiterlesen» shows the full text
-    const clampAbs = () => d.querySelectorAll('.pabs-w:not([data-cl])').forEach((w) => {
-      w.dataset.cl = '1'; w.classList.add('clamp');
-      requestAnimationFrame(() => {
+    $('.sp-col', SP.el).insertAdjacentHTML('beforeend', `<aside class="sp" data-l="${L}" role="dialog" aria-modal="false" aria-labelledby="sp-h${L}"><span class="sp-lv" aria-hidden="true"></span><button type="button" class="dclose" aria-label="Dieses Seitenfenster schliessen">×</button><div class="dbody"></div></aside>`);
+    d = SP.el.querySelector(`.sp[data-l="${L}"]`);
+    $('.dclose', d).onclick = (e) => { e.stopPropagation(); const f = d._from; spClose(L); f?.focus?.({ preventScroll: true }); };
+    d.addEventListener('click', (e) => { if (d.classList.contains('cmp') && !e.target.closest('a, button, [data-prj], .pd-pj')) { SP.focus = L; spLayout(); } });
+    // long descriptions: first 10 lines, «Weiterlesen» shows the full text; trail titles follow the content
+    let raf = 0;
+    new MutationObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => {
+      d.querySelectorAll('#drawer-h').forEach((h) => { h.id = `sp-h${L}`; });
+      d.querySelectorAll('.pabs-w:not([data-cl])').forEach((w) => {
+        w.dataset.cl = '1'; w.classList.add('clamp');
         if (w.scrollHeight <= w.clientHeight + 4) { w.classList.remove('clamp'); return; }
         w.insertAdjacentHTML('afterend', '<button type="button" class="pabs-more" aria-expanded="false">Weiterlesen <span aria-hidden="true">▾</span></button>');
         const bt = w.nextElementSibling;
         bt.onclick = () => { const open = w.classList.toggle('clamp') === false; bt.setAttribute('aria-expanded', open);
           bt.innerHTML = open ? 'Weniger anzeigen <span aria-hidden="true">▴</span>' : 'Weiterlesen <span aria-hidden="true">▾</span>'; };
       });
-    });
-    new MutationObserver(clampAbs).observe($('.dbody', d), { childList: true, subtree: true });
+      spLayout(); }); }).observe($('.dbody', d), { childList: true, subtree: true });
   }
+  SP.focus = L; d.scrollTop = 0; spLayout();
   return d;
+}
+
+// project panel from the partner data (level after the company): summary, FH, partners; «Projekt im Detail» loads the
+// full ARAMIS view into the same panel
+async function openPaProject(qi) {
+  const q = PART.projekte[qi]; if (!q) return;
+  const d = drawer(), L = +d.dataset.l, body = $('.dbody', d);
+  PART._byP ??= (() => { const m = {}; PART.orgs.forEach((o) => o.p.forEach((i) => { (m[i] ??= []).push(o); })); return m; })();
+  const ps = (PART._byP[qi] || []).sort((a, b) => b.p.length - a.p.length), fhs = q[3].filter((f) => orgById(f));
+  const lg = (x) => (x.logo ? `<img class="pa-logo${x.logo_hell ? ' dark' : ''}" src="${esc(x.logo)}" alt="">` : `<span class="pa-ini">${esc((x.n || '?').replace(/^[^A-Za-zÀ-ÿ]+/, '').slice(0, 2))}</span>`);
+  const render = (abs) => {
+    body.innerHTML = `<p class="eyebrow">Projekt · ${esc(fhs.map((f) => orgById(f).kurz).join(', '))}</p><h2 id="drawer-h">${esc(q[2] || q[0])}</h2>
+      <p class="pmeta"><span class="pm-nr">${esc(q[0])}</span><span class="pm-c">${esc(q[6] || '–')}</span><span class="pm-c">Start ${esc(q[4] || '–')}</span>${q[5] ? `<span class="pm-c">CHF ${fmt(+q[5])}</span>` : ''}</p>
+      <div class="pd-k"><span><b>${fmt(fhs.length)}</b>${fhs.length === 1 ? 'Fachhochschule' : 'Fachhochschulen'}</span><span><b>${fmt(ps.length)}</b>${ps.length === 1 ? 'Partner' : 'Partner'}</span>${q[7] ? `<span><b style="font-size:.95rem">${esc(q[7].replace(/^\d+\s*/, ''))}</b>Bereich</span>` : ''}</div>
+      <div class="pj-fh">${fhs.map((f) => `<a href="#/org/${short(f)}" title="${esc(orgById(f).kurz)}">${signetImg(f, 28) || esc(orgById(f).kurz)}</a>`).join('')}</div>
+      <div class="pd-go"><button type="button" class="btn pj-more">Projekt im Detail →</button></div>
+      <h3 class="an-h3">Zusammenfassung</h3><p class="pj-sum">${abs == null ? '<span class="muted">Lädt …</span>' : abs ? esc(abs.length > 700 ? `${abs.slice(0, 700).replace(/\s+\S*$/, '')} …` : abs) : '<span class="muted">Keine Zusammenfassung erfasst.</span>'}</p>
+      <h3 class="an-h3">Beteiligte Partner (${fmt(ps.length)})</h3>
+      <ul class="pj-ps">${ps.map((x) => `<li><a href="#/partner/${encodeURIComponent(x.id)}">${lg(x)}<span>${esc((x.n || '').replace(/&amp;/g, '&'))}</span></a></li>`).join('')}</ul>
+      <p class="srcline">${AR_SRC}; bewilligter Betrag für das ganze Projekt (alle Beteiligten).</p>`;
+    $('.pj-more', body).onclick = async () => { for (const fh of fhs) { const k = short(fh);
+      ARP[k] ??= await (await fetch(`data/aramis/${k}.json`)).json();
+      const p = ARP[k].find((y) => y.nr === q[0]); if (p) { SP.lvl = L; openProject(orgById(fh), p, null); return; } } };
+    body.querySelectorAll('.pj-ps a').forEach((a) => (a.onclick = (e) => { if (e.metaKey || e.ctrlKey) return;
+      const o = PART.orgs.find((y) => y.id === decodeURIComponent(a.getAttribute('href').slice('#/partner/'.length))); if (!o) return;
+      e.preventDefault(); paDrawer(o, PART.projekte, a); }));
+  };
+  render(null);
+  // summary: the abstract, else the «Abstract» / «Kurzbeschreibung» text block (same order as the full view)
+  let abs = '';
+  for (const fh of fhs) { try { const k = short(fh); ARD[k] ??= await (await fetch(`data/aramis/${k}_details.json`)).json(); const x = ARD[k][q[0]];
+    if (x) { const T = (x.texte || []).filter(([k2]) => k2 === 'Abstract' || k2 === 'Kurzbeschreibung').sort((a) => (a[0] === 'Abstract' ? -1 : 1));
+      abs = x.abstract || T[0]?.[1] || ''; if (abs) break; } } catch { /* next FH */ } }
+  if (body.isConnected && body.querySelector('.pj-sum') && $('.sp-col', SP.el).contains(d)) render(abs);
 }
 
 // unified mapping (ADR-008): participants laut ARAMIS and linked records from the FH repositories, each with its confidence
@@ -2142,7 +2209,7 @@ function pdWith(o, ps, fh) {
   const TY = { Firma: 'Firma', 'Hochschule/Forschung': 'Hochschule', Andere: 'Organisation' };
   return `<div class="pd-with"><div><h3 class="an-h3">Mit welchen Fachhochschulen?</h3>
       <div class="pa-bars pd-bars">${fl.map(([f, n]) => `<a class="pa-br${fh === f ? ' on' : ''}" href="#/org/${short(f)}" title="${esc(orgById(f)?.kurz || f)}: ${n} ${n === 1 ? 'Projekt' : 'Projekte'}"><span>${signetImg(f, 18) || esc(orgById(f)?.kurz || f)}</span><i style="width:${(100 * n / mx).toFixed(1)}%"></i><b>${n}</b></a>`).join('')}</div></div>
-    ${co.length ? `<div><h3 class="an-h3">Mit welchen weiteren Partnern?</h3><ul class="pd-co">${co.slice(0, 8).map(([x, n]) => `<li><a href="#/partner/${encodeURIComponent(x.id)}" title="${esc(x.n)} · ${esc(TY[x.t] || '')}${x.ort ? ` · ${esc(x.ort)}` : ''}">${lg(x)}<span>${esc(x.n.replace(/&amp;/g, "&"))}</span><b>${n}</b></a></li>`).join('')}</ul>${co.length > 8 ? `<p class="small muted">${fmt(co.length - 8)} weitere im Firmenprofil</p>` : ''}</div>` : ''}</div>`;
+    ${co.length ? `<div><h3 class="an-h3">Mit welchen weiteren Partnern?${co.length > 8 ? ` <span style="text-transform:none;letter-spacing:0;font-weight:400">(${fmt(co.length)})</span>` : ''}</h3><ul class="pd-co">${co.map(([x, n]) => `<li><a href="#/partner/${encodeURIComponent(x.id)}" title="${esc(x.n)} · ${esc(TY[x.t] || '')}${x.ort ? ` · ${esc(x.ort)}` : ''}">${lg(x)}<span>${esc(x.n.replace(/&amp;/g, "&"))}</span><b>${n}</b></a></li>`).join('')}</ul></div>` : ''}</div>`;
 }
 
 // logo box inside a unit circle (r = 1) from the aspect ratio: square logos ≈ 85 % of the diameter, wide logos as tall as
@@ -2212,11 +2279,12 @@ function pmFB(b) {
   return 'andere';
 }
 // flt: FH id (string) or { fh, fb, fbl, y0 } from the map; with a filter only the matching projects, «alle zeigen» shows all
-function paDrawer(o, PR, from, flt, showAll = false, stack = []) {
+function paDrawer(o, PR, from, flt, showAll = false, lvl = 0) {
   const f = typeof flt === 'string' || !flt ? { fh: flt || null } : flt, fh = f.fh;
-  const d = drawer(), body = $('.dbody', d);
+  const d = drawer(lvl), body = $('.dbody', d);
   document.querySelector('div.pkc[role=tooltip]')?.setAttribute('hidden', '');
   d._from = from;
+  const QI = new Map(o.p.map((i) => [PR[i], i]));
   const all = o.p.map((i) => PR[i]).filter(Boolean).sort((a, b) => (+b[4] || 0) - (+a[4] || 0));
   const hit = (q) => (!fh || q[3].includes(fh)) && (!f.fb || pmFB(q[7]) === f.fb) && (!f.y0 || +q[4] >= f.y0);
   const active = !!(fh || f.fb || f.y0), sel = active ? all.filter(hit) : all, ps = showAll || !sel.length ? all : sel;
@@ -2225,7 +2293,7 @@ function paDrawer(o, PR, from, flt, showAll = false, stack = []) {
   const ini = esc((o.n || '?').replace(/^[^A-Za-zÀ-ÿ]+/, '').slice(0, 2));
   const head = o.logo ? `<img class="pa-logo${o.logo_hell ? ' dark' : ''}" src="${esc(o.logo)}" alt="" style="max-height:48px;max-width:150px">` : `<span class="pa-ini" style="width:48px;height:48px;font-size:1rem">${ini}</span>`;
   const fhs = (ids) => ids.map((x) => (orgById(x) ? `<span title="${esc(orgById(x).kurz)}">${signetImg(x, 22) || esc(orgById(x).kurz)}</span>` : '')).join('');
-  body.innerHTML = `${stack.length ? `<button type="button" class="pd-back">← ${esc(stack.at(-1).n)}</button>` : ''}<p class="eyebrow">${o.t === 'Firma' ? 'Partnerfirma' : o.t === 'Hochschule/Forschung' ? 'Hochschule / Forschung' : 'Partnerorganisation'}${o.ort ? ` · ${esc(o.ort)}${o.kt && !o.ort.endsWith(' ' + o.kt) ? ` ${esc(o.kt)}` : ''}` : ''}</p>
+  body.innerHTML = `<p class="eyebrow">${o.t === 'Firma' ? 'Partnerfirma' : o.t === 'Hochschule/Forschung' ? 'Hochschule / Forschung' : 'Partnerorganisation'}${o.ort ? ` · ${esc(o.ort)}${o.kt && !o.ort.endsWith(' ' + o.kt) ? ` ${esc(o.kt)}` : ''}` : ''}</p>
     <div class="pd-h">${head}<h2 id="drawer-h">${esc(o.n)}</h2></div>
     <p class="small muted pd-reg">${esc([o.rf, o.uid ? `UID ${o.uid.replace(/^CHE(\d{3})(\d{3})(\d{3})$/, 'CHE-$1.$2.$3')}` : ''].filter(Boolean).join(' · '))}${o.uid ? ` · <a href="https://www.zefix.ch/de/search/entity/list?name=${o.uid.replace(/^CHE(\d{3})(\d{3})(\d{3})$/, 'CHE-$1.$2.$3')}&amp;searchType=exact" target="_blank" rel="noopener" title="Eintrag im Handelsregister (Zefix)">Handelsregister ↗</a> · <a href="https://www.uid.admin.ch/Detail.aspx?uid_id=${esc(o.uid)}" target="_blank" rel="noopener" title="Eintrag im UID-Register (BFS)">UID-Register ↗</a>` : ''}${o.web ? ` · <a href="${esc(o.web)}" target="_blank" rel="noopener" title="Website (${esc(o.web_q || '')})">${esc(o.web.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))} ↗</a>` : ''}</p>
     ${active ? `<p class="pd-flt">${showAll || !sel.length ? `Alle ${fmt(all.length)} Projekte · <button type="button" data-all="0">nur ${fmt(sel.length)} ${fdesc}</button>` : `${fmt(sel.length)} von ${fmt(all.length)} Projekten ${fdesc} · <button type="button" data-all="1">alle zeigen</button>`}</p>` : ''}
@@ -2237,15 +2305,17 @@ function paDrawer(o, PR, from, flt, showAll = false, stack = []) {
       return gl.length ? `<div class="pd-gg"><h3 class="an-h3">Geldgeber der Projekte</h3><span class="pkc-bar">${gl.map(([g, v], i) => `<i style="flex:${v};background:${GC[i]}" title="${esc(g)}: ${v}"></i>`).join('')}</span><span class="pkc-lg">${gl.map(([g, v], i) => `<span><i style="background:${GC[i]}"></i>${esc(g)} ${v}</span>`).join('')}</span></div>` : ''; })()}
     ${pdWith(o, ps, fh)}
     <h3 class="an-h3">Projekte${active && !showAll && sel.length ? ` ${fdesc}` : ''}</h3>
-    <ul class="pd-pl">${ps.map((q) => `<li class="${active && !hit(q) ? 'pd-o' : ''}"><span class="pd-y">${esc(q[4] || '–')}<span class="pd-f">${fhs(q[3])}</span></span><div><b title="${esc(q[2] || q[0])}">${esc(q[2] || q[0])}</b>
+    <ul class="pd-pl">${ps.map((q) => `<li class="pd-pj${active && !hit(q) ? ' pd-o' : ''}" data-prj="${QI.get(q)}" tabindex="0" role="button" aria-label="Projekt öffnen: ${esc(q[2] || q[0])}"><span class="pd-y">${esc(q[4] || '–')}<span class="pd-f">${fhs(q[3])}</span></span><div><b title="${esc(q[2] || q[0])}">${esc(q[2] || q[0])}</b>
       <span class="pd-m">${q[6] ? `<span>${esc(q[6])}</span>` : ''}${q[5] ? `<span>${chfR(+q[5])}</span>` : ''}${q[7] ? `<span>${esc(q[7])}</span>` : ''}<span>${arLink({ nr: q[0], aid: q[1] })}</span></span></div></li>`).join('')}</ul>
     <p class="small muted">Quelle: <a href="https://www.aramis.admin.ch" target="_blank" rel="noopener">ARAMIS – www.aramis.admin.ch</a>; bewilligter Betrag für das ganze Projekt (alle Beteiligten). Firma: UID-Register (BFS).</p>`;
-  body.querySelectorAll('.pd-flt button').forEach((x) => (x.onclick = () => paDrawer(o, PR, from, flt, x.dataset.all === '1', stack)));
-  // a co-partner opens its own side panel (same filter); «← back» returns to the previous one
+  body.querySelectorAll('.pd-flt button').forEach((x) => (x.onclick = () => paDrawer(o, PR, from, flt, x.dataset.all === '1', +d.dataset.l)));
+  // a co-partner opens its own side panel one level deeper (same filter); a project opens the project panel
   body.querySelectorAll('.pd-co a').forEach((x) => (x.onclick = (e) => { if (e.metaKey || e.ctrlKey) return;
     const id = decodeURIComponent(x.getAttribute('href').slice('#/partner/'.length)), n = (PART?.orgs || []).find((y) => y.id === id); if (!n) return;
-    e.preventDefault(); e.stopPropagation(); paDrawer(n, PR, from, flt, false, [...stack, o]); }));
-  const bk = body.querySelector('.pd-back'); if (bk) bk.onclick = () => paDrawer(stack.at(-1), PR, from, flt, false, stack.slice(0, -1));
+    e.preventDefault(); e.stopPropagation(); paDrawer(n, PR, x, flt); }));
+  body.querySelectorAll('.pd-pj').forEach((li) => { const go = (e) => { if (e.target.closest('a')) return;
+    body.querySelectorAll('.pd-pj.sel').forEach((y) => y.classList.remove('sel')); li.classList.add('sel'); openPaProject(+li.dataset.prj); };
+    li.onclick = go; li.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(e); } }; });
   d.hidden = false; $('#drawer-bg').hidden = false; if (!showAll) { $('.dclose', d).focus({ preventScroll: true }); d.scrollTop = 0; }
 }
 
@@ -2852,8 +2922,9 @@ function pkCard(f, k, d) {
 {
   let timer = null, hideT = null, cur = null;
   const box = document.createElement('div'); box.className = 'pkc'; box.hidden = true; box.setAttribute('role', 'tooltip'); document.body.append(box);
-  const target = (el) => el?.closest?.('a[href^="#/personen/"], [data-pn], a[href^="#/partner/org"]');
+  const target = (el) => el?.closest?.('a[href^="#/personen/"], [data-pn], a[href^="#/partner/org"], [data-prj]');
   const resolve = async (t) => {
+    if (t.dataset.prj != null) return PART?.projekte?.[+t.dataset.prj] ? ['projekt', +t.dataset.prj] : null;
     const h = t.getAttribute('href');
     if (h && h.startsWith('#/partner/')) { const id = decodeURIComponent(h.slice('#/partner/'.length)); PART ??= await fetch('data/partner.json').then((r) => r.json()).catch(() => ({ orgs: [], projekte: [] }));
       PART._by ??= Object.fromEntries(PART.orgs.map((o) => [o.id, o])); return PART._by[id] ? ['partner', PART._by[id]] : null; }
@@ -2865,8 +2936,8 @@ function pkCard(f, k, d) {
     box.style.left = `${x}px`; box.style.top = `${y}px`; };
   const show = async (t) => { const res = await resolve(t); if (cur !== t) return;
     if (!res) { t.classList.add('pk-none'); return; }
-    t.classList.add('pk-hit'); if (!t.matches('a')) { t.tabIndex = 0; t.setAttribute('role', 'link'); t.dataset.go = `#/personen/${res[0]}/${encodeURIComponent(res[1])}`; }
-    box.innerHTML = res[0] === 'partner' ? paCard(res[1]) : pkCard(...res); box.hidden = false; box.classList.remove('in'); place(t); requestAnimationFrame(() => box.classList.add('in')); };
+    t.classList.add('pk-hit'); if (!t.matches('a') && res[0] !== 'projekt') { t.tabIndex = 0; t.setAttribute('role', 'link'); t.dataset.go = `#/personen/${res[0]}/${encodeURIComponent(res[1])}`; }
+    box.innerHTML = res[0] === 'partner' ? paCard(res[1]) : res[0] === 'projekt' ? prCard(res[1]) : pkCard(...res); box.hidden = false; box.classList.remove('in'); place(t); requestAnimationFrame(() => box.classList.add('in')); };
   const hide = () => { clearTimeout(timer); cur = null; box.hidden = true; box.classList.remove('in'); };
   document.addEventListener('mouseover', (e) => {
     if (e.target.closest?.('.pkc')) { clearTimeout(hideT); return; }
@@ -2884,6 +2955,18 @@ function pkCard(f, k, d) {
 
 // unit hover card box (person page)
 let PUC_ = null; const PUC = () => { if (!PUC_) { PUC_ = document.createElement('div'); PUC_.className = 'pkc puc'; PUC_.hidden = true; document.body.append(PUC_); addEventListener('hashchange', () => { PUC_.hidden = true; }); } return PUC_; };
+
+// project hover card (UC-KO-01): title, year, funder, amount, area, FH, partners; a click opens the project panel
+function prCard(qi) {
+  const q = PART.projekte[qi], fhs = q[3].filter((f) => orgById(f));
+  PART._byP ??= (() => { const m = {}; PART.orgs.forEach((o) => o.p.forEach((i) => { (m[i] ??= []).push(o); })); return m; })();
+  const ps = (PART._byP[qi] || []).slice().sort((a, b) => b.p.length - a.p.length);
+  return `<div class="pkc-h"><div class="pkc-nm"><b>${esc(q[2] || q[0])}</b><span>${esc([q[4] ? `Start ${q[4]}` : '', q[6], q[5] ? `CHF ${fmt(+q[5])}` : ''].filter(Boolean).join(' · '))}</span></div></div>
+    ${q[7] ? `<div class="puc-t">Bereich</div><div style="font-size:.8rem">${esc(q[7].replace(/^\d+\s*/, ''))}</div>` : ''}
+    <div class="puc-t">Fachhochschulen</div><div class="pj-fh">${fhs.map((f) => signetImg(f, 20) || esc(orgById(f).kurz)).join('')}</div>
+    <div class="puc-t">Partner (${fmt(ps.length)})</div><div style="font-size:.78rem;line-height:1.45">${ps.slice(0, 5).map((x) => esc((x.n || '').replace(/&amp;/g, '&'))).join('<br>')}${ps.length > 5 ? `<br><span class="muted">+ ${fmt(ps.length - 5)} weitere</span>` : ''}</div>
+    <div class="pkc-f"><span>Klick öffnet das Projekt</span></div>`;
+}
 
 // partner hover card (UC-KO-01): logo, type, place, register, projects per year, FH, roles, funders
 function paCard(o) {
