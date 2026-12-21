@@ -1915,3 +1915,6 @@ html .pv-ks .pv-k small { display: inline-flex; font-size: .68rem; color: var(--
 .tks-szc small { text-align: center; font-size: .7rem; color: #6b7883; border-top: 1px solid #d9dee3; padding-top: 3px; white-space: nowrap; }
 .tks-szc:hover .tks-szb > span { filter: brightness(1.08); }
 .tks-d .tks-ic .tks-nh { margin-top: 14px !important; } .tks-d .tks-ic .tks-new li { font-size: .78rem; }
+/* offer card: persons open the person side card (21.12.2026) */
+.an-doz .an-pp { all: unset; cursor: pointer; color: var(--link, #1f5d99); text-decoration: underline; text-decoration-color: rgba(31,93,153,.35); text-underline-offset: 2px; }
+.an-doz .an-pp:hover, .an-doz .an-pp:focus-visible { text-decoration-color: currentColor; }

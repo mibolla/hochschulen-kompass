@@ -1595,6 +1595,12 @@ function pageData() {
 }
 // ---------- persons (ADR-017, UC-FO-01, UC-PR-01): who works where – and on which projects
 let PX = null; const PXF = {};
+// lecturers and heads in the offer card: person side card when the person is known at the FH, else the official page
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest?.('.an-pp'); if (!b) return; e.preventDefault();
+  await pxLoad(); const p = pkFind(b.dataset.f, b.dataset.n);
+  if (p) personDrawer(p.fh, p.k, b); else if (b.dataset.u) window.open(b.dataset.u, '_blank', 'noopener');
+});
 const PFHN = { hslu: 'HSLU', zhaw: 'ZHAW', fhnw: 'FHNW', bfh: 'BFH', ost: 'OST', supsi: 'SUPSI', hesso: 'HES-SO', fhgr: 'FHGR', zhdk: 'ZHdK', ffhs: 'FFHS', hwz: 'HWZ', csem: 'CSEM' };
 const PSRC = { profil: 'Profil', belege: 'Belege', projektseiten: 'Projektseiten' };
 // open a project of the person card in the app's drawer (FH page, ARAMIS, SNF, EU); external page only if the FH has no entry
@@ -3712,6 +3718,19 @@ function paCard(o) {
 // ---------- Themen: ontology graph + topic radar (UC-FO-01, UC-FO-02; ADR-014; K-THM-01..04)
 let TK = null; const TKD = {};
 // project size × funder in a Schwerpunkt (UC-FO-02, V-05): five size classes, each column stacked by funder; legend = funder shares of all projects
+// first date of a start text, month shortened: «18. Februar 2027 bis 28. August 2027 · …» → «18. Feb. 2027»
+const anStartKurz = (s) => { const m = s.match(/\d{1,2}\.\s*([A-Za-zÄÖÜäöüéû]+)\s+(\d{4})/); if (m) { const mo = m[1].length > 4 ? `${m[1].slice(0, 3)}.` : m[1]; return `${m[0].match(/^\d{1,2}\./)[0]} ${mo} ${m[2]}`; }
+  return s.length > 16 ? `${s.slice(0, 15)}…` : s; };
+// person by name at one FH (P-09): key as in the pipeline (accents folded, «Vorname Nachname» or «Nachname, Vorname», both orders tried)
+const pkFold = (s) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+function pkFind(f, name) {
+  const n = String(name || '').replace(/\b(Prof|Dr|PD|Dipl|Ing|MSc|BSc|lic|phil)\b\.?/gi, ' ').trim();
+  const [a, b] = n.includes(',') ? n.split(',').map((t) => t.trim()) : [n.split(/\s+/).slice(-1)[0], n.split(/\s+/).slice(0, -1).join(' ')];
+  const fam = pkFold(a || ''), first = pkFold(b || '').split(' ')[0] || '';
+  if (!fam || !first) return null;
+  const keys = [`${fam}|${first}`, `${first}|${fam}`];
+  return keys.map((k) => PX?.P?.find((x) => x.fh === f && x.k === k)).find(Boolean) || null;
+}
 const TKS_SZ = ['< 25k', '25–100k', '100–300k', '0.3–1 Mio', '> 1 Mio'];
 function tksSize(p) {
   const sz = p.sz || [], tot = sz.map((c) => Object.values(c).reduce((a, v) => a + v, 0)), mx = Math.max(1, ...tot);
@@ -4664,12 +4683,12 @@ function anListRender(D, S) {
 const dmy = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('.') : '');
 const AN_TK = { start: 'Start', ende: 'Ende', daten: 'Durchführung', anmeldeschluss: 'Anmeldeschluss' };
 // costs, dates, admission and lecturers of one offer (ADR-018, revised 2026-12-21): t = [.., kosten, zulassung, sdbb-url, sdbb-stand, termine, dozierende, seite-stand, seite-kosten]
-function anFacts(t, noKost) {
+function anFacts(t, noKost, org = "") {
   const kost = noKost ? '' : t[11] || t[4], kq = t[11] ? 'laut Angebotsseite' : t[4] ? 'laut berufsberatung.ch' : '';
   const T = t[8] || [], P = (t[9] || []).slice().sort((a, b) => (a[3] === 'Leitung' ? 0 : 1) - (b[3] === 'Leitung' ? 0 : 1));
   if (!kost && !T.length && !P.length && !t[5]) return '';
   const T2 = noKost ? T.filter(([k]) => k !== 'start') : T;
-  const pl = (x) => `<li>${x[2] ? `<a href="${esc(x[2])}" target="_blank" rel="noopener">${esc(x[0])}</a>` : `<b>${esc(x[0])}</b>`}${x[3] === 'Leitung' ? ' <span class="an-ld">Leitung</span>' : ''}${x[1] ? `<small>${esc(x[1])}</small>` : ''}</li>`;
+  const pl = (x) => `<li><button type="button" class="an-pp" data-f="${esc(org)}" data-n="${esc(x[0])}" data-u="${esc(x[2] || '')}">${esc(x[0])}</button>${x[3] === 'Leitung' ? ' <span class="an-ld">Leitung</span>' : ''}${x[1] ? `<small>${esc(x[1])}</small>` : ''}</li>`;
   return `<div class="an-facts">
     ${kost || T2.length ? `<dl class="an-dl an-kt">${kost ? `<dt>Kosten</dt><dd><b>${esc(kost)}</b> <span class="small muted">${kq}</span></dd>` : ''}${T2.map(([k, v]) => `<dt>${esc(AN_TK[k] || k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
     ${t[5] ? `<details class="an-zul"><summary>Zulassung</summary><p class="small">${esc(t[5]).replace(/\n/g, '<br>')}</p></details>` : ''}
@@ -4684,7 +4703,9 @@ async function anOpen(D, r, li) {
   const t = AN_TXT[r.org][r.id] || [], src = D.quellen[r.q] || D.quellen.sdbb;
   // lean layout (M-11b): price, start, scope as key figures; description short with «Weiterlesen»; details on one line
   const kost = t[11] || t[4] || (r.chf ? `CHF ${fmt(r.chf)}` : ''), kq = t[11] ? 'laut Angebotsseite' : t[4] ? 'laut berufsberatung.ch' : r.chf ? 'laut Katalog' : '';
-  const kShort = kost ? (kost.match(/CHF\s*[\d'’.,]+(?:\.–|\.-)?/i)?.[0] || (kost.length <= 22 ? kost : '')) : '';
+  // amount: the catalog number first, else the first CHF amount with thousands separated by ' ’ space or thin space («CHF 10 800.–»)
+  const kNum = r.chf || +(kost.match(/CHF\s*(\d{1,3}(?:[\s'’\u2009\u202f]\d{3})+|\d+)/i)?.[1] || '').replace(/\D/g, '') || 0;
+  const kShort = kost ? (kNum ? `CHF ${fmt(kNum)}` : kost.length <= 22 ? kost : '') : '';
   const start = (t[8] || []).find((x) => x[0] === 'start')?.[1] || '', umf = [r.ects ? `${fmt(r.ects)} ECTS` : '', t[3] && !/^\d+$/.test(t[3]) ? t[3] : t[3] ? `${t[3]} Sem.` : ''].filter(Boolean).join(' · ');
   const facts = [['Departement', (D.deps[r.dep] || '').replace(/^(Departement|Dipartimento|Département)\s+/, '')],
     ['Fachbereich', r.fb ? `${fbLabel(r.fb)} (${AN_FBR[r.fbr] || r.fbr})` : r.fbk?.length > 1 ? `mehrere möglich: ${r.fbk.map(fbLabel).join(', ')}` : ''], ['Ort', r.ort], ['Sprache', r.spr.map((x) => AN_LANG[x] || x).join(', ')], ['Form', r.form.join(', ')], ['Zeit', r.zeit.join(', ')]].filter((x) => x[1]);
@@ -4693,12 +4714,12 @@ async function anOpen(D, r, li) {
     <div class="pd-h">${signetImg(`org:${r.org}`, 26) || ''}<h2 id="drawer-h">${esc(r.titel)}</h2></div>
     <p class="pd-reg"><span class="an-st an-st-i" style="background:${AN_COL[r.stufe] || '#c3cad1'}">${esc(r.stufe)}</span> ${esc(r.ab && r.ab.toLowerCase() !== r.stufe.toLowerCase() ? r.ab : '')}</p>
     <div class="pd-k sp-keep an-k"><span title="${esc(kost ? `${kost} (${kq})` : 'In den Daten nicht erfasst – siehe offizielle Seite')}"><b>${esc(kShort || (kost ? 'siehe unten' : '–'))}</b>${kost ? 'Kosten' : 'Kosten nicht erfasst'}</span>
-      ${start ? `<span><b>${esc(start.length > 16 ? start.slice(0, 16) + '…' : start)}</b>Start</span>` : ''}${umf ? `<span><b>${esc(umf)}</b>Umfang</span>` : ''}
+      ${start ? `<span title="${esc(start)}"><b>${esc(anStartKurz(start))}</b>Start</span>` : ''}${umf ? `<span><b>${esc(umf)}</b>Umfang</span>` : ''}
       ${r.url ? `<a class="pd-prof sp-go" href="${esc(r.url)}" target="_blank" rel="noopener">Offizielle Seite ↗</a>` : ''}</div>
     <p class="pj-fl">${facts.map(([k, v]) => `<span><i>${esc(k)}</i> ${esc(v)}</span>`).join('')}</p>
     ${t[0] ? `<h3 class="an-h3">Beschreibung</h3><div class="pabs-w an-desc">${t[0].split(/\n{2,}/).map((x) => `<p>${esc(x)}</p>`).join('')}${t[0].length >= 900 ? '<p class="small muted">Gekürzt – ganzer Text auf der offiziellen Seite.</p>' : ''}</div>` : ''}
     ${t[1] ? `<h3 class="an-h3">Vertiefungen</h3><p class="small">${esc(t[1])}</p>` : ''}
-    ${anFacts(t, !!kShort)}
+    ${anFacts(t, !!kShort, r.org)}
     ${r.th.length ? `<h3 class="an-h3">Themen</h3><p class="an-th">${r.th.map((x) => (D.themen[x] ? `<a href="#/themenkarte/${x}">${esc(D.themen[x][0])}</a>` : '')).join('')}</p>` : ''}
     ${miss.length ? `<p class="an-miss">${esc(miss.join(', '))} ${miss.length === 1 ? 'ist' : 'sind'} für dieses Angebot nicht in den Daten${/\/weiterbildung\/?$|\/studium\/?$/.test(r.url || '') ? ' – der Katalog verlinkt nur die allgemeine Weiterbildungsseite der Hochschule' : ''}.${r.url ? ` <a href="${esc(r.url)}" target="_blank" rel="noopener">Offizielle Seite ↗</a>` : ''}</p>` : ''}
     <p class="an-links">${t[2] && t[2] !== r.url ? `<a href="${esc(t[2])}" target="_blank" rel="noopener">Eintrag bei ${esc(r.q === 'sdbb' ? 'berufsberatung.ch' : 'studyprogrammes.ch')} ↗</a>` : ''}</p>
