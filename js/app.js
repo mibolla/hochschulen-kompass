@@ -4210,7 +4210,19 @@ function anMatrix(b, D, S, apply) {
       return `<button type="button" class="an-mc" data-k="${k}" data-f="${f}" style="background:${v ? `rgba(138,59,143,${Math.min(0.92, 0.08 + s * 2.6).toFixed(2)})` : '#f4f5f7'};color:${s > 0.22 ? '#fff' : '#1b2a3a'}">${v || ''}</button>`; }).join('')}<em class="an-mt">${fmt(n)}</em>`).join('')}</div>
     <p class="tk-note">Ein Angebot kann zu mehreren Themenfeldern gehören. Ohne Thema: ${fmt(FH.filter((r) => !r.felder.length).length)} Angebote (knappe Beschreibung).</p>`;
   b.addEventListener('click', (e) => { const c = e.target.closest('.an-mc'); if (c) apply({ org: c.dataset.f, feld: c.dataset.k, th: '' }); });
-  b.addEventListener('mousemove', (e) => { const c = e.target.closest('.an-mc'); if (!c) { tip.hidden = true; return; }
+  // row label: the whole Themenfeld – size, stages, which FH, which topics
+  const fieldTip = (k) => { const X = cnt(FH, k), th = {}, fh = {};
+    X.forEach((r) => { fh[r.org] = (fh[r.org] || 0) + 1; r.th.forEach((t) => { if (D.themen[t]?.[1] === k) th[t] = (th[t] || 0) + 1; }); });
+    const sc = AN_ST.map(([s2, col]) => [s2, col, X.filter((r) => r.stufe === s2).length]).filter((x) => x[2]);
+    const fl = Object.entries(fh).sort((x, y) => y[1] - x[1]).slice(0, 6), fmx = fl[0]?.[1] || 1, tl = Object.entries(th).sort((x, y) => y[1] - x[1]).slice(0, 5), tmx = Math.max(1, ...tl.map((x) => x[1]));
+    return `<div class="tk-tip"><div class="tk-tip-h"><span><b>${esc(D.themenfelder[k])}</b></span><em>${fmt(X.length)}</em></div>
+      <div class="tk-tip-s">Angebote im Themenfeld an ${Object.keys(fh).length} Fachhochschulen · ${fmt(100 * X.length / Math.max(1, FH.filter((r) => r.felder.length).length))} % aller Angebote mit Thema</div>
+      ${sc.length ? `<span class="tk-tip-bar">${sc.map(([, col, n]) => `<i style="flex:${n};background:${col}"></i>`).join('')}</span><div class="tk-tip-lg">${sc.map(([s2, col, n]) => `<span><i style="background:${col}"></i>${esc(s2)} <b>${fmt(n)}</b></span>`).join('')}</div>` : ''}
+      <div class="tk-tip-t">Fachhochschulen</div>${fl.map(([f, n]) => `<div class="tk-tip-sp"><span>${esc(anKurz(f))}</span><i><b style="width:${(100 * n / fmx).toFixed(0)}%"></b></i><em>${fmt(n)}</em></div>`).join('')}
+      ${tl.length ? `<div class="tk-tip-t">Häufigste Themen</div>${tl.map(([t, n]) => `<div class="tk-tip-sp"><span>${esc(D.themen[t][0])}</span><i><b style="width:${(100 * n / tmx).toFixed(0)}%"></b></i><em>${fmt(n)}</em></div>`).join('')}` : ''}
+      <div class="tk-tip-s" style="margin-top:6px">Klick: Themenfeld in der Themenkarte →</div></div>`; };
+  b.addEventListener('mousemove', (e) => { const ml = e.target.closest('.an-ml'); if (ml) { showTip(fieldTip(ml.getAttribute('href').split('/').pop()), e); return; }
+    const c = e.target.closest('.an-mc'); if (!c) { tip.hidden = true; return; }
     const L = FH.filter((r) => r.org === c.dataset.f), X = cnt(L, c.dataset.k), th = {};
     X.forEach((r) => r.th.forEach((t) => { if (D.themen[t]?.[1] === c.dataset.k) th[t] = (th[t] || 0) + 1; }));
     const tl = Object.entries(th).sort((x, y) => y[1] - x[1]).slice(0, 5), tmx = Math.max(1, ...tl.map((x) => x[1]));

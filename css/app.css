@@ -1779,3 +1779,4 @@ body.sp-on #main .wrap:not(.wrap .wrap), body.sp-on .topbar-in { margin-left: ma
 .pp-v { min-height: 40px; margin-top: 6px; } .pp-v .pp-st { margin-top: 4px; }
 .pnav .pn:nth-last-child(-n+3) .pn-pop { left: auto; right: 0; transform: translate(0, -6px); } .pnav .pn:nth-last-child(-n+3):hover .pn-pop { transform: none; }
 .pp-map { width: 100%; }
+.tk-tip-fh span img.signet { height: 14px; width: auto; } .an-ml:hover { color: #8a3b8f; text-decoration: underline; }
