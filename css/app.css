@@ -1419,3 +1419,10 @@ a.pk-person { color: inherit; text-decoration: underline dotted; text-underline-
 .pd-m { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin-top: 3px; font-size: .78rem; color: #5a6873; } .pd-m img { vertical-align: middle; }
 .pd-go .btn { display: inline-block; background: #8d2f50; color: #fff; padding: 8px 16px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: .86rem; }
 .pd-go .btn:hover { background: #6f2340; }
+.pd-with { display: grid; gap: 6px; margin: 4px 0 8px; } .pd-with .an-h3 { margin: 10px 0 6px; }
+.pd-bars { gap: 4px; } .pd-bars .pa-br { grid-template-columns: 58px 1fr 24px; } .pd-bars .pa-br i { height: 10px; } .pd-bars .pa-br.on i { background: #8d2f50; }
+.pd-bars .pa-br img, .pd-bars .pa-br svg { height: 16px !important; max-width: 54px; }
+.pd-co { list-style: none; padding: 0; margin: 0; } .pd-co li { border-bottom: 1px solid #f0f2f4; }
+.pd-co a { display: grid; grid-template-columns: 40px 1fr 22px; gap: 8px; align-items: center; padding: 4px 0; color: inherit; text-decoration: none; font-size: .8rem; line-height: 1.2; }
+.pd-co a:hover span { text-decoration: underline; } .pd-co small { display: block; color: #6b7883; font-size: .72rem; } .pd-co b { font: 600 .8rem var(--fd); text-align: right; }
+.pd-co .pa-logo { max-width: 40px; } .pd-co .pa-ini { width: 22px; height: 22px; font-size: .62rem; border-radius: 6px; }

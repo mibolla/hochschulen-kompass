@@ -2112,6 +2112,21 @@ async function pagePartner(id) {
 }
 
 
+// «mit wem»: FH (bars with signet) and further partners in the same projects – compact version of the company page
+function pdWith(o, ps, fh) {
+  const fhc = {}; ps.forEach((q) => q[3].forEach((f) => { fhc[f] = (fhc[f] || 0) + 1; }));
+  const fl = Object.entries(fhc).sort((a, b) => b[1] - a[1]), mx = fl[0]?.[1] || 1;
+  const mine = new Set(o.p), co = [];
+  (PART?.orgs || []).forEach((x) => { if (x.id === o.id) return; let n = 0; for (const i of x.p) if (mine.has(i)) n++; if (n) co.push([x, n]); });
+  co.sort((a, b) => b[1] - a[1] || (a[0].n > b[0].n ? 1 : -1));
+  const ini = (x) => esc((x.n || '?').replace(/^[^A-Za-zÀ-ÿ]+/, '').slice(0, 2));
+  const lg = (x) => (x.logo ? `<img class="pa-logo${x.logo_hell ? ' dark' : ''}" src="${esc(x.logo)}" alt="" style="max-height:18px">` : `<span class="pa-ini">${ini(x)}</span>`);
+  const TY = { Firma: 'Firma', 'Hochschule/Forschung': 'Hochschule', Andere: 'Organisation' };
+  return `<div class="pd-with"><div><h3 class="an-h3">Mit welchen Fachhochschulen?</h3>
+      <div class="pa-bars pd-bars">${fl.map(([f, n]) => `<a class="pa-br${fh === f ? ' on' : ''}" href="#/org/${short(f)}" title="${esc(orgById(f)?.kurz || f)}: ${n} ${n === 1 ? 'Projekt' : 'Projekte'}"><span>${signetImg(f, 18) || esc(orgById(f)?.kurz || f)}</span><i style="width:${(100 * n / mx).toFixed(1)}%"></i><b>${n}</b></a>`).join('')}</div></div>
+    ${co.length ? `<div><h3 class="an-h3">Mit welchen weiteren Partnern?</h3><ul class="pd-co">${co.slice(0, 8).map(([x, n]) => `<li><a href="#/partner/${encodeURIComponent(x.id)}">${lg(x)}<span>${esc(x.n)}<small>${esc(TY[x.t] || '')}${x.ort ? ` · ${esc(x.ort)}` : ''}</small></span><b>${n}</b></a></li>`).join('')}</ul>${co.length > 8 ? `<p class="small muted">${fmt(co.length - 8)} weitere im Firmenprofil</p>` : ''}</div>` : ''}</div>`;
+}
+
 // side panel of a partner firm (UC-PA-01): projects with FH, newest first; the chosen FH first; button to the company page
 function paDrawer(o, PR, from, fh) {
   const d = drawer(), body = $('.dbody', d);
@@ -2127,6 +2142,7 @@ function paDrawer(o, PR, from, fh) {
     <p class="small muted">${esc([o.rf, o.uid ? `UID ${o.uid.replace(/^CHE(\d{3})(\d{3})(\d{3})$/, 'CHE-$1.$2.$3')}` : ''].filter(Boolean).join(' · '))}</p>
     <div class="pd-k"><span><b>${fmt(ps.length)}</b>${ps.length === 1 ? 'Projekt' : 'Projekte'} mit FH</span><span><b>${fmt(nfh)}</b>${nfh === 1 ? 'Fachhochschule' : 'Fachhochschulen'}</span>${sum ? `<span><b>${chfR(sum).replace('CHF ', '')}</b>CHF bewilligt</span>` : ''}</div>
     <p class="pd-go"><a class="btn" href="#/partner/${encodeURIComponent(o.id)}">Firmenprofil öffnen →</a></p>
+    ${pdWith(o, ps, fh)}
     <h3 class="an-h3">Projekte${fh ? ` · zuerst mit ${esc(orgById(fh)?.kurz || fh)}` : ''}</h3>
     <ul class="pd-pl">${ps.map((q) => `<li class="${fh && !q[3].includes(fh) ? 'pd-o' : ''}"><span class="pd-y">${esc(q[4] || '–')}</span><div><b>${esc(q[2] || q[0])}</b>
       <span class="pd-m">${fhs(q[3])}${q[6] ? `<span>${esc(q[6])}</span>` : ''}${q[5] ? `<span>${chfR(+q[5])}</span>` : ''}${q[7] ? `<span>${esc(q[7])}</span>` : ''}<span>${arLink({ nr: q[0], aid: q[1] })}</span></span></div></li>`).join('')}</ul>
