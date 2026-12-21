@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" id="Logo" width="132.036" height="108.534" viewBox="0 0 132.036 108.534">
+  <g id="Layer_2" data-name="Layer 2">
+    <path id="Tracé_3" data-name="Tracé 3" d="M74.939,14.93V50.984L93,32.963,74.939,14.93M18.033,50.984V14.93L0,32.963Z" transform="translate(0 2.829)" fill="#95cb43"></path>
+    <path id="Tracé_4" data-name="Tracé 4" d="M28.595,66.1V8.03H17.08V54.588L28.595,66.1" transform="translate(3.019 1.522)"></path>
+    <path id="Tracé_5" data-name="Tracé 5" d="M40.045,78.583V14.04H28.53V67.069L40.045,78.583" transform="translate(5.407 2.661)"></path>
+    <path id="Tracé_6" data-name="Tracé 6" d="M51.483,68.867V4.55H39.98V80.382l11.5-11.515" transform="translate(7.577 0.862)"></path>
+    <path id="Tracé_7" data-name="Tracé 7" d="M62.936,56.109V0H51.41V67.624L62.936,56.109" transform="translate(9.743)"></path>
+    <rect id="Rectangle_1" data-name="Rectangle 1" width="6.661" height="22.839" transform="matrix(0.707, -0.707, 0.707, 0.707, 99.74, 42.527)"></rect>
+    <rect id="Rectangle_2" data-name="Rectangle 2" width="6.661" height="6.661" transform="translate(92.999 35.783) rotate(-45.01)" fill="#95cb43"></rect>
+    <path id="Tracé_8" data-name="Tracé 8" d="M97.971,12.55,83.84,26.681l4.71,4.71,4.71-4.71,18.176,18.176,4.71-4.71L97.971,21.971l4.71-4.71Z" transform="translate(15.889 2.378)"></path>
+    <path id="Tracé_9" data-name="Tracé 9" d="M52.468,69.21,55.1,71.886A11.99,11.99,0,1,0,65.862,82.651L68.5,85.3l2.082-2.082L54.549,67.14l-2.082,2.07m8.053,21.138a9.243,9.243,0,1,1,2.714-6.542,9.243,9.243,0,0,1-2.714,6.542Z" transform="translate(7.948 12.724)"></path>
+    <path id="Tracé_10" data-name="Tracé 10" d="M65.039,69c-2.867-3.569-3.057-7.434.737-9.778L63.837,57.28c-2.9,1.463-3.783,5.079-2.855,7.91L58.33,62.526,56.26,64.6,72.318,80.737,74.4,78.656S66.537,70.864,65.039,69Z" transform="translate(10.662 10.855)"></path>
+    <path id="Tracé_11" data-name="Tracé 11" d="M78.743,75.3,81.3,72.733,79.445,60.993,91.185,62.86l2.569-2.569-14.8-2.343L76.9,44.97H76.84l-2.51,2.51,1.582,9.98-9.98-1.582-2.51,2.51-.012.071L76.4,60.505Z" transform="translate(12.017 8.523)"></path>
+  </g>
+</svg>

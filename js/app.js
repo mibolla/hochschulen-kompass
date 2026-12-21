@@ -2099,18 +2099,36 @@ async function pagePartner(id) {
     const n = (o) => (F.fh ? o.p.filter((i) => PR[i][3].includes(F.fh)).length : o.p.length);
     L.sort((a, b) => n(b) - n(a));
     $('#pa-l').innerHTML = ''; // card() appends: clear the previous list first
-    card($('#pa-l'), { title: F.fh ? `Partner der ${orgById(F.fh).kurz}` : 'Partner der Fachhochschulen', sub: `${fmt(L.length)} Organisationen · sortiert nach Anzahl Projekte mit FH · Klick öffnet den Partner`, src: ['aramis', 'uid-register'],
+    card($('#pa-l'), { title: F.fh ? `Partner der ${orgById(F.fh).kurz}` : 'Partner der Fachhochschulen', sub: `${fmt(L.length)} Organisationen · sortiert nach Anzahl Projekte mit FH · Klick zeigt die Projekte, von dort zum Firmenprofil`, src: ['aramis', 'uid-register'],
       srcline: `${AR_SRC} · Firmen: <a href="https://www.uid.admin.ch" target="_blank" rel="noopener">UID-Register (BFS)</a> · Einzelunternehmen erscheinen nicht namentlich`,
       draw: (b) => { b.innerHTML = `<ul class="pa-list">${L.slice(0, 80).map((o) => { const fh = [...new Set(o.p.flatMap((i) => PR[i][3]))];
         return `<li><a href="#/partner/${encodeURIComponent(o.id)}">${logo(o)}<span><b>${esc(o.n)}</b><br><span class="small muted">${esc(TY[o.t] || o.t)}${o.ort ? ` · ${esc(o.ort)}${o.kt && !o.ort.endsWith(' ' + o.kt) ? ` ${esc(o.kt)}` : ''}` : ''}</span></span><span class="pa-fhs">${fhsPlain(fh.slice(0, 6))}</span><b class="pa-n">${n(o)}</b></a></li>`; }).join('')}</ul>${L.length > 80 ? `<p class="small muted">${fmt(L.length - 80)} weitere – Suche verwenden.</p>` : ''}`; },
       table: () => tableHtml(['Partner', 'Typ', 'UID', 'Sitz', 'Projekte mit FH'], L.map((o) => [o.n, TY[o.t] || o.t, o.uid || '', o.ort || '', n(o)])) });
   };
+  // click on a partner in the list: side panel first (as on the map), the company page via its button
+  $('#pa-l').addEventListener('click', (e) => { const a = e.target.closest('a[href^="#/partner/"]'); if (!a || e.metaKey || e.ctrlKey) return;
+    const o = byId[decodeURIComponent(a.getAttribute('href').slice('#/partner/'.length))]; if (!o) return; e.preventDefault(); paDrawer(o, PR, a, F.fh); });
   $('#pa-q').oninput = (e) => { F.q = e.target.value; draw(); };
   $('#pa-t').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; F.t = b.dataset.t || null; $('#pa-t').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); draw(); };
   $('#pa-fh').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; F.fh = b.dataset.f || null; $('#pa-fh').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); draw(); };
   draw();
 }
 
+
+// projects per start year as bars (2000 – today); with an FH chosen its projects dark, the others light
+function pdYears(ps, fh) {
+  const ys = ps.map((q) => +q[4]).filter(Boolean); if (!ys.length) return '';
+  const Y1 = Math.max(new Date().getFullYear(), ...ys), Y0 = Math.min(2000, ...ys), n = Y1 - Y0 + 1, by = {}, byF = {};
+  ps.forEach((q) => { const y = +q[4]; if (!y) return; by[y] = (by[y] || 0) + 1; if (fh && q[3].includes(fh)) byF[y] = (byF[y] || 0) + 1; });
+  const mx = Math.max(...Object.values(by)), W = 460, H = 64, bw = W / n;
+  const bars = Object.entries(by).map(([y, v]) => { const x = (y - Y0) * bw + 1, h = Math.max(4, (H - 4) * v / mx), f = byF[y] || 0, hf = f ? Math.max(4, (H - 4) * f / mx) : 0;
+    return `<g><title>${y}: ${v} ${v === 1 ? 'Projekt' : 'Projekte'}${fh ? ` (davon ${f} mit ${esc(orgById(fh)?.kurz || '')})` : ''}</title><rect x="${x.toFixed(1)}" y="${(H - h).toFixed(1)}" width="${Math.max(2, bw - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="2" class="${fh ? 'pd-yb lt' : 'pd-yb'}"/>${hf ? `<rect x="${x.toFixed(1)}" y="${(H - hf).toFixed(1)}" width="${Math.max(2, bw - 2).toFixed(1)}" height="${hf.toFixed(1)}" rx="2" class="pd-yb"/>` : ''}</g>`; }).join('');
+  const ticks = [Y0, ...[2005, 2010, 2015, 2020].filter((y) => y > Y0 + 2 && y < Y1 - 2), Y1];
+  return `<div class="pd-yr"><h3 class="an-h3">Projekte je Startjahr${fh ? ` · dunkel: mit ${esc(orgById(fh)?.kurz || '')}` : ''}</h3>
+    <svg viewBox="0 0 ${W} ${H + 16}" role="img" aria-label="Projekte je Startjahr"><line x1="0" x2="${W}" y1="${H + 0.5}" y2="${H + 0.5}" class="pd-ax"/>${bars}
+    ${ticks.map((y) => `<text x="${((y - Y0) * bw + bw / 2).toFixed(1)}" y="${H + 13}" text-anchor="${y === Y0 ? 'start' : y === Y1 ? 'end' : 'middle'}" class="pd-tx">${y}</text>`).join('')}
+    <text x="${W}" y="10" text-anchor="end" class="pd-tx">max. ${mx}</text></svg></div>`;
+}
 
 // «mit wem»: FH (bars with signet) and further partners in the same projects – compact version of the company page
 function pdWith(o, ps, fh) {
@@ -2120,11 +2138,22 @@ function pdWith(o, ps, fh) {
   (PART?.orgs || []).forEach((x) => { if (x.id === o.id) return; let n = 0; for (const i of x.p) if (mine.has(i)) n++; if (n) co.push([x, n]); });
   co.sort((a, b) => b[1] - a[1] || (a[0].n > b[0].n ? 1 : -1));
   const ini = (x) => esc((x.n || '?').replace(/^[^A-Za-zÀ-ÿ]+/, '').slice(0, 2));
-  const lg = (x) => (x.logo ? `<img class="pa-logo${x.logo_hell ? ' dark' : ''}" src="${esc(x.logo)}" alt="" style="max-height:18px">` : `<span class="pa-ini">${ini(x)}</span>`);
+  const lg = (x) => (x.logo ? `<img class="pa-logo${x.logo_hell ? ' dark' : ''}" src="${esc(x.logo)}" alt="" style="max-height:14px">` : `<span class="pa-ini">${ini(x)}</span>`);
   const TY = { Firma: 'Firma', 'Hochschule/Forschung': 'Hochschule', Andere: 'Organisation' };
   return `<div class="pd-with"><div><h3 class="an-h3">Mit welchen Fachhochschulen?</h3>
       <div class="pa-bars pd-bars">${fl.map(([f, n]) => `<a class="pa-br${fh === f ? ' on' : ''}" href="#/org/${short(f)}" title="${esc(orgById(f)?.kurz || f)}: ${n} ${n === 1 ? 'Projekt' : 'Projekte'}"><span>${signetImg(f, 18) || esc(orgById(f)?.kurz || f)}</span><i style="width:${(100 * n / mx).toFixed(1)}%"></i><b>${n}</b></a>`).join('')}</div></div>
-    ${co.length ? `<div><h3 class="an-h3">Mit welchen weiteren Partnern?</h3><ul class="pd-co">${co.slice(0, 8).map(([x, n]) => `<li><a href="#/partner/${encodeURIComponent(x.id)}">${lg(x)}<span>${esc(x.n)}<small>${esc(TY[x.t] || '')}${x.ort ? ` · ${esc(x.ort)}` : ''}</small></span><b>${n}</b></a></li>`).join('')}</ul>${co.length > 8 ? `<p class="small muted">${fmt(co.length - 8)} weitere im Firmenprofil</p>` : ''}</div>` : ''}</div>`;
+    ${co.length ? `<div><h3 class="an-h3">Mit welchen weiteren Partnern?</h3><ul class="pd-co">${co.slice(0, 8).map(([x, n]) => `<li><a href="#/partner/${encodeURIComponent(x.id)}" title="${esc(x.n)} · ${esc(TY[x.t] || '')}${x.ort ? ` · ${esc(x.ort)}` : ''}">${lg(x)}<span>${esc(x.n)}</span><b>${n}</b></a></li>`).join('')}</ul>${co.length > 8 ? `<p class="small muted">${fmt(co.length - 8)} weitere im Firmenprofil</p>` : ''}</div>` : ''}</div>`;
+}
+
+// logo box inside a unit circle (r = 1) from the aspect ratio: square logos ≈ 85 % of the diameter, wide logos as tall as
+// possible up to 2.3 wide (the circle clips their sides), tall logos up to 1.8 high
+function pmBox(ar) {
+  const a = +ar || 1;
+  let w, h;
+  if (a >= 1.25) { h = Math.min(1.12, 2.3 / a); w = h * a; }
+  else if (a <= 0.8) { h = 1.75; w = h * a; }
+  else { w = 1.7 * Math.sqrt(a); h = 1.7 / Math.sqrt(a); }
+  return `x="${(-w / 2).toFixed(3)}" y="${(-h / 2).toFixed(3)}" width="${w.toFixed(3)}" height="${h.toFixed(3)}"`;
 }
 
 // side panel of a partner firm (UC-PA-01): projects with FH, newest first; the chosen FH first; button to the company page
@@ -2136,16 +2165,17 @@ function paDrawer(o, PR, from, fh) {
   const nfh = new Set(ps.flatMap((q) => q[3])).size, sum = ps.reduce((a, q) => a + (+q[5] || 0), 0);
   const ini = esc((o.n || '?').replace(/^[^A-Za-zÀ-ÿ]+/, '').slice(0, 2));
   const head = o.logo ? `<img class="pa-logo${o.logo_hell ? ' dark' : ''}" src="${esc(o.logo)}" alt="" style="max-height:48px;max-width:150px">` : `<span class="pa-ini" style="width:48px;height:48px;font-size:1rem">${ini}</span>`;
-  const fhs = (ids) => ids.map((x) => (orgById(x) ? `<span title="${esc(orgById(x).kurz)}">${signetImg(x, 16) || esc(orgById(x).kurz)}</span>` : '')).join('');
-  body.innerHTML = `<p class="eyebrow">Partnerfirma${o.ort ? ` · ${esc(o.ort)}${o.kt && !o.ort.endsWith(' ' + o.kt) ? ` ${esc(o.kt)}` : ''}` : ''}</p>
+  const fhs = (ids) => ids.map((x) => (orgById(x) ? `<span title="${esc(orgById(x).kurz)}">${signetImg(x, 22) || esc(orgById(x).kurz)}</span>` : '')).join('');
+  body.innerHTML = `<p class="eyebrow">${o.t === 'Firma' ? 'Partnerfirma' : o.t === 'Hochschule/Forschung' ? 'Hochschule / Forschung' : 'Partnerorganisation'}${o.ort ? ` · ${esc(o.ort)}${o.kt && !o.ort.endsWith(' ' + o.kt) ? ` ${esc(o.kt)}` : ''}` : ''}</p>
     <div class="pd-h">${head}<h2 id="drawer-h">${esc(o.n)}</h2></div>
     <p class="small muted">${esc([o.rf, o.uid ? `UID ${o.uid.replace(/^CHE(\d{3})(\d{3})(\d{3})$/, 'CHE-$1.$2.$3')}` : ''].filter(Boolean).join(' · '))}</p>
     <div class="pd-k"><span><b>${fmt(ps.length)}</b>${ps.length === 1 ? 'Projekt' : 'Projekte'} mit FH</span><span><b>${fmt(nfh)}</b>${nfh === 1 ? 'Fachhochschule' : 'Fachhochschulen'}</span>${sum ? `<span><b>${chfR(sum).replace('CHF ', '')}</b>CHF bewilligt</span>` : ''}</div>
-    <p class="pd-go"><a class="btn" href="#/partner/${encodeURIComponent(o.id)}">Firmenprofil öffnen →</a></p>
+    ${pdYears(ps, fh)}
+    <p class="pd-go"><a class="btn" href="#/partner/${encodeURIComponent(o.id)}">${o.t === 'Firma' ? 'Firmenprofil' : 'Profil'} öffnen →</a></p>
     ${pdWith(o, ps, fh)}
     <h3 class="an-h3">Projekte${fh ? ` · zuerst mit ${esc(orgById(fh)?.kurz || fh)}` : ''}</h3>
-    <ul class="pd-pl">${ps.map((q) => `<li class="${fh && !q[3].includes(fh) ? 'pd-o' : ''}"><span class="pd-y">${esc(q[4] || '–')}</span><div><b>${esc(q[2] || q[0])}</b>
-      <span class="pd-m">${fhs(q[3])}${q[6] ? `<span>${esc(q[6])}</span>` : ''}${q[5] ? `<span>${chfR(+q[5])}</span>` : ''}${q[7] ? `<span>${esc(q[7])}</span>` : ''}<span>${arLink({ nr: q[0], aid: q[1] })}</span></span></div></li>`).join('')}</ul>
+    <ul class="pd-pl">${ps.map((q) => `<li class="${fh && !q[3].includes(fh) ? 'pd-o' : ''}"><span class="pd-y">${esc(q[4] || '–')}<span class="pd-f">${fhs(q[3])}</span></span><div><b>${esc(q[2] || q[0])}</b>
+      <span class="pd-m">${q[6] ? `<span>${esc(q[6])}</span>` : ''}${q[5] ? `<span>${chfR(+q[5])}</span>` : ''}${q[7] ? `<span>${esc(q[7])}</span>` : ''}<span>${arLink({ nr: q[0], aid: q[1] })}</span></span></div></li>`).join('')}</ul>
     <p class="small muted">Quelle: <a href="https://www.aramis.admin.ch" target="_blank" rel="noopener">ARAMIS – www.aramis.admin.ch</a>; bewilligter Betrag für das ganze Projekt (alle Beteiligten). Firma: UID-Register (BFS).</p>`;
   d.hidden = false; $('#drawer-bg').hidden = false; $('.dclose', d).focus();
 }
@@ -2164,7 +2194,7 @@ async function paMap(el, byId, PR) {
   let F = { fh: null, q: '', t: null }, VB = [0, 0, K.w, K.h], svg = null, curFh = undefined;
   const ini = (o) => esc((o?.n || '?').replace(/^[^A-Za-zÀ-ÿ]+/, '').slice(0, 2));
   const bubble = (p, i) => { const o = p.o || { n: p.id, p: [] };
-    const inner = o.logo ? `<circle class="pm-bg${o.logo_hell ? ' dark' : ''}" r="1"/><image href="${esc(o.logo)}" x="-.74" y="-.74" width="1.48" height="1.48" preserveAspectRatio="xMidYMid meet" clip-path="url(#pmclip)"/>`
+    const inner = o.logo ? `<circle class="pm-bg${o.logo_hell ? ' dark' : ''}" r="1"/><image href="${esc(o.logo)}" ${pmBox(o.logo_ar)} preserveAspectRatio="xMidYMid meet" clip-path="url(#pmclip)"/>`
       : `<circle class="pm-c" r="1"/><text class="pm-t" y=".28">${ini(o)}</text>`;
     return `<a href="#/partner/${encodeURIComponent(p.id)}" class="pm-b out" data-i="${i}" aria-label="${esc(o.n)}">${inner}<circle class="pm-ring" r="1" vector-effect="non-scaling-stroke"/></a>`; };
   const leg = [1, 3, 10];

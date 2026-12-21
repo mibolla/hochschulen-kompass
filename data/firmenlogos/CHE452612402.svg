@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1000"
+  height="1000">
+  <g clip-path="url(#SvgjsClipPath1230)">
+    <rect width="1000" height="1000" fill="#2c9199"></rect>
+    <g transform="matrix(1.3671875,0,0,1.3671875,150,150)">
+      <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512"
+        height="512">
+        <svg id="Layer_1" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 512 512">
+          <defs>
+            <style>
+              .logo { fill: #171717; }
+              @media (prefers-color-scheme: dark) {
+              .logo { fill: #fafafa; }
+              }
+            </style>
+            <clipPath id="SvgjsClipPath1230">
+              <rect width="1000" height="1000" x="0" y="0" rx="500" ry="500"></rect>
+            </clipPath>
+          </defs>
+          <circle class="logo" cx="122.61" cy="256" r="122.61"></circle>
+          <path class="logo"
+            d="M507.86,221.2h-79.53v-79.53c0-2.49-1.66-4.14-4.14-4.14h-61.31c-2.49,0-4.14,1.66-4.14,4.14v79.53h-79.53c-2.49,0-4.14,1.66-4.14,4.14v61.31c0,2.49,1.66,4.14,4.14,4.14h79.53v79.53c0,2.49,1.66,4.14,4.14,4.14h61.31c2.49,0,4.14-1.66,4.14-4.14v-79.53h79.53c2.49,0,4.14-1.66,4.14-4.14v-61.31c0-2.49-1.66-4.14-4.14-4.14Z"></path>
+        </svg>
+      </svg>
+    </g>
+  </g>
+</svg>
