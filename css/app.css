@@ -1939,3 +1939,5 @@ html .pv-ks .pv-k small { display: inline-flex; font-size: .68rem; color: var(--
 /* header preview «Themen»: the landing map in miniature (21.12.2026) */
 .pp-tk { display: block; width: 100%; max-width: 280px; height: auto; margin: 2px auto 4px; }
 .pp-tk-e path { fill: none; stroke: #8a3b8f; stroke-width: 1.4; } .pp-tk-s line { stroke: #d9cde0; stroke-width: 1.2; }
+/* partner card overview in the side panel: year chart full width above the funders, so its axis labels (min. 11 px) have room (21.12.2026) */
+.sp .pd-ov { grid-template-columns: 1fr; gap: 10px; } .pd-mx { color: #8b97a1; }

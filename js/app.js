@@ -2494,10 +2494,10 @@ function pdYears(ps, hit, fdesc) {
   const bars = Object.entries(by).map(([y, v]) => { const x = (y - Y0) * bw + 1, h = Math.max(4, (H - 4) * v / mx), f = byF[y] || 0, hf = f ? Math.max(4, (H - 4) * f / mx) : 0;
     return `<g><title>${y}: ${v} ${v === 1 ? 'Projekt' : 'Projekte'}${hit ? ` (davon ${f} ${fdesc})` : ''}</title><rect x="${x.toFixed(1)}" y="${(H - h).toFixed(1)}" width="${Math.max(2, bw - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="2" class="${hit ? 'pd-yb lt' : 'pd-yb'}"/>${hf ? `<rect x="${x.toFixed(1)}" y="${(H - hf).toFixed(1)}" width="${Math.max(2, bw - 2).toFixed(1)}" height="${hf.toFixed(1)}" rx="2" class="pd-yb"/>` : ''}</g>`; }).join('');
   const ticks = [Y0, ...[2005, 2010, 2015, 2020].filter((y) => y > Y0 + 2 && y < Y1 - 2), Y1];
-  return `<div class="pd-yr"><div class="pd-lb">Projekte je Startjahr${hit ? ` · dunkel: ${fdesc}` : ''}</div>
+  return `<div class="pd-yr"><div class="pd-lb">Projekte je Startjahr${hit ? ` · dunkel: ${fdesc}` : ''} <span class="pd-mx">· höchster Balken ${mx}</span></div>
     <svg viewBox="0 0 ${W} ${H + 16}" role="img" aria-label="Projekte je Startjahr"><line x1="0" x2="${W}" y1="${H + 0.5}" y2="${H + 0.5}" class="pd-ax"/>${bars}
     ${ticks.map((y) => `<text x="${((y - Y0) * bw + bw / 2).toFixed(1)}" y="${H + 13}" text-anchor="${y === Y0 ? 'start' : y === Y1 ? 'end' : 'middle'}" class="pd-tx">${y}</text>`).join('')}
-    <text x="${W}" y="10" text-anchor="end" class="pd-tx">max. ${mx}</text></svg></div>`;
+    </svg></div>`;
 }
 
 // «mit wem»: FH (bars with signet) and further partners in the same projects – compact version of the company page
