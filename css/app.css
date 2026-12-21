@@ -1820,3 +1820,17 @@ img.signet.uni { object-fit: contain; object-position: left center; }
 .an-ul.an-scroll { max-height: 640px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid #e6eaee; border-radius: 8px; padding: 4px; scrollbar-width: thin; }
 .an-ul.an-scroll + .an-more:empty { display: none; }
 .an-mc.sel { outline: 2px solid #1b2a3a; outline-offset: -1px; }
+/* global selection «Auswahl» under the header (all pages; chips that do not apply are greyed with a hint) */
+.gsel { position: sticky; top: 62px; z-index: 40; background: rgba(247,248,250,.94); backdrop-filter: blur(6px); border-bottom: 1px solid #e6ebef; }
+.gsel[hidden] { display: none; }
+.gsel-in { max-width: 1240px; margin: 0 auto; padding: 6px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .8rem; }
+.tk-chip.r { background: #eef6ef; border-color: #c5dcc8; color: #2f6b3a; }
+.tk-chip.na { background: #f3f4f6; border-color: #dde1e5; color: #8b97a1; border-style: dashed; }
+.tk-chip.na b { text-decoration: line-through; text-decoration-color: rgba(0,0,0,.25); font-weight: 600; }
+.gs-na { font-style: normal; font-size: .64rem; text-transform: uppercase; letter-spacing: .04em; opacity: .8; }
+.gs-pick { padding: 0 !important; position: relative; }
+.gs-pick select { appearance: none; -webkit-appearance: none; border: 0; background: transparent; color: inherit; font: inherit; font-size: .78rem; padding: 3px 12px; cursor: pointer; border-radius: 999px; max-width: 170px; }
+.gs-pick:hover { border-color: #9aa6b1; color: #1b2a3a; } .gs-pick.na { opacity: .6; }
+.gs-note { font-size: .72rem; color: #8b97a1; }
+html[data-page="themenkarte"] #tk-state { display: none; }
+html.gs-on .st-fh { top: 100px; } html.gs-on #tk-d { scroll-margin-top: 120px; }

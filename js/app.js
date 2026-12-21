@@ -2310,7 +2310,7 @@ async function orgChart(el, o) {
 }
 
 // ---------- project landscape (UC-FO-02): all FH projects in ARAMIS, linked filters, lean visuals
-let PRJ = null;
+let PRJ = null, PRJT = null;
 // ---------- Partner (UC-PA-01): which organisations do research with the FH – per ARAMIS participants, companies identified by UID
 let PART;
 // partner lookup by name, for lists that carry only a name (topic partners, FH project pages): exact name first, then without legal form
@@ -2394,18 +2394,24 @@ async function pagePartner(id) {
     return;
   }
   const miss = id ? '<p class="note">Dieser Partner wird nicht namentlich aufgeführt (z. B. Einzelunternehmen, P-09) oder hat noch keine abgerufenen Projekte.</p>' : '';
-  const F = { q: '', t: null, fh: null };
+ const F = { q: '', t: null, fh: GS.fh ? `org:${GS.fh}` : null };
+  // global selection: Thema via the projects (projekte_themen.json), Region via the partner's seat
+  { const ks = gsKts(); if (ks) await loadGeo();
+    const PT = GS.th ? await (PRJT ??= fetch('data/projekte_themen.json').then((r) => r.json())) : null, ti = PT ? PT.ids.indexOf(GS.th) : -1;
+    F.po = ks ? (o) => { const k = o.kt ? new Set([o.kt]) : gsPlaceKt(o.ort); return !!k && [...k].some((x) => ks.has(x)); } : null;
+    F.pq = PT ? (q) => (PT.p[q[0]] || []).includes(ti) : null; F.gk = `${GS.th}|${GS.rg}`; }
   const FHS = [...new Set(PR.flatMap((q) => q[3]))].filter((f) => orgById(f)).sort((a, b) => (orgById(a).kurz > orgById(b).kurz ? 1 : -1));
   el.innerHTML = miss + `<div class="pa-ctl"><label class="search sm"><input id="pa-q" type="search" placeholder="Partner suchen: Name oder UID …" aria-label="Partner suchen"></label>
     <span class="seg" id="pa-t"><button class="on" data-t="">Alle</button><button data-t="Firma">Firmen (UID)</button><button data-t="Hochschule/Forschung">Hochschulen/Forschung</button><button data-t="Andere">Andere</button></span></div>
-    <div class="pa-fhf" id="pa-fh">${['', ...FHS].map((f) => `<button class="${f ? '' : 'on'}" data-f="${f}">${f ? signetImg(f, 20) || esc(orgById(f).kurz) : 'Alle FH'}</button>`).join('')}</div><div id="pa-map"></div><div id="pa-l"></div>`;
+    <div class="pa-fhf" id="pa-fh">${['', ...FHS].map((f) => `<button class="${(f || null) === F.fh ? 'on' : ''}" data-f="${f}">${f ? signetImg(f, 20) || esc(orgById(f).kurz) : 'Alle FH'}</button>`).join('')}</div><div id="pa-map"></div><div id="pa-l"></div>`;
   const mapP = paMap($('#pa-map'), byId, PR);
   const draw = () => {
     mapP.then((m) => m && m(F));
     const q = F.q.toLowerCase().replace(/[-.\s]/g, '');
-    const L = O.filter((o) => (!F.t || o.t === F.t) && (!F.fh || o.p.some((i) => PR[i][3].includes(F.fh)))
+    const okp = (i) => (!F.fh || PR[i][3].includes(F.fh)) && (!F.pq || F.pq(PR[i]));
+    const L = O.filter((o) => (!F.t || o.t === F.t) && (!F.po || F.po(o)) && ((!F.fh && !F.pq) || o.p.some(okp))
       && (!q || (o.n || '').toLowerCase().replace(/[-.\s]/g, '').includes(q) || (o.uid || '').toLowerCase().includes(q)));
-    const n = (o) => (F.fh ? o.p.filter((i) => PR[i][3].includes(F.fh)).length : o.p.length);
+    const n = (o) => (F.fh || F.pq ? o.p.filter(okp).length : o.p.length);
     L.sort((a, b) => n(b) - n(a));
     $('#pa-l').innerHTML = ''; // card() appends: clear the previous list first
     card($('#pa-l'), { title: F.fh ? `Partner der ${orgById(F.fh).kurz}` : 'Partner der Fachhochschulen', sub: `${fmt(L.length)} Organisationen · sortiert nach Anzahl Projekte mit FH · Klick zeigt die Projekte, von dort zum Firmenprofil`, src: ['aramis', 'uid-register'],
@@ -2419,7 +2425,7 @@ async function pagePartner(id) {
     const o = byId[decodeURIComponent(a.getAttribute('href').slice('#/partner/'.length))]; if (!o) return; e.preventDefault(); paDrawer(o, PR, a, F.fh); });
   $('#pa-q').oninput = (e) => { F.q = e.target.value; draw(); };
   $('#pa-t').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; F.t = b.dataset.t || null; $('#pa-t').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); draw(); };
-  $('#pa-fh').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; F.fh = b.dataset.f || null; $('#pa-fh').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); draw(); };
+  $('#pa-fh').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; F.fh = b.dataset.f || null; gsSet({ fh: F.fh ? short(F.fh) : '' }, { silent: true }); $('#pa-fh').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); draw(); };
   draw();
 }
 
@@ -2607,14 +2613,14 @@ async function paMap(el, byId, PR) {
   const FBL = Object.fromEntries((K.fachbereiche || []).map(([k, l]) => [k, l]));
   let PERsel = '';
   const PERL = Object.fromEntries((K.perioden || []).map(([k, l, y]) => [k, [l, y]]));
-  const key = () => `${F.fh || ''}|${FBsel || ''}|${PERsel}`;
+  const key = () => `${F.fh || ''}|${FBsel || ''}|${PERsel}${F.gk && F.gk !== '|' ? `|${F.gk}` : ''}`;
   // layout of a filtered view, computed here and cached: firms with ≥ 1 matching project, size = matching projects
   const CACHE = new Map([['||', ALL]]);
   const LAY = (k) => {
     if (CACHE.has(k)) return CACHE.get(k);
     const y0 = PERsel ? PERL[PERsel][1] : 0, its = [];
-    P.forEach((p, i) => { if (!p.o) return; let n = 0;
-      for (const j of p.o.p) { const q = PR[j]; if (q && (!F.fh || q[3].includes(F.fh)) && (!FBsel || pmFB(q[7]) === FBsel) && (!y0 || +q[4] >= y0)) n++; }
+    P.forEach((p, i) => { if (!p.o || (F.po && !F.po(p.o))) return; let n = 0;
+      for (const j of p.o.p) { const q = PR[j]; if (q && (!F.fh || q[3].includes(F.fh)) && (!F.pq || F.pq(q)) && (!FBsel || pmFB(q[7]) === FBsel) && (!y0 || +q[4] >= y0)) n++; }
       if (n) its.push({ i, n, x0: p.x0, y0: p.y0, id: p.id, xs: p.x, ys: p.y }); });
     const L = pmLayout(its, R, K.pad ?? 0.35, P.length).sort((a, b) => b[3] - a[3]);
     CACHE.set(k, L); return L; };
@@ -2758,11 +2764,21 @@ async function pageProjects() {
   PRJ ??= await fetch('data/projekte.json').then((r) => r.json());
   const W = PRJ.werte, Z = PRJ.zeilen, I = Object.fromEntries(PRJ.felder.map((f, i) => [f, i]));
   const F = { org: null, ag: null, ins: null, fb: null, th: null, sz: null, src: null, y0: null, y1: null, q: '', lauf: null };
+  if (GS.fh) { const i = W.org.indexOf(`org:${GS.fh}`); F.org = i >= 0 ? i : null; }
+  // global selection: Thema (Kompass ontology, projekte_themen.json) and Region (canton of the department, else of the FH)
+  let GOK = null;
+  if (GS.th || GS.rg) {
+    const PT = GS.th ? await (PRJT ??= fetch('data/projekte_themen.json').then((r) => r.json())) : null, ti = PT ? PT.ids.indexOf(GS.th) : -1, ks = gsKts();
+    let UK = {}, FK = {}; if (ks) { FK = await gsFhKt(); (ORG?.einheiten || []).forEach((u) => { if (!u.hist && u.kantone?.length) UK[u.name] = u.kantone; }); }
+    GOK = new Set(Z.filter((z) => { if (PT) { const t = PT.p[String(z[I.nr]).replace(/#\d+$/, '')]; if (!t || !t.includes(ti)) return false; }
+      if (ks) { const d = W.dep[z[I.dep]], k = (d && UK[d]) || [...(FK[short(W.org[z[I.org]])] || [])]; if (!k.some((x) => ks.has(x))) return false; }
+      return true; }));
+  }
   let M = 'n', lastY = null;
   const KEYS = ['org', 'ag', 'ins', 'fb', 'th', 'sz', 'src'];
   const LAB = { org: 'Hochschule', ag: 'Geldgeber', ins: 'Instrument', fb: 'Innosuisse-Förderbereich', th: 'Thema', sz: 'Bewilligt CHF', src: 'Quelle' };
   const name = (k, i) => (k === 'org' ? (orgById(W.org[i])?.kurz || W.org[i]) : W[k][i] || 'ohne Angabe');
-  const pass = (z, skip) => KEYS.every((k) => skip === k || F[k] == null || z[I[k]] === F[k])
+  const pass = (z, skip) => (!GOK || GOK.has(z)) && KEYS.every((k) => skip === k || F[k] == null || z[I[k]] === F[k])
     && (skip === 'y' || F.y0 == null || (z[I.jahr] >= F.y0 && z[I.jahr] <= F.y1))
     && (F.lauf == null || z[I.laufend] === F.lauf) && (!F.q || `${z[I.titel]} ${z[I.nr]}`.toLowerCase().includes(F.q));
   const val = (z) => (M === 'n' ? 1 : z[I.chf] || 0);
@@ -2770,7 +2786,7 @@ async function pageProjects() {
   const agg = (k, skip = k) => { const a = new Map(); Z.forEach((z) => { if (pass(z, skip)) a.set(z[I[k]], (a.get(z[I[k]]) || 0) + val(z)); }); return a; };
   const unitL = () => (M === 'n' ? 'Projekte' : 'CHF bewilligt');
   const PSRC = `Quelle: <a href="https://www.aramis.admin.ch" target="_blank" rel="noopener">ARAMIS – www.aramis.admin.ch</a>, Full Export ${esc(PRJ.stand.split('-').reverse().join('.'))} · FH-Zuordnung über Kontaktadresse · ab 2023 untererfasst · weitere Projekte: Projektdatenbanken und Forschungsportale der FH (ohne Beträge; schon mit ARAMIS verknüpfte nicht doppelt)`;
-  const set = (k, v) => { F[k] = F[k] === v ? null : v; draw(); };
+  const set = (k, v) => { F[k] = F[k] === v ? null : v; if (k === 'org') gsSet({ fh: F.org == null ? '' : short(W.org[F.org]) }, { silent: true }); draw(); };
 
   function bars(el, k, title, sub, { order = null, limit = 0, signet = false, arOnly = false } = {}) {
     const a = agg(k); let rows = [...a.entries()].filter(([i, v]) => v > 0 && !(arOnly && /Projektseite der FH/.test(W[k][i] || '')));
@@ -3397,17 +3413,89 @@ function nwOrgBox(o) {
 }
 const nwThemeBox = (t) => t.id === 'nicht-zuteilbar' ? '' : nwBox(`Wer kommt in ${esc(t.label)}?`, [`<a href="#/nachwuchs/fachbereiche/fb-${t.id}">Pipeline: Lehrbeginne, Maturitäten und FH-Eintritte</a>`, `<a href="#/nachwuchs/szenarien/fb-${t.id}">BFS-Szenario bis 2035 nach Hochschule</a>`]);
 
+// ===== global selection «Auswahl» (ADR-0xx, M-12): Hochschule, Thema/Themenfeld, Region. Persists across pages (sessionStorage);
+// every page says per chip whether it applies; a chip that does not apply is greyed out with a hint, never silently ignored.
+const GS = Object.assign({ fh: '', th: '', rg: '' }, (() => { try { return JSON.parse(sessionStorage.getItem('gs') || '{}'); } catch { return {}; } })());
+const GS_REG = { 'Genferseeregion': ['GE', 'VD', 'VS'], 'Espace Mittelland': ['BE', 'FR', 'JU', 'NE', 'SO'], 'Nordwestschweiz': ['AG', 'BL', 'BS'], 'Zürich': ['ZH'],
+  'Ostschweiz': ['AI', 'AR', 'GL', 'GR', 'SG', 'SH', 'TG'], 'Zentralschweiz': ['LU', 'NW', 'OW', 'SZ', 'UR', 'ZG'], 'Tessin': ['TI'] };
+const GS_KTN = { AG: 'Aargau', AI: 'Appenzell I. Rh.', AR: 'Appenzell A. Rh.', BE: 'Bern', BL: 'Basel-Landschaft', BS: 'Basel-Stadt', FR: 'Freiburg', GE: 'Genf', GL: 'Glarus', GR: 'Graubünden', JU: 'Jura', LU: 'Luzern', NE: 'Neuenburg', NW: 'Nidwalden', OW: 'Obwalden', SG: 'St. Gallen', SH: 'Schaffhausen', SO: 'Solothurn', SZ: 'Schwyz', TG: 'Thurgau', TI: 'Tessin', UR: 'Uri', VD: 'Waadt', VS: 'Wallis', ZG: 'Zug', ZH: 'Zürich' };
+// which chips apply on which page: true; '+note' = applies, note says how; '-reason' = does not apply (greyed, reason as hint)
+const GS_NA = 'Auf dieser Seite wird die Auswahl noch nicht angewendet.', GS_NA_S = 'Hier noch nicht angewendet';
+const GS_PAGES = {
+  themenkarte: { fh: true, th: true, rg: '-Die Themenkarte zählt die Aktivität der ganzen Schweiz; nach Region filtert sie nicht.' },
+  angebote: { fh: true, th: true, rg: '+Ort des Angebots, ohne Ortsangabe Standorte der Hochschule' },
+  projekte: { fh: true, th: '+Themen der Kompass-Ontologie (ADR-014)', rg: '+Standort des Departements, sonst Standorte der Hochschule' },
+  partner: { fh: true, th: '+Partner mit mindestens einem Projekt im Thema', rg: '+Sitz des Partners (UID-Register)' },
+};
+let gsOn = null, gsTI = null; // page callback on change; topic index
+const gsKts = (rg = GS.rg) => (!rg ? null : new Set(rg.startsWith('R:') ? GS_REG[rg.slice(2)] || [] : [rg]));
+const gsRgLab = (rg = GS.rg) => (rg.startsWith('R:') ? rg.slice(2) : GS_KTN[rg] || rg);
+const gsSave = () => sessionStorage.setItem('gs', JSON.stringify(GS));
+function gsSet(patch, { silent = false } = {}) {
+  const ch = Object.keys(patch).some((k) => (patch[k] || '') !== GS[k]); if (!ch) return;
+  Object.entries(patch).forEach(([k, v]) => { GS[k] = v || ''; }); gsSave(); gsBar(); if (!silent) gsOn?.(patch);
+}
+// place name → canton: (ZG)-style suffix, the place list of the map, a few aliases; else null
+const GS_ALIAS = { lausanne: 'VD', lucerne: 'LU', luzern: 'LU', zurich: 'ZH', 'zürich': 'ZH', genève: 'GE', geneva: 'GE', genf: 'GE', 'st. gallen': 'SG', 'st.gallen': 'SG', windisch: 'AG', brugg: 'AG', olten: 'SO', muttenz: 'BL', basel: 'BS', bern: 'BE', biel: 'BE', bienne: 'BE', lugano: 'TI', viganello: 'TI', manno: 'TI', mendrisio: 'TI', locarno: 'TI', carouge: 'GE', 'yverdon-les-bains': 'VD', fribourg: 'FR', freiburg: 'FR', sion: 'VS', sitten: 'VS', brig: 'VS', chur: 'GR', zug: 'ZG', rotkreuz: 'ZG', emmenbrücke: 'LU', horw: 'LU', winterthur: 'ZH', wädenswil: 'ZH', 'rapperswil-jona': 'SG', buchs: 'SG', neuchâtel: 'NE', delémont: 'JU', 'la chaux-de-fonds': 'NE', aarau: 'AG', 'eth zürich': 'ZH', 'eth zurich': 'ZH', epfl: 'VD', unil: 'VD', 'universität luzern': 'LU' };
+function gsPlaceKt(o) {
+  if (!o) return null; const s = new Set((o.match(/\(([A-Z]{2})\)/g) || []).map((x) => x.slice(1, 3)));
+  const L = {}; Object.values(GEO?.orte || {}).forEach((g) => { L[(g.name || '').toLowerCase()] = g.kt; });
+  String(o).split(/[|,;/]| und | and | e /).forEach((t) => { t = t.replace(/\(.*?\)/g, '').trim().toLowerCase().replace(/^(campus|standort|site|sede)\s+/, '');
+    const k = GS_ALIAS[t] || L[t] || t.split(/\s+|-/).map((w) => GS_ALIAS[w] || L[w]).find(Boolean); if (k) s.add(k); });
+  return s.size ? s : null;
+}
+// cantons where an FH has units (organisation.json), as fallback location
+let GS_FHKT = null;
+async function gsFhKt() { if (GS_FHKT) return GS_FHKT; await loadOrg(); GS_FHKT = {};
+  (ORG?.einheiten || []).forEach((u) => { if (u.hist) return; const f = String(u.fh || '').replace(/^org:/, ''); (GS_FHKT[f] ??= new Set()); (u.kantone || []).forEach((k) => GS_FHKT[f].add(k)); });
+  return GS_FHKT; }
+async function gsTopics() { return (gsTI ??= await fetch('data/themen/index.json').then((r) => r.json()).catch(() => ({ nodes: [] }))); }
+function gsThLab() { const n = gsTI?.nodes?.find((x) => x.id === GS.th); return n ? [n.e === 'F' ? 'Themenfeld' : 'Thema', n.l] : ['Thema', GS.th]; }
+// the bar itself: under the header on every page where it applies or where a selection is active
+async function gsBar() {
+  let el = document.getElementById('gsel');
+  if (!el) { el = document.createElement('div'); el.id = 'gsel'; el.className = 'gsel'; el.setAttribute('aria-label', 'Globale Auswahl'); document.querySelector('.topbar')?.after(el); }
+  const page = document.documentElement.dataset.page || 'start', A = GS_PAGES[page] || null, any = GS.fh || GS.th || GS.rg;
+  el.hidden = !A && !any; document.documentElement.classList.toggle('gs-on', !el.hidden); if (el.hidden) return;
+  if (GS.th || A?.th) await gsTopics();
+  const ok = (k) => (A ? A[k] : `-${GS_NA}`), FHS = (META?.orgs || []).filter((o) => !o.bis && o.signet && !/andere|zfh|fho/.test(o.id));
+  const chip = (k, cls, lab, val, logo, pick) => { const a = ok(k), na = typeof a === 'string' && a.startsWith('-'), hint = typeof a === 'string' ? a.slice(1) : '';
+    if (!val) return `<label class="tk-chip off gs-pick${na ? ' na' : ''}"${na && hint ? ` data-tip="${esc(hint)}"` : ''}>${pick}</label>`;
+    return `<span class="tk-chip ${cls}${na ? ' na' : ''}"${hint ? ` data-tip="${esc((na ? 'Gilt hier nicht: ' : 'Hier: ') + hint)}"` : ''}>${logo || ''}<small>${lab}</small><b>${esc(val)}</b>${na ? '<em class="gs-na">gilt hier nicht</em>' : ''}<button type="button" data-x="${k}" aria-label="${lab} abwählen">×</button></span>`; };
+  const opt = (v, l, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(l)}</option>`;
+  const pFh = `<select data-k="fh" aria-label="Hochschule wählen"><option value="">+ Hochschule</option>${FHS.map((o) => opt(short(o.id), o.kurz)).join('')}</select>`;
+  const F = (gsTI?.nodes || []).filter((n) => n.e === 'F').sort((a, b) => a.l.localeCompare(b.l, 'de'));
+  const pTh = `<select data-k="th" aria-label="Thema wählen"><option value="">+ Thema</option>${F.map((f) => `<optgroup label="${esc(f.l)}">${opt(f.id, `${f.l} (ganzes Feld)`)}${gsTI.nodes.filter((n) => n.f === f.id).sort((a, b) => a.l.localeCompare(b.l, 'de')).map((n) => opt(n.id, n.l)).join('')}</optgroup>`).join('')}</select>`;
+  const pRg = `<select data-k="rg" aria-label="Region wählen"><option value="">+ Region</option>${Object.entries(GS_REG).map(([r, ks]) => `<optgroup label="${esc(r)}">${opt(`R:${r}`, `${r} (ganze Region)`)}${ks.length > 1 ? ks.map((k) => opt(k, GS_KTN[k])).join('') : ''}</optgroup>`).join('')}</select>`;
+  const [tl, tv] = gsThLab();
+  el.innerHTML = `<div class="gsel-in"><span class="tks-lab">Auswahl</span>
+    ${chip('fh', 'h', 'Hochschule', GS.fh && (orgById(`org:${GS.fh}`)?.kurz || GS.fh.toUpperCase()), GS.fh && signetImg(`org:${GS.fh}`, 16), pFh)}
+    ${chip('th', 't', tl, GS.th && tv, '', pTh)}
+    ${chip('rg', 'r', GS.rg.startsWith('R:') ? 'Region' : 'Kanton', GS.rg && gsRgLab(), '', pRg)}
+    ${!A && any ? `<span class="gs-note">${GS_NA_S}</span>` : ''}
+    ${any ? '<button type="button" class="tk-reset" data-x="all">Alles zurücksetzen</button>' : ''}</div>`;
+}
+document.addEventListener('change', (e) => { const s = e.target.closest?.('#gsel select'); if (s) gsSet({ [s.dataset.k]: s.value }); });
+document.addEventListener('click', (e) => { const b = e.target.closest?.('#gsel [data-x]'); if (!b) return; const x = b.dataset.x;
+  gsSet(x === 'all' ? { fh: '', th: '', rg: '' } : { [x]: '' }); });
+// default reaction: re-render the page, keep the scroll position
+let gsKeepY = null;
+const gsTk = (patch) => { if ('th' in patch) location.hash = GS.th ? `#/themenkarte/${GS.th}` : '#/themenkarte'; if ('fh' in patch) TK?._fhSet?.(GS.fh); if ('rg' in patch) gsBar(); };
+const gsRerender = () => { gsKeepY = scrollY; route(); };
+
 function route() {
   const [, p, a, b2] = (location.hash || '#/').replace(/^#\//, '/').split('/');
   const cur = p === 'org' ? 'hochschulen' : p === 'thema' ? 'themen' : p || '';
   document.querySelectorAll('.pnav .pn').forEach((x) => x.classList.toggle('on', x.dataset.id === cur));
   document.documentElement.dataset.page = cur || 'start';
-  tip.hidden = true;
+  tip.hidden = true; gsOn = p === 'themenkarte' ? gsTk : GS_PAGES[p] ? gsRerender : null; gsBar();
+  if (p === 'themenkarte' && !a && GS.th && !main.querySelector('#tk-root')) { location.replace(`#/themenkarte/${GS.th}`); return; }
   if (p === 'nachwuchs' && NWI && main.querySelector('#nwroot .nw-in')) { NWI.go(a, b2); return; } // section jump inside the loaded page
   if (p === 'themenkarte' && main.querySelector('#tk-root')) { pageThemenkarte(a); return; } // keep the graph, swap the radar
   ({ '': pageHome, start2: pageStart2, start3: pageStart3, hochschulen: () => pageOrgs(a), org: () => pageOrg(a), organisation: pageOrgStructure, projekte: pageProjects, partner: () => pagePartner(a), personen: () => pagePersons(a, b2), strategien: () => pageStrategies(a), nachwuchs: () => pageNachwuchs(a, b2), themen: pageThemes, thema: () => pageTheme(a), finanzierung: pageFinance, daten: pageData, themenkarte: () => pageThemenkarte(a), angebote: () => pageAngebote(a, b2) }[p || ''] || notFound)();
   if ($('.hx')) requestAnimationFrame(wireHub);
-  main.focus({ preventScroll: true }); window.scrollTo(0, 0);
+  main.focus({ preventScroll: true });
+  if (gsKeepY != null) { const y = gsKeepY; gsKeepY = null; [50, 300, 900].forEach((t) => setTimeout(() => window.scrollTo(0, y), t)); } else window.scrollTo(0, 0);
 }
 
 (async function init() {
@@ -3705,6 +3793,7 @@ function tkGraph(b, N, byId) {
 }
 // selection bar (sticky): what is selected on this page and how to remove it – topic and FH (profile), each with ×
 function tkState() {
+  gsSet({ th: TK?._selN?.id || '' }, { silent: true });
   const el = document.getElementById('tk-state'); if (!el) return;
   const n = TK?._selN, f = TK?._fh, fk = f ? (orgById(`org:${f}`)?.kurz || f) : '';
   el.innerHTML = `<span class="tks-lab">Auswahl</span>
@@ -4121,7 +4210,8 @@ const TKX = (q, W) => { const v = Math.max(-3, Math.min(3, Math.log2(Math.max(0.
 const tkLqCol = (q) => (q >= 1.3 ? '#d0581a' : q <= 0.77 ? '#2a6db5' : '#8b97a1');
 function tkProfile(b, P, byId) {
   b.classList.add('hover-zone');
-  let cur = localStorage.getItem('tk-fh') ?? P.fhs[0][0]; if (cur && !P.fhs.some((f) => f[0] === cur)) cur = P.fhs[0][0];
+  // the profile follows the global selection (Auswahl: Hochschule); no hidden default
+  let cur = P.fhs.some((f) => f[0] === GS.fh) ? GS.fh : '';
   const fkOf = (f) => P.fhs.find((x) => x[0] === f);
   let open = null, ind = localStorage.getItem('tk-ind') || 'alle';
   const IND = { alle: ['Alle', 'Projekte, Publikationen und Abschlussarbeiten'], proj: ['Projekte', 'Projekte'], pub: ['Publikationen', 'Publikationen'], ab: ['Abschlussarbeiten', 'Abschlussarbeiten'], ang: ['Angebot', 'Studiengänge und Weiterbildungen (aktueller Katalog)'] };
@@ -4132,7 +4222,7 @@ function tkProfile(b, P, byId) {
       ${items.sort((a, c) => c.n - a.n).map((x) => `<circle class="tkp-d${x.on ? ' on' : ''}" data-k="${x.k}" data-id="${x.id}" cx="${TKX(x.q, W).toFixed(1)}" cy="${H / 2}" r="${(3 + 8 * Math.sqrt(x.n / mx)).toFixed(1)}" fill="${tkLqCol(x.q)}"/>`).join('')}</svg>`; };
   const T = Object.fromEntries(P.themen.map((t) => [t[0], t])), S = P.sp;
   const draw = () => {
-    localStorage.setItem('tk-fh', cur); TK._fh = cur; tkState();
+    TK._fh = cur; tkState();
     if (!cur) { b.innerHTML = `<div class="tkp-pick" role="tablist">${P.fhs.map(([f, k]) => `<button type="button" role="tab" data-f="${f}" aria-selected="false">${signetImg(`org:${f}`, 36) || ''}<span>${esc(k)}</span></button>`).join('')}</div>
       <p class="tkp-none">Wählen Sie oben eine Hochschule: Das Profil zeigt dann, in welchen Themen sie stärker oder schwächer vertreten ist als in ihrer gesamten Tätigkeit.</p>`; return; }
     if (!fkOf(cur)[2][ind]) ind = 'alle'; localStorage.setItem('tk-ind', ind);
@@ -4167,14 +4257,14 @@ function tkProfile(b, P, byId) {
       <div class="tk-tip-s" style="margin-top:6px">${k === 't' ? 'Klick: Schwerpunkte zeigen' : 'Schwerpunkt im Thema'}</div></div>`;
   };
   b.addEventListener('click', (e) => { const ib = e.target.closest('.tkp-ind button'); if (ib && !ib.disabled) { ind = ib.dataset.ind; open = null; draw(); return; }
-    const p = e.target.closest('.tkp-pick button'); if (p) { cur = cur === p.dataset.f ? '' : p.dataset.f; open = null; draw(); return; }
+    const p = e.target.closest('.tkp-pick button'); if (p) { cur = cur === p.dataset.f ? '' : p.dataset.f; open = null; gsSet({ fh: cur }, { silent: true }); draw(); return; }
     const d = e.target.closest('.tkp-d'); if (d && d.dataset.k === 't') { open = open === d.dataset.id ? null : d.dataset.id; tip.hidden = true; draw(); } });
   b.addEventListener('mousemove', (e) => { const d = e.target.closest('.tkp-d'); if (d) { showTip(tipFor(d.dataset.k, d.dataset.id), e); return; }
     const m = e.target.closest('[data-tipf]'); if (m) { const li = m.closest('li'), t = T[li.dataset.id], v = t[3][ind][m.dataset.tipf]; showTip(`<b>${esc(P.fhs.find((x) => x[0] === m.dataset.tipf)?.[1] || '')}</b> · ${esc(t[1])}<br>Spezialisierung ${fmt(v[1], 2)} · ${fmt(v[0])} Objekte`, e); return; }
     const li = e.target.closest('.tkp-top li'); if (li) { showTip(tipFor('t', li.dataset.id), e); return; }
     tip.hidden = true; });
   b.addEventListener('mouseleave', () => { tip.hidden = true; });
-  TK._fhSet = (f) => { cur = f; open = null; draw(); };
+  TK._fhSet = (f) => { cur = P.fhs.some((x) => x[0] === f) ? f : ''; open = null; draw(); };
   draw();
 }
 
@@ -4194,7 +4284,12 @@ async function anLoad() {
   AN = d; return d;
 }
 async function pageAngebote(a, b2) {
-  const D = await anLoad();
+  const D0 = await anLoad(); let D = D0;
+  if (a && a !== '-') gsSet({ fh: a }, { silent: true }); if (b2) gsSet({ th: b2 }, { silent: true });
+  a = a && a !== '-' ? a : GS.fh; b2 = b2 || GS.th;
+  const ks = gsKts();
+  if (ks) { await loadGeo(); const FK = await gsFhKt();
+    D = { ...D0, rows: D0.rows.filter((r) => { if (r._kt === undefined) r._kt = gsPlaceKt(r.ort); const k = r._kt || FK[r.org]; return k && [...k].some((x) => ks.has(x)); }) }; }
   const R = D.rows, FH = R.filter((r) => !r.uh), st = (k) => FH.filter((r) => (AN_ST.find((x) => x[0] === r.stufe) || [])[2] === k).length;
   const nFh = new Set(FH.map((r) => r.org)).size;
   main.innerHTML = band('<a href="#/">Start</a> › Angebot', 'Angebot · Studium und Weiterbildung', 'Was kann man an den Fachhochschulen studieren?',
@@ -4214,8 +4309,10 @@ async function pageAngebote(a, b2) {
     draw: (b) => anMatrix(b, D, S, apply), table: () => { const O = anOrgs(FH, false).slice(0, 12); return tableHtml(['Themenfeld', ...O.map(([f]) => anKurz(f))], Object.entries(D.themenfelder).map(([k, l]) => [l, ...O.map(([, L]) => L.filter((r) => r.felder.includes(k)).length)])); } });
   card($('#an-c3'), { title: 'Angebote finden', sub: 'Filtern nach Hochschule, Stufe, Thema, Sprache und Form. Klick öffnet Beschreibung und Link zur offiziellen Seite.', kz: ['K-ANG-01', 'K-ANG-02'], src: ['studyprogrammes', 'sdbb-weiterbildung'], srcline: SRCL,
     draw: (b) => anList(b, D, S) });
-  function apply(patch, scroll = true) { Object.assign(S, patch, { n: 40 }); anListRender(D, S); anByOrgMark(S); if (scroll) $('#an-c3').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  function apply(patch, scroll = true) { Object.assign(S, patch, { n: 40 }); anGsSync(S); anListRender(D, S); anByOrgMark(S); if (scroll) $('#an-c3').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 }
+// local filters of the offer page that are also global (Hochschule, Thema) update the Auswahl bar (no re-render)
+const anGsSync = (S) => gsSet({ fh: S.uh ? GS.fh : S.org || '', th: S.th || S.feld || '' }, { silent: true });
 function anOrgs(R, uh) {
   const g = {}; R.filter((r) => !!r.uh === !!uh).forEach((r) => (g[r.org] ??= []).push(r));
   return Object.entries(g).sort((x, y) => y[1].length - x[1].length);
@@ -4360,7 +4457,7 @@ function anList(b, D, S) {
   const ul = $('.an-ul', b); ul.classList.add('an-scroll');
   ul.addEventListener('scroll', () => { if (ul.scrollTop + ul.clientHeight > ul.scrollHeight - 160 && $('.an-mb', b)) { const t = ul.scrollTop; S.n += 60; anListRender(D, S); ul.scrollTop = t; } }, { passive: true });
   $('input', b).addEventListener('input', (e) => { clearTimeout(t0); t0 = setTimeout(() => { S.q = e.target.value.trim(); S.n = 40; anListRender(D, S); }, 180); });
-  b.querySelectorAll('select').forEach((s) => s.addEventListener('change', () => { S[s.dataset.k] = s.value; S.n = 40; anListRender(D, S); anByOrgMark(S); }));
+  b.querySelectorAll('select').forEach((s) => s.addEventListener('change', () => { S[s.dataset.k] = s.value; anGsSync(S); S.n = 40; anListRender(D, S); anByOrgMark(S); }));
   b.addEventListener('click', (e) => {
     const g = e.target.closest('[data-grp]'), s = e.target.closest('[data-st]'), m = e.target.closest('.an-mb'), li = e.target.closest('.an-ul li[data-i]'), x = e.target.closest('.an-x');
     if (g) { S.grp = S.grp === g.dataset.grp ? '' : g.dataset.grp; S.stufe = ''; }
