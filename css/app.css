@@ -1430,3 +1430,10 @@ a.pk-person { color: inherit; text-decoration: underline dotted; text-underline-
 
 .pd-co span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pd-co li { border-bottom: 0; } .pd-co .pa-logo { max-width: 30px; } .pd-co .pa-ini { width: 18px; height: 18px; font-size: .55rem; border-radius: 5px; }
 .pd-yr svg { width: 100%; height: auto; display: block; } .pd-yb { fill: #b5476b; } .pd-yb.lt { fill: #ecc9d5; } .pd-ax { stroke: #c9d1d8; } .pd-tx { font-size: 10px; fill: #6b7883; }
+.pm-fb { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; }
+.pm-fb button { border: 1px solid #cfd7de; background: #fff; border-radius: 999px; padding: 4px 11px; font: 500 .8rem var(--fb, inherit); cursor: pointer; color: #1d2a33; }
+.pm-fb button:hover { border-color: #1d2a33; } .pm-fb button.on { background: #1d2a33; border-color: #1d2a33; color: #fff; }
+.pd-flt { margin: 6px 0 2px; padding: 6px 10px; background: #f6eef1; border-radius: 8px; font-size: .8rem; color: #5a2a3c; }
+.pd-flt button { border: 0; background: none; color: #8d2f50; text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
+.pm-wrap:has(.pm.busy)::after { content: 'ordnet neu …'; position: absolute; left: 50%; top: 14px; transform: translateX(-50%); background: #1d2a33; color: #fff; font-size: .78rem; padding: 4px 12px; border-radius: 999px; }
+.pd-reg a { color: #5a6873; text-decoration: underline; text-decoration-color: #c9d1d8; } .pd-reg a:hover { color: #8d2f50; }
