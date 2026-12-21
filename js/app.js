@@ -3774,46 +3774,75 @@ function tkSub(b, d) {
   const S = d.sub, mx = Math.max(1, ...S.map((x) => x[2])), pm = Math.max(1, ...S.flatMap((x) => x[3])), tot = d.n || 1;
   const MIX = [['Projekte', '#3d7bbf'], ['Publikationen', '#2f8a57'], ['Abschlussarbeiten', '#c9a227']], fk = (f) => orgById(`org:${f}`)?.kurz || f.toUpperCase();
   const share = (x, k) => { const m = x[5]?.mix || [0, 0, 0], t = m[0] + m[1] + m[2]; return t ? m[k] / t : 0; };
-  // insights across the Schwerpunkte
-  const big = S.filter((x) => x[2] >= 30), H = [];
+  // insights across the Schwerpunkte: visual tiles (big figure + mini visual + Schwerpunkt); a click opens that Schwerpunkt
+  const big = S.filter((x) => x[2] >= 30), H = [], ix = (x) => S.indexOf(x);
+  const bar = (v, c, bg = '#eceff2') => `<span class="tki-bar" style="background:${bg}"><i style="width:${Math.max(3, Math.min(100, 100 * v)).toFixed(0)}%;background:${c}"></i></span>`;
   const gr = big.filter((x) => x[4] != null).sort((a, c) => c[4] - a[4]);
-  if (gr[0] && gr[0][4] > 0.15) H.push(['trend', `Am stärksten wächst «${gr[0][1]}»: ${fmt(gr[0][4] * 100)} % mehr Anteil im Thema (2020–24 ggü. 2015–19)${gr.at(-1)[4] < -0.15 ? `; am stärksten verliert «${gr.at(-1)[1]}» (−${fmt(Math.abs(gr.at(-1)[4]) * 100)} %)` : ''}.`]);
-  const dom = big.map((x) => { const f = x[5]?.fh?.[0]; return f ? [x, f, f[1] / x[2]] : null; }).filter((z) => z && z[2] >= 0.4).sort((a, c) => c[2] - a[2]);
-  if (dom[0]) H.push(['fh', `${fk(dom[0][1][0])} prägt «${dom[0][0][1]}»: ${fmt(dom[0][2] * 100)} % aller Objekte.`]);
-  const spec = big.flatMap((x) => (x[5]?.fh || []).filter((f) => f[2] && f[1] >= 10).map((f) => [x, f])).sort((a, c) => c[1][2] - a[1][2]);
-  if (spec[0] && spec[0][1][2] >= 1.8) H.push(['fh', `Auffällig spezialisiert: ${fk(spec[0][1][0])} in «${spec[0][0][1]}» (${fmt(spec[0][1][2], 1)}-mal so stark wie in ihrer gesamten Tätigkeit).`]);
+  if (gr[0] && gr[0][4] > 0.15) { const lo = gr.at(-1), pm2 = Math.max(...gr[0][3], 1);
+    H.push({ k: 'trend', i: ix(gr[0]), big: `+${fmt(gr[0][4] * 100)} %`, lab: 'wächst am stärksten', nm: gr[0][1],
+      vis: `<span class="tki-sp">${gr[0][3].map((v) => `<i style="height:${(3 + 19 * v / pm2).toFixed(0)}px"></i>`).join('')}</span>`,
+      sub: lo[4] < -0.15 && lo !== gr[0] ? `am stärksten zurück: «${lo[1]}» −${fmt(Math.abs(lo[4]) * 100)} %` : 'Anteil im Thema 2020–24 ggü. 2015–19' }); }
+  const dom = big.map((x) => { const f2 = x[5]?.fh?.[0]; return f2 ? [x, f2, f2[1] / x[2]] : null; }).filter((z) => z && z[2] >= 0.4).sort((a, c) => c[2] - a[2]);
+  if (dom[0]) H.push({ k: 'fh', i: ix(dom[0][0]), big: `${fmt(dom[0][2] * 100)} %`, lab: `${fk(dom[0][1][0])} prägt den Schwerpunkt`, nm: dom[0][0][1], logo: dom[0][1][0],
+    vis: bar(dom[0][2], '#3d6fb0'), sub: 'Anteil der FH an allen Objekten' });
+  const spec = big.flatMap((x) => (x[5]?.fh || []).filter((f2) => f2[2] && f2[1] >= 10).map((f2) => [x, f2])).sort((a, c) => c[1][2] - a[1][2]);
+  if (spec[0] && spec[0][1][2] >= 1.8) H.push({ k: 'spec', i: ix(spec[0][0]), big: `${fmt(spec[0][1][2], 1)}×`, lab: `${fk(spec[0][1][0])} auffällig spezialisiert`, nm: spec[0][0][1], logo: spec[0][1][0],
+    vis: `<span class="tki-lq"><i style="left:${(100 * Math.min(1, Math.log2(spec[0][1][2]) / 3) / 2 + 50).toFixed(0)}%"></i><u></u></span>`, sub: 'so stark wie in ihrer gesamten Tätigkeit (1× = Durchschnitt)' });
   const lehre = big.filter((x) => share(x, 2) >= 0.2).sort((a, c) => share(c, 2) - share(a, 2));
-  if (lehre[0]) H.push(['einheit', `Aus der Lehre getragen: «${lehre[0][1]}» – ${fmt(share(lehre[0], 2) * 100)} % sind studentische Abschlussarbeiten.`]);
+  if (lehre[0]) { const m = lehre[0][5].mix; H.push({ k: 'lehre', i: ix(lehre[0]), big: `${fmt(share(lehre[0], 2) * 100)} %`, lab: 'aus der Lehre getragen', nm: lehre[0][1],
+    vis: `<span class="tki-mix">${MIX.map(([, c], j) => (m[j] ? `<i style="flex:${m[j]};background:${c}"></i>` : '')).join('')}</span>`, sub: 'studentische Abschlussarbeiten' }); }
   const proj = big.filter((x) => share(x, 0) >= 0.4).sort((a, c) => share(c, 0) - share(a, 0));
-  if (proj[0]) H.push(['geld', `Am stärksten projektgetrieben: «${proj[0][1]}» – ${fmt(share(proj[0], 0) * 100)} % Projekte${proj[0][5].fund?.[0] ? `, meist finanziert von ${proj[0][5].fund[0][0]}` : ''}.`]);
+  if (proj[0]) { const m = proj[0][5].mix; H.push({ k: 'geld', i: ix(proj[0]), big: `${fmt(share(proj[0], 0) * 100)} %`, lab: 'am stärksten projektgetrieben', nm: proj[0][1],
+    vis: `<span class="tki-mix">${MIX.map(([, c], j) => (m[j] ? `<i style="flex:${m[j]};background:${c}"></i>` : '')).join('')}</span>`, sub: proj[0][5].fund?.[0] ? `Projekte, meist von ${proj[0][5].fund[0][0]}` : 'Anteil Projekte' }); }
   const med = big.filter((x) => x[5]?.chf?.[2] >= 5 && x[5].chf[1]).sort((a, c) => c[5].chf[1] - a[5].chf[1]);
-  if (med.length > 1) H.push(['geld', `Grösste Projekte: «${med[0][1]}» mit typisch ${fmt(med[0][5].chf[1] / 1e3)}'000 CHF (Median), kleinste «${med.at(-1)[1]}» mit ${fmt(med.at(-1)[5].chf[1] / 1e3)}'000 CHF.`]);
-  const HI = { trend: '↗', fh: '◎', einheit: '✎', geld: '¤' };
+  if (med.length > 1) H.push({ k: 'chf', i: ix(med[0]), big: `${fmt(med[0][5].chf[1] / 1e3)}'000`, lab: 'CHF je Projekt – grösste Projekte', nm: med[0][1],
+    vis: `<span class="tki-cmp">${bar(1, '#2f8a57')}${bar(med.at(-1)[5].chf[1] / med[0][5].chf[1], '#9cc8ae')}</span>`, sub: `kleinste: «${med.at(-1)[1]}» ${fmt(med.at(-1)[5].chf[1] / 1e3)}'000 (Median)` });
+  const HC = { trend: '#c4561a', fh: '#3d6fb0', spec: '#c4561a', lehre: '#a8861a', geld: '#3d7bbf', chf: '#2f8a57' };
   const row = (x, k) => { const p = x[5] || {}, m = p.mix || [0, 0, 0], mt = Math.max(1, m[0] + m[1] + m[2]);
-    return `<div class="tks-r" data-i="${k}" tabindex="0" role="button" aria-expanded="false"><b>${esc(x[1])}</b>
+    return `<div class="tks-r" data-i="${k}" tabindex="0" role="button" aria-expanded="false"><b><span class="tks-cv" aria-hidden="true"></span><span class="tks-nm">${esc(x[1])}</span><span class="tks-more">Details</span></b>
       <span class="tk-sub-n"><i style="width:${(100 * x[2] / mx).toFixed(1)}%;background:${tkCol(x[4])}"></i><em>${fmt(x[2])}</em></span>
       <span class="tks-fh">${(p.fh || []).slice(0, 3).map((f) => `<span data-tip="${esc(`${fk(f[0])}: ${fmt(f[1])} Objekte (${fmt(100 * f[1] / x[2])} %)${f[2] ? ` · Spezialisierung ${fmt(f[2], 1)}` : ''}`)}">${signetImg(`org:${f[0]}`, 32) || esc(fk(f[0]))}<small>${fmt(100 * f[1] / x[2])}%</small></span>`).join('')}</span>
       <span class="tks-mix" data-tip="${esc(MIX.map(([l], i) => `${l} ${fmt(m[i])} (${fmt(100 * m[i] / mt)} %)`).join(' · '))}">${MIX.map(([, c], i) => (m[i] ? `<i style="flex:${m[i]};background:${c}"></i>` : '')).join('')}</span>
       <span class="tk-sub-p">${x[3].map((v, i) => `<i style="height:${(2 + 22 * v / pm).toFixed(1)}px" data-tip="${esc(`${x[1]} ${d.per[i]}: ${fmt(v)}`)}"></i>`).join('')}</span>
       <span class="tk-sub-t" style="color:${x[4] == null ? '#8b97a1' : x[4] >= 0 ? '#b5470f' : '#2a6db5'}">${x[4] == null ? '–' : `${x[4] >= 0 ? '+' : '−'}${fmt(Math.abs(x[4]) * 100)} %`}</span></div><div class="tks-x" hidden></div>`; };
-  b.innerHTML = `${H.length ? `<ul class="tks-h">${H.map(([k, t]) => `<li class="h-${k}"><i>${HI[k]}</i><span>${esc(t)}</span></li>`).join('')}</ul>` : ''}
-    <div class="tks-hd"><span></span><span>Objekte</span><span>führende FH</span><span>Projekte · Publ. · Arbeiten</span><span>${d.per.map((p) => `<i>${esc(p.slice(2, 4))}</i>`).join('')}</span><span>Trend</span></div>
+  b.innerHTML = `${H.length ? `<div class="tki">${H.map((h) => `<button type="button" class="tki-c" data-open="${h.i}" style="--hc:${HC[h.k]}" title="Klick öffnet den Schwerpunkt">
+      <span class="tki-t">${h.logo ? signetImg(`org:${h.logo}`, 30) || '' : ''}<b>${h.big}</b><span>${esc(h.lab)}</span></span>${h.vis}
+      <span class="tki-nm">${esc(h.nm)}</span><small>${esc(h.sub)}</small></button>`).join('')}</div>` : ''}
+    <div class="tks-hd"><span class="tks-hd1">Schwerpunkt <button type="button" class="tks-all" aria-pressed="false">alle aufklappen</button></span><span>Objekte</span><span>führende FH</span><span>Projekte · Publ. · Arbeiten</span><span>${d.per.map((p) => `<i>${esc(p.slice(2, 4))}</i>`).join('')}</span><span>Trend</span></div>
     ${S.map(row).join('')}
-    <p class="tk-note">Klick auf einen Schwerpunkt zeigt Hochschulen, Geldgeber, Institute und neueste Projekte. Ein Objekt kann zu zwei Schwerpunkten gehören. Ohne Schwerpunkt: ${fmt(d.sub_rest)} Objekte (${fmt(100 * d.sub_rest / tot)} %).</p>`;
+    <p class="tk-note">▸ Klick auf einen Schwerpunkt (oder «alle aufklappen») zeigt Hochschulen, Geldgeber, Institute und neueste Projekte. Ein Objekt kann zu zwei Schwerpunkten gehören. Ohne Schwerpunkt: ${fmt(d.sub_rest)} Objekte (${fmt(100 * d.sub_rest / tot)} %).</p>`;
   const detail = (x) => { const p = x[5] || {}, fmx = Math.max(1, ...(p.fh || []).map((f) => f[1])), umx = Math.max(1, ...(p.units || []).map((u) => u[3])), fsum = (p.fund || []).reduce((a, f) => a + f[1], 0) || 1;
-    return `<div class="tks-d"><div><h4>Hochschulen</h4>${(p.fh || []).map((f) => `<div class="tks-b"><span>${signetImg(`org:${f[0]}`, 28) || ''}${esc(fk(f[0]))}</span><i><b style="width:${(100 * f[1] / fmx).toFixed(0)}%"></b></i><em>${fmt(f[1])}</em>${f[2] ? `<small style="color:${tkLqCol(f[2])}" title="Spezialisierung">${fmt(f[2], 1)}×</small>` : '<small></small>'}</div>`).join('')}</div>
+    return `<div class="tks-d"><div><h4>Hochschulen</h4>${(p.fh || []).map((f) => `<div class="tks-b" data-tip="${esc(`${fk(f[0])} im Schwerpunkt «${x[1]}»: ${fmt(f[1])} Objekte (${fmt(100 * f[1] / x[2])} % des Schwerpunkts)${f[2] ? ` · Spezialisierung ${fmt(f[2], 1)}× – ${f[2] >= 1.2 ? 'stärker' : f[2] <= 0.8 ? 'schwächer' : 'etwa so stark'} vertreten als in ihrer gesamten Tätigkeit` : ''}`)}"><span>${signetImg(`org:${f[0]}`, 28) || ''}${esc(fk(f[0]))}</span><i><b style="width:${(100 * f[1] / fmx).toFixed(0)}%"></b></i><em>${fmt(f[1])}</em>${f[2] ? `<small style="color:${tkLqCol(f[2])}" title="Spezialisierung">${fmt(f[2], 1)}×</small>` : '<small></small>'}</div>`).join('')}</div>
       <div><h4>Geldgeber der Projekte</h4><span class="tk-fb">${(p.fund || []).map(([g, v]) => `<i style="flex:${v};background:${(TK_FUND.find((z) => z[0] === g) || [, '#c3cad1'])[1]}" data-tip="${esc(`${g}: ${fmt(v)} Projekte`)}"></i>`).join('')}</span>
         <p class="tks-fl">${(p.fund || []).map(([g, v]) => `<span><i style="background:${(TK_FUND.find((z) => z[0] === g) || [, '#c3cad1'])[1]}"></i>${esc(g)} ${fmt(100 * v / fsum)} %</span>`).join('')}</p>
         ${p.chf?.[2] ? `<p class="tks-chf"><b>${fmt(p.chf[0] / 1e6, 1)} Mio. CHF</b> bewilligt · typisches Projekt ${fmt(p.chf[1] / 1e3)}'000 CHF <small>(Median aus ${fmt(p.chf[2])} Projekten mit Betrag)</small></p>` : ''}
-        <h4>Institute</h4>${(p.units || []).map((u) => `<div class="tks-b"><span>${signetImg(`org:${u[2]}`, 28) || ''}${esc(u[1] || u[0])}</span><i><b style="width:${(100 * u[3] / umx).toFixed(0)}%;background:#2f8a57"></b></i><em>${fmt(u[3])}</em><small></small></div>`).join('') || '<p class="muted small">keine Institute zugeordnet</p>'}</div>
-      <div><h4>Neueste Projekte</h4><ul class="tks-new">${(p.new || []).map((z, i) => `<li data-n="${i}"><span class="tk-y">${z[1] || ''}</span><span>${esc(z[0])}</span>${signetImg(`org:${z[6]}`, 28) || ''}</li>`).join('') || '<li class="muted small">keine Projekte</li>'}</ul>
+        <h4>Institute</h4>${(p.units || []).map((u) => `<div class="tks-b" data-tip="${esc(`${u[1] || u[0]} (${fk(u[2])}): ${fmt(u[3])} Objekte im Schwerpunkt «${x[1]}»`)}"><span>${signetImg(`org:${u[2]}`, 28) || ''}${esc(u[1] || u[0])}</span><i><b style="width:${(100 * u[3] / umx).toFixed(0)}%;background:#2f8a57"></b></i><em>${fmt(u[3])}</em><small></small></div>`).join('') || '<p class="muted small">keine Institute zugeordnet</p>'}</div>
+      <div><h4>Neueste Projekte</h4><ul class="tks-new">${(p.new || []).map((z, i) => `<li data-n="${i}" data-tip="${esc(`${z[1] || ''} · ${fk(z[6])}${z[2] ? ` · ${z[2]}` : ''}
+${z[0]}
+Klick öffnet das Projekt im Seitenfenster`)}"><span class="tk-y">${z[1] || ''}</span><span>${esc(z[0])}</span>${signetImg(`org:${z[6]}`, 28) || ''}</li>`).join('') || '<li class="muted small">keine Projekte</li>'}</ul>
         <a class="tks-go" href="#/themenkarte/${x[0].replace(/^sp-/, '')}" hidden></a></div></div>`; };
-  b.addEventListener('click', (e) => { const li = e.target.closest('.tks-new li[data-n]'); if (li) { const x = S[+li.closest('.tks-x').previousElementSibling.dataset.i], z = x[5].new[+li.dataset.n]; openPersonProject(z, z[6], li); return; }
+  b.addEventListener('click', (e) => { const oc = e.target.closest('.tki-c'); if (oc) { const r = b.querySelector(`.tks-r[data-i="${oc.dataset.open}"]`);
+      if (r.getAttribute('aria-expanded') !== 'true') r.click(); r.scrollIntoView({ behavior: 'smooth', block: 'center' }); r.classList.add('tks-flash'); setTimeout(() => r.classList.remove('tks-flash'), 1400); return; }
+    const li = e.target.closest('.tks-new li[data-n]'); if (li) { const x = S[+li.closest('.tks-x').previousElementSibling.dataset.i], z = x[5].new[+li.dataset.n]; openPersonProject(z, z[6], li); return; }
     const r = e.target.closest('.tks-r'); if (!r) return; const x = S[+r.dataset.i], box = r.nextElementSibling, on = box.hidden;
     b.querySelectorAll('.tks-x').forEach((y) => { y.hidden = true; y.previousElementSibling.setAttribute('aria-expanded', 'false'); });
     if (on) { box.innerHTML = detail(x); box.hidden = false; r.setAttribute('aria-expanded', 'true'); } });
   b.addEventListener('keydown', (e) => { const r = e.target.closest('.tks-r'); if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); r.click(); } });
-  b.addEventListener('mousemove', (e) => { const t = e.target.closest('[data-tip]'); if (t) showTip(t.dataset.tip, e); else tip.hidden = true; });
+  const rowTip = (x) => { const p = x[5] || {}, m = p.mix || [0, 0, 0], mt = Math.max(1, m[0] + m[1] + m[2]), pk = x[3].indexOf(Math.max(...x[3]));
+    const fs = (p.fh || []).slice(0, 4), fmx = Math.max(1, ...fs.map((z) => z[1])), fu = (p.fund || [])[0], fsum = (p.fund || []).reduce((a2, z) => a2 + z[1], 0) || 1;
+    return `<div class="tk-tip"><div class="tk-tip-h"><span><b>${esc(x[1])}</b> · Schwerpunkt in ${esc(d.l)}</span><em>${fmt(x[2])}</em></div>
+      <div class="tk-tip-s">${fmt(100 * x[2] / tot)} % aller Objekte im Thema · ${x[4] == null ? 'zu wenig Daten für einen Trend' : `Anteil 2020–24 ggü. 2015–19: <b style="color:${x[4] >= 0 ? '#f0a070' : '#8fb8ea'}">${x[4] >= 0 ? '+' : '−'}${fmt(Math.abs(x[4]) * 100)} %</b>`} · am aktivsten ${esc(d.per[pk] || '')}</div>
+      <span class="tk-tip-bar">${MIX.map(([, c], i) => (m[i] ? `<i style="flex:${m[i]};background:${c}"></i>` : '')).join('')}</span>
+      <div class="tk-tip-lg">${MIX.map(([l, c], i) => `<span><i style="background:${c}"></i>${l} <b>${fmt(m[i])}</b></span>`).join('')}</div>
+      ${fs.length ? `<div class="tk-tip-t">Führende Hochschulen</div>${fs.map((z) => `<div class="tk-tip-sp"><span>${esc(fk(z[0]))}${z[2] ? ` <small style="opacity:.7">${fmt(z[2], 1)}×</small>` : ''}</span><i><b style="width:${(100 * z[1] / fmx).toFixed(0)}%"></b></i><em>${fmt(z[1])}</em></div>`).join('')}` : ''}
+      ${fu ? `<div class="tk-tip-s" style="margin-top:6px">Meist finanziert von ${esc(fu[0])} (${fmt(100 * fu[1] / fsum)} % der Projekte)${p.chf?.[2] ? ` · typisch ${fmt(p.chf[1] / 1e3)}'000 CHF je Projekt` : ''}</div>` : ''}
+      ${(p.units || [])[0] ? `<div class="tk-tip-s">Aktivstes Institut: ${esc(p.units[0][1] || p.units[0][0])} (${esc(fk(p.units[0][2]))})</div>` : ''}
+      <div class="tk-tip-s" style="margin-top:6px;opacity:.8">Klick klappt auf: Hochschulen, Geldgeber, Institute, neueste Projekte</div></div>`; };
+  b.addEventListener('mousemove', (e) => { const t = e.target.closest('[data-tip]'); if (t) { showTip(esc(t.dataset.tip).replace(/\n/g, '<br>'), e); return; }
+    const r = e.target.closest('.tks-r'); if (r) showTip(rowTip(S[+r.dataset.i]), e); else tip.hidden = true; });
+  b.querySelector('.tks-all').onclick = (e) => { e.stopPropagation(); const bt = e.currentTarget, open = bt.getAttribute('aria-pressed') !== 'true';
+    b.querySelectorAll('.tks-r').forEach((r) => { const box = r.nextElementSibling; if (open) { box.innerHTML = detail(S[+r.dataset.i]); box.hidden = false; } else box.hidden = true; r.setAttribute('aria-expanded', open); });
+    bt.setAttribute('aria-pressed', open); bt.textContent = open ? 'alle zuklappen' : 'alle aufklappen'; };
   b.addEventListener('mouseleave', () => { tip.hidden = true; });
 }
 
