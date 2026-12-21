@@ -1761,3 +1761,4 @@ body.sp-on #main .wrap:not(.wrap .wrap), body.sp-on .topbar-in { margin-left: ma
 .sp .un-sub .pv-u span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sp .pd-h .puc-ic { display: inline-grid; place-items: center; } .sp .pd-h .puc-ic svg { width: 18px; height: 18px; }
 .sp .pd-h .puc-ic .pkc-ic { width: 18px; height: 18px; padding: 0; background: none; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.ps-curn { font-weight: 600; color: #6f7a3e; margin-right: 8px; }

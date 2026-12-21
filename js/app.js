@@ -1609,9 +1609,15 @@ function pvCard(p, x, PR, f) {
         <p class="pv-lg">${Object.entries(by).map(([s_, v]) => `<span class="ps-q q-${s_.replace(/\W/g, '')}">${esc(s_)} ${v}</span>`).join('')}<span class="muted">Einträge je Quelle · ◦ = in mehreren Quellen</span></p>
         <ul class="pv-l">${list}</ul></div>` : '<p class="muted">Keine Projekte verknüpft.</p>'}`;
 }
+// current members of a unit (K-PER): people with an official profile = proxy for today's staff; FH without a profile
+// directory in the data (e.g. SUPSI, HES-SO) fall back to everyone found in project data, and the cards say so
+const PXPROF = {};
+const pxHasProf = (P, f) => (PXPROF[f] ??= P.some((x) => x.fh === f && x.prof));
+const pxCur = (P, f, ps) => (pxHasProf(P, f) ? ps.filter((x) => x.prof) : ps);
+const pxCurLb = (P, f) => (pxHasProf(P, f) ? 'mit Profil (aktuell)' : 'aus Projektdaten (kein Profilverzeichnis)');
 // hover card of an organisational unit (FH, Departement, Institut, Kompetenzzentrum) from the person index
 function puCard(P, f, lv, v) {
-  const ps = P.filter((x) => x.fh === f && (lv === 'fh' || (lv === 'dep' ? x.dep === v : lv === 'inst' ? x.inst === v : x.cc === v)));
+  const all = P.filter((x) => x.fh === f && (lv === 'fh' || (lv === 'dep' ? x.dep === v : lv === 'inst' ? x.inst === v : x.cc === v))), ps = pxCur(P, f, all), hp = pxHasProf(P, f);
   const one = ps[0] || {}, path = lv === 'inst' ? [one.dep] : lv === 'cc' ? [one.dep, one.inst] : lv === 'dep' ? [PFHN[f]] : [];
   const sub = lv === 'fh' ? 'dep' : lv === 'dep' ? 'inst' : lv === 'inst' ? 'cc' : null, cnt = {};
   ps.forEach((x) => { const k = sub ? x[sub] : x.name; if (k) cnt[k] = (cnt[k] || 0) + (sub ? 1 : x.n); });
@@ -1620,9 +1626,9 @@ function puCard(P, f, lv, v) {
   const cs = Object.entries(cm).filter((z) => z[0]).sort((a, b) => b[1] - a[1]), CP = ['#1f5fa8', '#c2410c', '#14683a', '#7c3aed', '#64748b'];
   const lb = { fh: 'Fachhochschule', dep: 'Departement', inst: 'Institut', cc: 'Kompetenzzentrum' }[lv];
   return `<div class="puc-h"><span class="puc-ic">${pkIc(lv)}</span><div><small>${lb}</small><b>${esc(lv === 'fh' ? orgById(`org:${f}`)?.name || PFHN[f] : v)}</b>${path.filter(Boolean).length ? `<span>${path.filter(Boolean).map(esc).join(' › ')}</span>` : ''}</div></div>
-    <div class="puc-k"><div><b>${fmt(ps.length)}</b><span>Personen</span></div><div><b>${ps.length ? Math.round(100 * ps.filter((x) => x.prof).length / ps.length) : 0} %</b><span>mit Profil</span></div><div><b>${fmt(ps.reduce((a, x) => a + x.n, 0))}</b><span>Projekt­beteiligungen</span></div></div>
+    <div class="puc-k"><div><b>${fmt(ps.length)}</b><span>Personen ${hp ? 'mit Profil' : '(Projektdaten)'}</span></div><div><b>${hp ? fmt(all.length - ps.length) : '–'}</b><span>${hp ? 'nur aus Projekten (früher)' : 'kein Profilverzeichnis'}</span></div><div><b>${fmt(all.reduce((a, x) => a + x.n, 0))}</b><span>Projekt­beteiligungen seit 2000</span></div></div>
     ${cs.length ? `<div class="puc-t">Campus</div><span class="pkc-bar">${cs.slice(0, 5).map(([c, n], k) => `<i style="flex:${n};background:${CP[k]}"></i>`).join('')}${cm[''] ? `<i style="flex:${cm['']};background:#e6eaee"></i>` : ''}</span><span class="pkc-lg">${cs.slice(0, 3).map(([c, n], k) => `<span><i style="background:${CP[k]}"></i>${esc(c)} ${n}</span>`).join('')}</span>` : ''}
-    ${top.length ? `<div class="puc-t">${sub ? { dep: 'Departemente', inst: 'Institute', cc: 'Kompetenzzentren' }[sub] + ' · Personen' : 'Personen mit den meisten Projekten'}</div>${top.map(([k, n]) => `<div class="puc-b"><span>${esc(k)}</span><i><em style="width:${(100 * n / mx).toFixed(0)}%"></em></i><b>${n}</b></div>`).join('')}` : ''}
+    ${top.length ? `<div class="puc-t">${sub ? { dep: 'Departemente', inst: 'Institute', cc: 'Kompetenzzentren' }[sub] + ` · Personen ${hp ? 'mit Profil' : ''}` : 'Personen mit den meisten Projekten'}</div>${top.map(([k, n]) => `<div class="puc-b"><span>${esc(k)}</span><i><em style="width:${(100 * n / mx).toFixed(0)}%"></em></i><b>${n}</b></div>`).join('')}` : ''}
     <div class="puc-go">Klick: ${lv === 'fh' ? 'Hochschule' : { dep: 'Departement', inst: 'Institut', cc: 'Kompetenzzentrum' }[lv]} im Seitenfenster →</div>`;
 }
 
@@ -1637,22 +1643,22 @@ async function pxLoad() {
 // unit side panel (M-11b): Departement, Institut or Kompetenzzentrum – key figures, units below, people (P-09: name, function, link)
 async function unitDrawer(f, lv, v, from) {
   await pxLoad(); const P = PX.P, d = drawer(), body = $('.dbody', d); d._from = from; d._partner = null; tip.hidden = true;
-  const ps = P.filter((x) => x.fh === f && (lv === 'dep' ? x.dep === v : lv === 'inst' ? x.inst === v : x.cc === v)), one = ps[0] || {};
+  const all = P.filter((x) => x.fh === f && (lv === 'dep' ? x.dep === v : lv === 'inst' ? x.inst === v : x.cc === v)), ps = pxCur(P, f, all), hp = pxHasProf(P, f), one = all[0] || {};
   const LB = { dep: 'Departement', inst: 'Institut', cc: 'Kompetenzzentrum' }, sub = lv === 'dep' ? 'inst' : lv === 'inst' ? 'cc' : null;
   const path = [['fh', orgById(`org:${f}`)?.kurz || f], lv !== 'dep' && one.dep && ['dep', one.dep], lv === 'cc' && one.inst && ['inst', one.inst]].filter(Boolean);
   const cnt = {}; if (sub) ps.forEach((x) => { if (x[sub]) { cnt[x[sub]] ??= [0, 0]; cnt[x[sub]][0]++; cnt[x[sub]][1] += x.n; } });
   const subs = Object.entries(cnt).sort((a, b) => b[1][0] - a[1][0]), smx = subs[0]?.[1][0] || 1;
-  const pp = ps.slice().sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)), nP = ps.reduce((a, x) => a + x.n, 0);
+  const pp = ps.slice().sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)), nP = all.reduce((a, x) => a + x.n, 0);
   body.dataset.uf = f;
   body.innerHTML = `<p class="eyebrow">${LB[lv]} <span>· ${esc(orgById(`org:${f}`)?.kurz || f)}</span></p>
     <div class="pd-h"><span class="puc-ic">${pkIc(lv)}</span><h2 id="drawer-h">${esc(v)}</h2></div>
     <p class="pd-reg">${path.map(([l, t]) => `<button type="button" class="pv-u un-up" data-lv="${l}" data-v="${esc(t)}">${esc(t)}</button>`).join(' › ')}</p>
-    <div class="pd-k"><span><b>${fmt(ps.length)}</b>Personen</span><span><b>${ps.length ? Math.round(100 * ps.filter((x) => x.prof).length / ps.length) : 0} %</b>mit Profil</span><span><b>${fmt(nP)}</b>Projekt­beteiligungen</span>
+    <div class="pd-k"><span><b>${fmt(ps.length)}</b>Personen ${hp ? 'mit Profil' : '(Projektdaten)'}</span>${hp ? `<span><b>${fmt(all.length - ps.length)}</b>nur aus Projekten</span>` : ''}<span><b>${fmt(nP)}</b>Projekt­beteiligungen seit 2000</span>
       <a class="pd-prof sp-go" href="#/personen/${f}/${encodeURIComponent(one.k || '')}">Organigramm →</a></div>
     ${subs.length ? `<h3 class="an-h3">${{ inst: 'Institute', cc: 'Kompetenzzentren' }[sub]} <span class="sp-n">${subs.length}</span></h3><ul class="un-sub">${subs.map(([k, [n, np]]) => `<li><button type="button" class="pv-u" data-lv="${sub}" data-v="${esc(k)}"><span>${esc(k)}</span><i><em style="width:${(100 * n / smx).toFixed(0)}%"></em></i><b>${n}</b><small>${fmt(np)} Proj.</small></button></li>`).join('')}</ul>` : ''}
-    <h3 class="an-h3">Personen <span class="sp-n">${ps.length}</span></h3><ul class="un-pp">${pp.slice(0, 40).map((x) => `<li><a href="#/personen/${f}/${encodeURIComponent(x.k)}"><span class="un-av">${esc(x.name.split(/\s+/).filter((w) => /^\p{Lu}/u.test(w)).map((w) => w[0]).slice(0, 2).join(''))}</span><span>${esc(x.name)}${sub && x[sub] ? `<small>${esc(x[sub])}</small>` : ''}</span><b>${x.n || ''}</b></a></li>`).join('')}</ul>
+    <h3 class="an-h3">Personen <span class="sp-n">${ps.length}</span> <small class="sp-q">${pxCurLb(P, f)}</small></h3><ul class="un-pp">${pp.slice(0, 40).map((x) => `<li><a href="#/personen/${f}/${encodeURIComponent(x.k)}"><span class="un-av">${esc(x.name.split(/\s+/).filter((w) => /^\p{Lu}/u.test(w)).map((w) => w[0]).slice(0, 2).join(''))}</span><span>${esc(x.name)}${sub && x[sub] ? `<small>${esc(x[sub])}</small>` : ''}</span><b>${x.n || ''}</b></a></li>`).join('')}</ul>
     ${pp.length > 40 ? `<p class="small muted">… und ${pp.length - 40} weitere – vollständig im Organigramm.</p>` : ''}
-    <p class="srcline">Personen und Einheiten laut offiziellen Profilen der Hochschule; Projekte aus ARAMIS, SNF, EU und FH-Seiten (P-09).</p>`;
+    <p class="srcline">${hp ? 'Gezählt sind Personen mit offiziellem Profil der Hochschule – Näherung für den heutigen Stand; Personen nur aus Projektdaten (frühere Mitarbeitende) zählen nicht, ihre Projekte schon.' : 'Diese Hochschule hat in den Daten kein Profilverzeichnis: gezählt sind alle Personen aus Projektdaten.'} Projekte aus ARAMIS, SNF, EU und FH-Seiten (P-09).</p>`;
   d.hidden = false; $('.dclose', d).focus({ preventScroll: true, focusVisible: false });
 }
 // unit steps in side panels: hover = unit card, click = FH or unit side panel
@@ -1780,10 +1786,10 @@ async function pagePersons(fh, key) {
   const uFH = $('#ps-ufh'); if (cur) uFH.value = cur.split('|')[0];
   const PAL = ['#1f5fa8', '#c2410c', '#14683a', '#7c3aed', '#b45309', '#0e7490', '#be185d', '#4d7c0f', '#64748b'];
   const tree = () => {
-    const f = uFH.value, ps = P.filter((p) => p.fh === f), camp = {};
+    const f = uFH.value, ps = pxCur(P, f, P.filter((p) => p.fh === f)), camp = {};
     ps.forEach((p) => { if (p.campus && !/ %/.test(p.campus)) camp[p.campus] = (camp[p.campus] || 0) + 1; });
     const cs = Object.entries(camp).sort((a, b) => b[1] - a[1]).map((x) => x[0]), col = (c) => { const i = cs.indexOf(c); return i >= 0 && i < 8 ? PAL[i] : PAL[8]; };
-    $('#ps-leg').innerHTML = cs.length ? cs.slice(0, 8).map((c) => `<span><i style="background:${col(c)}"></i>${esc(c)}</span>`).join('') + (cs.length > 8 ? `<span><i style="background:${PAL[8]}"></i>weitere</span>` : '') + '<span><i style="background:#eef1f3"></i>Campus unbekannt</span>' : '<span>Für diese FH sind noch keine Profile mit Campus geladen.</span>';
+    $('#ps-leg').innerHTML = `<span class="ps-curn">Zahlen: Personen ${esc(pxCurLb(P, f))}</span>` + (cs.length ? cs.slice(0, 8).map((c) => `<span><i style="background:${col(c)}"></i>${esc(c)}</span>`).join('') + (cs.length > 8 ? `<span><i style="background:${PAL[8]}"></i>weitere</span>` : '') + '<span><i style="background:#eef1f3"></i>Campus unbekannt</span>' : '<span>Für diese FH sind noch keine Profile mit Campus geladen.</span>');
     const bar = (arr) => { const n = arr.length, m = {}; arr.forEach((p) => { const c = p.campus && !/ %/.test(p.campus) ? p.campus : ''; m[c] = (m[c] || 0) + 1; });
       const parts = Object.entries(m).filter((x) => x[0]).sort((a, b) => b[1] - a[1]);
       return `<span class="ps-bar" data-tip="${esc(parts.map(([c, v]) => `${c}: ${v}`).join(' · ') + (m[''] ? ` · unbekannt: ${m['']}` : ''))}">${parts.map(([c, v]) => `<i style="width:${100 * v / n}%;background:${col(c)}"></i>`).join('')}</span>`; };
