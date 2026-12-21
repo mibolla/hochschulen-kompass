@@ -784,7 +784,9 @@ function drawer(level) {
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && spPanels().length && !document.querySelector('.pkc:not([hidden])')) { spClose(+spPanels().at(-1).dataset.l); } });
     window.addEventListener('hashchange', () => spClose(1));
   }
-  const from = SP.lvl || (+spClick?.closest?.('.sp')?.dataset.l || 0) + 1;
+  // a context panel (e.g. the selected topic) stays at level 1: clicks on the page below it open at level 2
+  const inSp = spClick?.closest?.('.sp'), ctx = SP.el.querySelector('.sp[data-l="1"]')?._ctx;
+  const from = SP.lvl || (inSp ? +inSp.dataset.l + 1 : ctx ? 2 : 1);
   const L = Math.min(3, level || from); SP.lvl = 0;
   spClose(L + 1);
   let d = SP.el.querySelector(`.sp[data-l="${L}"]`);
@@ -3418,6 +3420,7 @@ async function tkDetail(id, byId) {
   // ⑦ items
   const r4 = $('#tk-r4'); r4.classList.add('tk-one');
   card(r4, { title: 'Projekte und Publikationen', sub: 'Klick auf ein Projekt öffnet die Details', kz: ['K-THM-01'], src: ['aramis'], srcline: srcl, draw: (b) => tkItems(b, d) });
+  setTimeout(() => { if (box.isConnected) tkTopicPanel(d, byId); }, 0); // after the hashchange has closed the old panels
 }
 
 // up to n offers, taken in turn from each level (Bachelor, Master, MAS, …) so the short list shows the range
@@ -3428,21 +3431,97 @@ function tkAngMix(L, n) {
   const ord = Object.fromEntries(AN_ST.map(([k], i) => [k, i]));
   return out.sort((x, y) => ord[x[1]] - ord[y[1]]);
 }
+// context panel of the selected topic (UC-FO-02, M-11): stays open at level 1 while the user works on the page below;
+// clicks there (a cell of «Fachhochschulen im Thema», an offer, a project) open at level 2 under it
+function tkTopicPanel(d, byId) {
+  spClick = null; const dr = drawer(1), body = $('.dbody', dr); dr._ctx = `thema:${d.id}`;
+  const typ = d.typ || {}, chf = d.chf_y.reduce((a, v) => a + v, 0), feld = d.f && byId[d.f];
+  const fhs = d.fhs.slice().sort((a, c) => c.n - a.n).slice(0, 6), fmx = Math.max(1, ...fhs.map((f) => f.n));
+  const fund = Object.entries(d.fund || {}).map(([k, v]) => [k, v.reduce((a, x) => a + x, 0)]).filter((x) => x[1]).sort((a, c) => c[1] - a[1]).slice(0, 5), gmx = Math.max(1, ...fund.map((x) => x[1]));
+  const sub = (d.sub || []).slice(0, 6), kids = (d.kinder || []).map((k) => byId[k]).filter(Boolean).sort((a, c) => c.n - a.n).slice(0, 8);
+  const sp = d.share || [], smx = Math.max(1e-9, ...sp);
+  const sec = [['tk-r1', 'Aktivität seit 2000'], ['tk-r2', 'Fachhochschulen im Thema'], ['tk-r3', 'Departemente und Institute'], ['tk-r3c', 'Studium und Weiterbildung'], ['tk-r4', 'Projekte und Publikationen']].filter(([id]) => document.getElementById(id)?.children.length);
+  body.innerHTML = `<p class="eyebrow">${d.e === 'F' ? 'Themenfeld' : `Thema${feld ? ` · ${esc(feld.l)}` : ''}`}</p><h2 id="drawer-h">${esc(d.l)}</h2>
+    <p class="pmeta"><span class="pm-c">Rang ${d.rang[0]} von ${d.rang[1]}</span>${d.m != null ? `<span class="pm-c ${d.m > 0.2 ? 'on' : ''}">Trend ${d.m >= 0 ? '+' : '−'}${fmt(Math.abs(d.m) * 100)} %</span>` : ''}</p>
+    <div class="pd-k"><span><b>${fmt(typ.Projekt || 0)}</b>Projekte</span><span><b>${fmt(typ.Publikation || 0)}</b>Publikationen</span><span><b>${fmt(typ.Abschlussarbeit || 0)}</b>Abschlussarbeiten</span><span><b>${chf ? `${fmt(chf / 1e6, chf >= 1e8 ? 0 : 1)} Mio.` : '–'}</b>CHF bewilligt</span></div>
+    <p class="sp-keep tkp-ctx">Diese Seite zeigt das Thema <b>${esc(d.l)}</b>. Was Sie darunter anklicken, öffnet sich unter diesem Fenster.</p>
+    <h3 class="an-h3">Anteil an allen FH-Projekten</h3>
+    <div class="tkp-sp">${sp.map((v, i) => `<i style="height:${(100 * v / smx).toFixed(0)}%" title="${d.jahre[i]}: ${fmt(100 * v, 2)} %"></i>`).join('')}</div><p class="small muted" style="margin:2px 0 0">${d.jahre[0]}–${d.jahre.at(-1)}</p>
+    <h3 class="an-h3">Fachhochschulen</h3><div class="an-pb">${fhs.map((f) => `<div class="tk-tip-sp"><span>${signetImg(`org:${f.f}`, 24) || ''} ${esc(f.k)}</span><i><b style="width:${(100 * f.n / fmx).toFixed(0)}%"></b></i><em>${fmt(f.n)}</em></div>`).join('')}</div>
+    ${fund.length ? `<h3 class="an-h3">Geldgeber (Projekte)</h3><div class="an-pb">${fund.map(([k, v]) => `<div class="tk-tip-sp"><span>${esc(k)}</span><i><b style="width:${(100 * v / gmx).toFixed(0)}%;background:#2f7a6e"></b></i><em>${fmt(v)}</em></div>`).join('')}</div>` : ''}
+    ${d.partners?.length ? `<h3 class="an-h3">Häufigste Partner</h3><div class="tkq-chips">${d.partners.slice(0, 8).map(([n, k]) => `<span>${esc(n.replace(/&amp;/g, '&'))} <i>${fmt(k)}</i></span>`).join('')}</div>` : ''}
+    ${sub.length ? `<h3 class="an-h3">${d.sub_typ === 'Thema' ? 'Themen' : 'Schwerpunkte'}</h3><div class="tkq-chips">${sub.map((x) => `<span>${esc(x[1])} <i>${fmt(x[2])}</i></span>`).join('')}</div>` : ''}
+    ${kids.length ? `<h3 class="an-h3">Themen im Feld</h3><div class="tkq-chips">${kids.map((k) => `<a href="#/themenkarte/${esc(k.id)}">${esc(k.l)} <i>${fmt(k.n)}</i></a>`).join('')}</div>` : ''}
+    ${d.ang?.total ? `<h3 class="an-h3">Studium und Weiterbildung</h3><p class="small">${fmt(d.ang.total)} Angebote an Fachhochschulen behandeln das Thema.</p>` : ''}
+    ${sec.length ? `<h3 class="an-h3">Auf dieser Seite</h3><p class="tkp-nav">${sec.map(([id, l]) => `<button type="button" data-go="${id}">${esc(l)} ↓</button>`).join('')}</p>` : ''}
+    <p class="srcline">Ontologie (ADR-014), Zuordnung mit Konfidenz ≥ 0.7; Quellen: ARAMIS, SNF, CORDIS, Websites und Repositorien der FH, Studienangebote.</p>`;
+  body.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => document.getElementById(b.dataset.go)?.scrollIntoView({ behavior: 'smooth', block: 'start' })));
+}
 function tkAng(b, d) {
   b.classList.add('hover-zone');
-  const A = d.ang, mx = Math.max(1, ...A.fh.map((x) => x[1] + x[2])), totN = Object.values(A.n).reduce((a, v) => a + v, 0) || 1;
-  const grp = (k) => (AN_ST.find((x) => x[0] === k) || [])[2];
-  b.innerHTML = `<div class="tka"><div><h4>Nach Stufe</h4><span class="tk-tip-bar tka-bar">${Object.entries(A.n).map(([k, v]) => `<i style="flex:${v};background:${AN_COL[k] || '#c3cad1'}" data-tip="${esc(`${k}: ${fmt(v)}`)}"></i>`).join('')}</span>
-      <div class="an-lg">${Object.entries(A.n).map(([k, v]) => `<span><i style="background:${AN_COL[k] || '#c3cad1'}"></i>${esc(k)} <b>${fmt(v)}</b></span>`).join('')}</div>
-      <h4>Hochschulen</h4>${A.fh.slice(0, 10).map(([f, s1, w, lq]) => `<a class="tka-fh" href="#/angebote/${f}/${d.id}"><span>${signetImg(`org:${f}`, 36) || ''}${esc(anKurz(f))}</span>
-        <span class="tka-b"><i style="width:${(100 * s1 / mx).toFixed(1)}%;background:#1f5fa8" data-tip="${esc(`${anKurz(f)}: ${fmt(s1)} Studiengänge`)}"></i><i style="width:${(100 * w / mx).toFixed(1)}%;background:#8a3b8f" data-tip="${esc(`${anKurz(f)}: ${fmt(w)} Weiterbildungen und Kurse`)}"></i></span>
-        <em>${fmt(s1 + w)}</em>${lq ? `<small style="color:${tkLqCol(lq)}" data-tip="${esc(`Spezialisierung im Angebot: ${fmt(lq, 1)} (1 = so stark wie im gesamten Angebot der Hochschule)`)}">${fmt(lq, 1)}×</small>` : '<small></small>'}</a>`).join('')}
-      <p class="an-lg tka-k"><span><i style="background:#1f5fa8"></i>Studiengänge</span><span><i style="background:#8a3b8f"></i>Weiterbildung und Kurse</span></p></div>
-    <div><h4>Angebote</h4><ul class="tka-l">${tkAngMix(A.list, 12).map((z) => `<li><span class="an-st" style="background:${AN_COL[z[1]] || '#c3cad1'}">${esc(z[1])}</span><a href="${esc(z[4])}" target="_blank" rel="noopener">${esc(z[0])}</a>${signetImg(`org:${z[2]}`, 36) || `<b>${esc(anKurz(z[2]))}</b>`}
-      <small>${esc([z[3] ? z[3].replace(/^(Departement|Dipartimento|Département)\s+/, '') : '', z[6]].filter(Boolean).join(' · '))}</small></li>`).join('')}</ul>
-      <a class="tka-all" href="#/angebote/-/${d.id}">Alle ${fmt(A.total)} Angebote im Thema filtern →</a></div></div>`;
-  b.addEventListener('mousemove', (e) => { const t = e.target.closest('[data-tip]'); if (t) showTip(esc(t.dataset.tip), e); else tip.hidden = true; });
+  const A = d.ang, mx = Math.max(1, ...A.fh.map((x) => x[1] + x[2])), S = { st: '', fh: '' };
+  const dep = (z) => (z[3] ? z[3].replace(/^(Departement|Dipartimento|Département)\s+/, '') : '');
+  // same row format as the project lists: logo · stage · title with place/department · ECTS; hover = card, click = side panel
+  const li = (z) => `<li class="tka-r" data-ai="${A.list.indexOf(z)}" tabindex="0" role="button"><span class="tk-fh">${signetImg(`org:${z[2]}`, 44) || `<b>${esc(anKurz(z[2]))}</b>`}</span><span class="an-st" style="background:${AN_COL[z[1]] || '#c3cad1'}">${esc(z[1])}</span>
+      <span class="tka-t"><b>${esc(z[0])}</b><small>${esc([dep(z), z[6]].filter(Boolean).join(' · '))}</small></span><span class="tk-y">${z[9] ? `${fmt(z[9])} ECTS` : ''}</span></li>`;
+  const draw = () => {
+    const nSt = S.fh ? Object.fromEntries(Object.keys(A.n).map((k) => [k, A.list.filter((z) => z[2] === S.fh && z[1] === k).length])) : A.n;
+    const L = A.list.filter((z) => (!S.st || z[1] === S.st) && (!S.fh || z[2] === S.fh)), act = S.st || S.fh;
+    const ord = Object.fromEntries(AN_ST.map(([k], i) => [k, i]));
+    const shown = L.slice().sort((x, y) => ord[x[1]] - ord[y[1]] || x[0].localeCompare(y[0], 'de'));
+    b.innerHTML = `<div class="tka"><div><h4>Nach Stufe${S.fh ? ` · ${esc(anKurz(S.fh))}` : ''} <span class="tka-hint">Klick wählt aus</span></h4>
+        <span class="tk-tip-bar tka-bar">${Object.entries(nSt).filter(([, v]) => v).map(([k, v]) => `<i class="tka-s${S.st === k ? ' on' : ''}${S.st && S.st !== k ? ' off' : ''}" data-st="${esc(k)}" style="flex:${v};background:${AN_COL[k] || '#c3cad1'}" data-tip="${esc(`${k}: ${fmt(v)} – Klick zeigt nur diese Stufe`)}"></i>`).join('')}</span>
+        <div class="an-lg tka-lg">${Object.entries(nSt).filter(([, v]) => v).map(([k, v]) => `<button type="button" class="tka-s${S.st === k ? ' on' : ''}" data-st="${esc(k)}"><i style="background:${AN_COL[k] || '#c3cad1'}"></i>${esc(k)} <b>${fmt(v)}</b></button>`).join('')}</div>
+        <h4>Hochschulen <span class="tka-hint">Hover: Details · Klick: Angebote der Hochschule</span></h4>${A.fh.slice(0, 12).map(([f, s1, w, lq]) => `<a class="tka-fh${S.fh === f ? ' on' : ''}${S.fh && S.fh !== f ? ' off' : ''}" data-f="${f}" href="#/angebote/${f}/${d.id}"><span>${signetImg(`org:${f}`, 36) || ''}${esc(anKurz(f))}</span>
+          <span class="tka-b"><i style="width:${(100 * s1 / mx).toFixed(1)}%;background:#1f5fa8"></i><i style="width:${(100 * w / mx).toFixed(1)}%;background:#8a3b8f"></i></span>
+          <em>${fmt(s1 + w)}</em>${lq ? `<small style="color:${tkLqCol(lq)}">${fmt(lq, 1)}×</small>` : '<small></small>'}</a>`).join('')}
+        <p class="an-lg tka-k"><span><i style="background:#1f5fa8"></i>Studiengänge</span><span><i style="background:#8a3b8f"></i>Weiterbildung und Kurse</span><span class="muted">× = Spezialisierung im Angebot</span></p></div>
+      <div><h4>Angebote${act ? ` · ${esc([S.st, S.fh && anKurz(S.fh)].filter(Boolean).join(' · '))}` : ''} (${fmt(L.length)})${act ? ' <button type="button" class="tka-x">× Auswahl aufheben</button>' : ''}</h4>
+        <ul class="tka-l tka-scroll">${shown.map(li).join('') || '<li class="muted small">Keine Angebote mit dieser Auswahl.</li>'}</ul>
+        ${A.list.length < A.total ? `<p class="small muted" style="margin:4px 0 0">Liste: ${fmt(A.list.length)} von ${fmt(A.total)} Angeboten (die übrigen im Katalog).</p>` : ''}
+        <a class="tka-all" href="#/angebote/${S.fh || '-'}/${d.id}">Alle ${fmt(A.total)} Angebote im Thema filtern →</a></div></div>`;
+    b.querySelector('.tka-l li')?.closest('ul');
+  };
+  draw();
+  b.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('.tka-r')) e.target.click(); });
+  const fhTip = (f) => { const row = A.fh.find((x) => x[0] === f) || [f, 0, 0, null], L = A.list.filter((z) => z[2] === f);
+    const st = AN_ST.map(([k, c]) => [k, c, L.filter((z) => z[1] === k).length]).filter((x) => x[2]);
+    const cnt = (fn) => { const m = {}; L.forEach((z) => { const k = fn(z); if (k) m[k] = (m[k] || 0) + 1; }); return Object.entries(m).sort((x, y) => y[1] - x[1]); };
+    const deps = cnt(dep).slice(0, 5), dmx = Math.max(1, ...deps.map((x) => x[1])), orte = cnt((z) => (z[6] || '').split(/[;,]/)[0].trim()).slice(0, 4);
+    const lq = row[3];
+    return `<div class="tk-tip"><div class="tk-tip-h">${signetImg(`org:${f}`, 40) || ''}<span><b>${esc(anKurz(f))}</b> · ${esc(d.l)}</span><em>${fmt(row[1] + row[2])}</em></div>
+      <div class="tk-tip-s">${fmt(row[1])} Studiengänge · ${fmt(row[2])} Weiterbildungen und Kurse${lq ? ` · Spezialisierung ${fmt(lq, 1)}× <span style="color:${tkLqCol(lq)}">(${lq >= 1.2 ? 'stärker' : lq <= 0.8 ? 'schwächer' : 'etwa so stark'} als im gesamten Angebot der Hochschule)</span>` : ''}</div>
+      ${st.length ? `<span class="tk-tip-bar">${st.map(([, c, n]) => `<i style="flex:${n};background:${c}"></i>`).join('')}</span><div class="tk-tip-lg">${st.map(([k, c, n]) => `<span><i style="background:${c}"></i>${esc(k)} <b>${fmt(n)}</b></span>`).join('')}</div>` : ''}
+      ${deps.length ? `<div class="tk-tip-t">Departemente</div>${deps.map(([k, n]) => `<div class="tk-tip-sp"><span>${esc(k)}</span><i><b style="width:${(100 * n / dmx).toFixed(0)}%"></b></i><em>${fmt(n)}</em></div>`).join('')}` : ''}
+      ${orte.length ? `<div class="tk-tip-s">Orte: ${esc(orte.map(([k]) => k).join(', '))}</div>` : ''}
+      ${L.length ? `<div class="tk-tip-t">Beispiele</div>${tkAngMix(L, 3).map((z) => `<div class="tk-tip-s">${esc(z[1])} · ${esc(z[0])}</div>`).join('')}` : ''}
+      <div class="tk-tip-s" style="margin-top:6px;opacity:.8">Klick: nur Angebote dieser Hochschule, Seitenfenster mit ihrem ganzen Angebot</div></div>`; };
+  let D0 = null; const rowOf = (z) => D0 && (D0.rows.find((y) => y.url === z[4] && y.titel === z[0]) || D0.rows.find((y) => y.url === z[4] && y.org === z[2]));
+  const offTip = (z) => { const r = rowOf(z), t = r && AN_TXT[r.org]?.[r.id];
+    if (r && !AN_TXT[r.org]) fetch(`data/angebote/${r.org}.json`).then((x) => x.json()).then((v) => { AN_TXT[r.org] = v; }).catch(() => { AN_TXT[r.org] = {}; });
+    const facts = [['Hochschule', anKurz(z[2])], ['Departement', z[3] || ''], ['Ort', z[6] || r?.ort || ''], ['Sprache', (r?.spr || z[7] || []).map((x) => AN_LANG[x] || x).join(', ')],
+      ['Form', (r?.form || []).join(', ')], ['Zeit', (r?.zeit || []).join(', ')], ['Umfang', [z[9] ? `${fmt(z[9])} ECTS` : '', t?.[3] && !/^\d+$/.test(t[3]) ? t[3] : ''].filter(Boolean).join(' · ')],
+      ['Kosten', t?.[11] || t?.[4] || (r?.chf ? `CHF ${fmt(r.chf)}` : '')], ['Start', (t?.[8] || []).find((x) => x[0] === 'start')?.[1] || '']].filter((x) => x[1]);
+    const ab = (t?.[0] || '').slice(0, 260);
+    return `<div class="tk-tip"><div class="tk-tip-h">${signetImg(`org:${z[2]}`, 40) || ''}<span><b>${esc(z[0])}</b></span><em><span class="an-st" style="background:${AN_COL[z[1]] || '#c3cad1'}">${esc(z[1])}</span></em></div>
+      <div class="tka-tf">${facts.map(([k, v]) => `<span>${esc(k)}</span><b>${esc(v)}</b>`).join('')}</div>
+      ${ab ? `<div class="tk-tip-s" style="margin-top:6px">${esc(ab)}${ab.length >= 260 ? ' …' : ''}</div>` : ''}
+      ${(t?.[9] || []).length ? `<div class="tk-tip-s">Leitung und Dozierende: ${fmt(t[9].length)}</div>` : ''}
+      <div class="tk-tip-s" style="margin-top:6px;opacity:.8">Klick: Seitenfenster mit allen Angaben</div></div>`; };
+  b.addEventListener('mousemove', (e) => { const h = e.target.closest('.tka-fh'); if (h) { showTip(fhTip(h.dataset.f), e); return; }
+    const r = e.target.closest('.tka-r'); if (r) { if (!D0) anLoad().then((v) => { D0 = v; }); showTip(offTip(A.list[+r.dataset.ai]), e); return; }
+    const t = e.target.closest('[data-tip]'); if (t) showTip(esc(t.dataset.tip), e); else tip.hidden = true; });
   b.addEventListener('mouseleave', () => { tip.hidden = true; });
+  b.addEventListener('click', async (e) => {
+    const s2 = e.target.closest('.tka-s'), x = e.target.closest('.tka-x');
+    if (s2) { S.st = S.st === s2.dataset.st ? '' : s2.dataset.st; draw(); return; }
+    if (x) { S.st = ''; S.fh = ''; draw(); return; }
+    if (e.metaKey || e.ctrlKey) return;
+    const a = e.target.closest('.tka-r'), h = e.target.closest('.tka-fh'); if (!a && !h) return; e.preventDefault(); tip.hidden = true;
+    const D = D0 = await anLoad();
+    if (a) { const z = A.list[+a.dataset.ai], r = rowOf(z);
+      if (r) { b.querySelectorAll('.tka-l li.sel').forEach((y) => y.classList.remove('sel')); a.classList.add('sel'); anOpen(D, r, a); } else if (z[4]) window.open(z[4], '_blank', 'noopener'); }
+    else { const f = h.dataset.f; S.fh = S.fh === f ? '' : f; draw(); if (S.fh) anOrgOpen(D, f, () => { location.hash = `#/angebote/${f}/${d.id}`; }, b.querySelector(`.tka-fh[data-f="${f}"]`)); } });
 }
 function tkYears(b, d) {
   b.classList.add('hover-zone');
@@ -3502,7 +3581,7 @@ function tkCellOpen(d, f, i, from, lvl) {
   const seen = new Set(), exU = ex.filter((x) => (seen.has(x[0]) ? false : seen.add(x[0]))).slice(0, 8);
   const units = [...(d.deps || []), ...(d.insts || [])].filter((u) => u.fh === f.f).sort((a, c) => c.n - a.n).slice(0, 8), umx = Math.max(1, ...units.map((u) => u.n));
   const pmx = Math.max(1, ...f.per);
-  body.innerHTML = `<p class="eyebrow">Thema · Fachhochschule · Zeitraum</p>
+  body.innerHTML = `<p class="eyebrow">Hochschule im Thema · Zeitraum</p>
     <div class="pd-h">${signetImg(`org:${f.f}`, 48) || ''}<h2 id="drawer-h">${esc(f.k)} · ${esc(d.l)}</h2></div>
     <p class="pmeta"><span class="pm-c">${esc(d.per[i])}</span>${f.lq != null ? `<span class="pm-c ${f.lq >= 1.3 ? 'on' : ''}">Spezialisierung ${fmt(f.lq, 2)}</span>` : ''}</p>
     <div class="pd-k"><span><b>${fmt(n)}</b>Objekte</span><span><b>${fmt(proj)}</b>Projekte</span><span><b>${fmt(100 * n / Math.max(1, all))} %</b>Anteil im Thema</span><span><b>${fmt(f.n)}</b>seit 2000</span></div>
@@ -3557,7 +3636,7 @@ function tkKids(b, d, byId) {
 }
 function tkItems(b, d) {
   const tabs = [['newest', 'Neueste Projekte'], ['big', 'Grösste Projekte'], ['pubs', 'Neueste Publikationen']].filter(([k]) => d[k]?.length);
-  const row = (z, i, k) => `<li data-k="${k}" data-i="${i}"><span class="tk-y">${z[1] || ''}</span><span class="tk-src" style="--c:${(PKSRC.find((s) => s[0] === z[2]) || [, '#5b6b2f'])[1]}">${esc(z[2] === 'repo' ? 'Publikation' : z[2])}</span><span class="tk-ti">${esc(z[0])}</span><span class="tk-fh">${signetImg(`org:${z[6]}`, 44) || esc(z[6] || '')}</span><span class="tk-chf">${z[7] ? (z[7] >= 1e6 ? `${fmt(z[7] / 1e6, 2)} Mio.` : `${fmt(Math.round(z[7] / 1e3))}'000`) : ''}</span></li>`;
+  const row = (z, i, k) => `<li data-k="${k}" data-i="${i}"><span class="tk-fh">${signetImg(`org:${z[6]}`, 44) || esc(z[6] || '')}</span><span class="tk-y">${z[1] || ''}</span><span class="tk-src" style="--c:${(PKSRC.find((s) => s[0] === z[2]) || [, '#5b6b2f'])[1]}">${esc(z[2] === 'repo' ? 'Publikation' : z[2])}</span><span class="tk-ti">${esc(z[0])}</span><span class="tk-chf">${z[7] ? (z[7] >= 1e6 ? `${fmt(z[7] / 1e6, 2)} Mio.` : `${fmt(Math.round(z[7] / 1e3))}'000`) : ''}</span></li>`;
   b.innerHTML = `<div class="tk-tabs" role="tablist">${tabs.map(([k, l], i) => `<button type="button" role="tab" data-t="${k}" aria-selected="${!i}">${l}</button>`).join('')}</div><ul class="tk-it"></ul>`;
   const ul = $('.tk-it', b), show = (k) => { ul.innerHTML = d[k].map((z, i) => row(z, i, k)).join(''); b.querySelectorAll('.tk-tabs button').forEach((x) => x.setAttribute('aria-selected', x.dataset.t === k)); };
   b.querySelector('.tk-tabs').onclick = (e) => { const t = e.target.closest('button'); if (t) show(t.dataset.t); };

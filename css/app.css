@@ -1286,7 +1286,7 @@ a.pk-person { color: inherit; text-decoration: underline dotted; text-underline-
 .tk-ti { color: #1b2a3a; } .tk-fh { text-align: center; font-size: .7rem; } .tk-chf { text-align: right; font-variant-numeric: tabular-nums; color: #55626e; font-size: .74rem; }
 @media (max-width: 700px) { .tk-it li { grid-template-columns: 34px 1fr 50px; } .tk-it .tk-src, .tk-it .tk-chf { display: none; } }
 .tk-un { flex-wrap: nowrap; align-items: flex-start; } .tk-un .signet { flex: none; margin-top: 3px; width: 16px; height: auto; } .tk-un > span.tk-unl { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
-.tk-it li { grid-template-columns: 40px 86px 1fr 70px 80px; } .tk-fh { display: flex; justify-content: center; } .tk-fh .signet { width: 44px; height: 22px; object-fit: contain; }
+.tk-it li { grid-template-columns: 52px 40px 86px 1fr 80px; } .tk-it .tk-fh { justify-content: flex-start; } .tk-fh { display: flex; justify-content: center; } .tk-fh .signet { width: 44px; height: 22px; object-fit: contain; }
 .tk-un .signet { width: 32px; height: 16px; object-fit: contain; margin-top: 1px; } .tk-hm tbody th .signet { width: 32px; height: 16px; object-fit: contain; }
 @media (max-width: 700px) { .tk-it li { grid-template-columns: 34px 1fr 54px; } }
 .tk-cell { cursor: default; } .tk-cell:hover { outline: 2px solid #1b2a3a; outline-offset: -1px; }
@@ -1543,3 +1543,23 @@ a.pk-person { color: inherit; text-decoration: underline dotted; text-underline-
 .tkc-p i { display: block; min-height: 2px; background: #b9cde4; border-radius: 3px 3px 0 0; } .tkc-p.on i { background: #1f5fa8; } .tkc-p span { font-size: .62rem; color: #6b7782; } .tkc-p.on span { color: #1b2a3a; font-weight: 700; } .tkc-p:disabled { cursor: default; opacity: .5; }
 .tkc-ex { list-style: none; margin: 4px 0; padding: 0; } .tkc-ex li { padding: 5px 0; border-bottom: 1px solid #eef1f4; font-size: .82rem; line-height: 1.35; }
 .tkc-k { display: inline-block; font-size: .6rem; text-transform: uppercase; letter-spacing: .04em; color: #fff; background: var(--c); border-radius: 4px; padding: 0 5px; margin-right: 6px; vertical-align: 1px; }
+/* topic context panel */
+.tkp-ctx { margin: 8px 0 4px; padding: 6px 9px; background: #f3eef6; border-left: 3px solid #8a4f9e; border-radius: 6px; font-size: .78rem; color: #33414d; }
+.sp.cmp .tkp-ctx { display: block; }
+.tkp-sp { display: flex; align-items: flex-end; gap: 2px; height: 46px; } .tkp-sp i { flex: 1; min-height: 1px; background: #a98bbd; border-radius: 2px 2px 0 0; }
+.tkq-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; } .tkq-chips span, .tkq-chips a { font-size: .72rem; padding: 2px 8px; border: 1px solid #e0d6e6; border-radius: 10px; background: #faf7fc; color: #33414d; text-decoration: none; } .tkq-chips i { font-style: normal; color: #8b97a1; }
+.tkp-nav { display: flex; flex-wrap: wrap; gap: 6px; } .tkp-nav button { border: 1px solid #d5dbe0; background: #fff; border-radius: 14px; padding: 3px 10px; font: inherit; font-size: .76rem; cursor: pointer; } .tkp-nav button:hover { border-color: #8a4f9e; color: #8a4f9e; }
+.tka-l li.sel { background: #e6eef8; border-radius: 6px; }
+/* topic offers: selectable stage and FH */
+.tka-hint { font-weight: 400; text-transform: none; letter-spacing: 0; color: #8b97a1; font-size: .68rem; margin-left: 6px; }
+.tka-bar i.tka-s { cursor: pointer; transition: opacity .2s; } .tka-bar i.off { opacity: .25; } .tka-bar i.on { box-shadow: inset 0 0 0 2px #1b2a3a; }
+.tka-lg button { border: 1px solid transparent; background: none; font: inherit; padding: 1px 5px; border-radius: 9px; cursor: pointer; color: inherit; } .tka-lg button:hover { border-color: #d5dbe0; } .tka-lg button.on { border-color: #1b2a3a; background: #fff; font-weight: 600; }
+.tka-fh.off { opacity: .45; } .tka-fh.on { background: #eef3f9; box-shadow: inset 3px 0 0 #1f5fa8; border-radius: 6px; }
+.tka-scroll { max-height: 440px; overflow-y: auto; padding-right: 4px; border-top: 1px solid #e6ebef; border-bottom: 1px solid #e6ebef; overscroll-behavior: contain; }
+.tka-x { border: 0; background: none; color: #8d2f50; font: inherit; font-size: .72rem; text-transform: none; letter-spacing: 0; cursor: pointer; margin-left: 6px; }
+.tka-l .tka-r { display: grid; grid-template-columns: 44px 68px minmax(0, 1fr) 56px; gap: 8px; align-items: center; padding: 3px 4px; min-height: 0; border-bottom: 1px solid #eef1f4; cursor: pointer; border-radius: 6px; }
+.tka-l .tka-r:hover { background: #f3f6fb; } .tka-l .tka-r.sel { background: #e6eef8; box-shadow: inset 3px 0 0 #3d6fb0; }
+.tka-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .8rem; line-height: 1.35; } .tka-t b { font-weight: 600; } .tka-t small { color: #6b7782; font-size: .7rem; margin-left: 6px; }
+.tka-r .an-st { font-size: .62rem; padding: 1px 4px; } .tka-r .tk-fh .signet { width: 40px; height: 18px; }
+.tka-r .tk-y { text-align: right; font-size: .72rem; } .tka-r .an-st { text-align: center; }
+.tka-tf { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin-top: 6px; font-size: .74rem; } .tka-tf span { opacity: .7; } .tka-tf b { font-weight: 500; }
