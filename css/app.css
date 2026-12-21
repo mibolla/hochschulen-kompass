@@ -1846,3 +1846,18 @@ html.gs-on .st-fh { top: 100px; } html.gs-on #tk-d { scroll-margin-top: 120px; }
 .tk-tt.dk { color: #dfe6ec; } .tk-tt.dk small, .tk-tt.dk .muted { color: #9aa6b1; } .tk-tt.dk { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; }
 .tk-tt.dk small { display: none; } .tk-tt.dk span { white-space: nowrap; } .tk-tt.dk span:last-child::after { content: "Anteil, kein Verlauf"; font-size: .62rem; color: #9aa6b1; margin-left: 3px; }
 .tk-unb { all: unset; cursor: pointer; color: #1f5fa8; text-decoration: underline; text-decoration-color: #c4d3e4; text-underline-offset: 2px; } .tk-unb:hover { text-decoration-color: currentColor; } .tk-unf { display: inline-flex; }
+/* lean unit path in person views: indented tree instead of boxes (FH › Departement › Institut › CC) */
+.pv-steps, .sp .pe-card .pv-steps { flex-direction: column; flex-wrap: nowrap; gap: 1px; margin: 10px 0 10px; }
+.pv-steps li { position: relative; } .pv-steps li:not(:last-child)::after { content: none; }
+.pv-steps li:nth-child(2) { padding-left: 14px; } .pv-steps li:nth-child(3) { padding-left: 28px; } .pv-steps li:nth-child(4) { padding-left: 42px; }
+.pv-steps li:not(:first-child)::before { content: ''; position: absolute; left: calc(var(--ind, 0px) + 4px); top: -2px; width: 7px; height: 15px; border-left: 1.5px solid #ddd2bd; border-bottom: 1.5px solid #ddd2bd; border-bottom-left-radius: 4px; }
+.pv-steps li:nth-child(2) { --ind: 0px; } .pv-steps li:nth-child(3) { --ind: 14px; } .pv-steps li:nth-child(4) { --ind: 28px; }
+.pv-steps .pv-u { border: 0; background: none; padding: 3px 6px 3px 4px; border-radius: 7px; max-width: none; gap: 7px; }
+.pv-steps .pv-u:hover, .pv-steps .pv-u:focus-visible { background: #f8f3e8; box-shadow: none; transform: none; }
+.pv-steps .pv-u .pkc-ic { width: 20px; height: 20px; padding: 3px; border-radius: 6px; flex: none; }
+.pv-steps .pv-u small { display: inline; font-size: .58rem; margin-right: 5px; } .pv-steps .pv-u b { display: inline; font-size: .8rem; font-weight: 600; line-height: 1.3; }
+.pv-steps .pv-u > svg:last-child, .pv-steps .pv-u .pv-go { opacity: 0; } .pv-steps .pv-u:hover > svg:last-child { opacity: .6; }
+/* key figures: three narrow tiles */
+.pv-ks, .sp .pe-card .pv-ks { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.pv-ks .pv-k, .sp .pe-card .pv-k { padding: 6px 8px; gap: 6px; border-radius: 8px; } .pv-ks .pv-k > .pkc-ic { width: 15px; height: 15px; }
+.pv-ks .pv-k b, .sp .pe-card .pv-k b { font-size: .88rem; line-height: 1.2; } .pv-ks .pv-k small { font-size: .64rem; }
