@@ -1655,3 +1655,8 @@ body.sp-on #main .wrap:not(.wrap .wrap), body.sp-on .topbar-in { margin-left: ma
 .sp .pkw { margin: 6px 0 0; }
 .sp .dbody > p.pj-fl { font-size: .74rem !important; line-height: 1.4 !important; margin: 4px 0 2px !important; }
 .sp .pj-lead, .sp .pj-lead .small { font-size: .78rem !important; }
+#sstack[data-n="4"] .sp.cmp { max-height: 17%; }
+.pe-l a { color: inherit; text-decoration: none; } .pe-l a:hover { text-decoration: underline; }
+#sstack[data-n="4"] .sp.cmp .pd-k, #sstack[data-n="4"] .sp.cmp .pmeta, #sstack[data-n="4"] .sp.cmp .tkp-ctx, #sstack[data-n="4"] .sp.cmp .pd-flt { display: none !important; }
+#sstack[data-n="4"] .sp.cmp { max-height: none; padding-top: 8px; padding-bottom: 8px; } #sstack[data-n="4"] .sp.cmp::after { display: none; }
+#sstack[data-n="4"] .sp.cmp h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

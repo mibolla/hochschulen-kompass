@@ -831,7 +831,7 @@ function drawer(level) {
   // a context panel (e.g. the selected topic) stays at level 1: clicks on the page below it open at level 2
   const inSp = spClick?.closest?.('.sp'), ctx = SP.el.querySelector('.sp[data-l="1"]')?._ctx;
   const from = SP.lvl || (inSp ? +inSp.dataset.l + 1 : ctx ? 2 : 1);
-  const L = Math.min(3, level || from); SP.lvl = 0;
+  const L = Math.min(4, level || from); SP.lvl = 0;
   spClose(L + 1);
   let d = SP.el.querySelector(`.sp[data-l="${L}"]`);
   if (!d) {
@@ -1565,12 +1565,44 @@ async function openPersonProject(z, fh, li) {
   } catch { /* fall back to the source page */ }
   ext();
 }
-async function pagePersons(fh, key) {
+async function pxLoad() {
   if (!PX) {
     const d = await fetch('data/personen/index.json').then((r) => r.json());
     // [key, fh, name, dep_id, dep, inst, cc, nProj, nAramis, profil, campus, seit]
     PX = { stand: d.stand, P: d.p.map((p) => ({ k: p[0], fh: p[1], name: p[2] || '', dep_id: p[3], dep: p[4], inst: p[5], cc: p[6], n: p[7], nA: p[8], prof: p[9], campus: p[10], seit: p[11], s: `${p[2] || ''} ${p[5] || ''} ${p[6] || ''}`.toLowerCase() })) };
   }
+  return PX;
+}
+// person side panel (M-11, P-09: name, function, unit, profile link, projects – nothing else)
+async function personDrawer(f, k, from) {
+  const d = drawer(), body = $('.dbody', d); d._from = from; d._partner = null; tip.hidden = true;
+  body.innerHTML = '<p class="eyebrow">Person</p><p class="muted small">Lädt …</p>'; d.hidden = false;
+  await pxLoad(); PXF[f] ??= await fetch(`data/personen/${f}.json`).then((r) => r.json()).catch(() => ({ p: {}, pr: [] }));
+  const p = PX.P.find((x) => x.fh === f && x.k === k), x = PXF[f].p[k], PR = PXF[f].pr;
+  if (!p || !x) { body.innerHTML = '<p class="eyebrow">Person</p><p class="muted">Keine Angaben in den Daten.</p>'; return; }
+  const [, , , fn, , seit, , von, bis, url, LL] = x;
+  const RG = (r) => (/leitung|gesuchsteller/i.test(r || '') ? 'Leitung' : /kontakt/i.test(r || '') ? 'Kontakt' : 'Mitarbeit');
+  const L = (LL || []).map((l) => ({ pr: PR[l[0]], r: RG(l[1]) })).filter((l) => l.pr).sort((a, b) => (+b.pr[1] || 0) - (+a.pr[1] || 0));
+  const ys = L.map((l) => +l.pr[1]).filter(Boolean), nL = L.filter((l) => l.r === 'Leitung').length;
+  const unit = [p.dep, p.inst, p.cc].filter(Boolean);
+  body.innerHTML = `<p class="eyebrow">Person <span>· ${esc(orgById(`org:${f}`)?.kurz || f)}</span></p>
+    <div class="pd-h">${signetImg(`org:${f}`, 24) || ''}<h2 id="drawer-h">${esc(p.name)}</h2></div>
+    <p class="pd-reg">${esc(fn || 'Funktion nicht angegeben')}${unit.length ? `<br>${esc(unit.join(' › '))}` : ''}</p>
+    <div class="pd-k sp-keep"><span><b>${fmt(L.length)}</b>Projekte</span>${nL ? `<span><b>${fmt(nL)}</b>als Leitung</span>` : ''}<span><b>${von ? `${von}${bis && bis !== von ? `–${String(bis).slice(2)}` : ''}` : '–'}</b>belegt</span>${seit ? `<span><b>${seit}</b>an der FH seit</span>` : ''}
+      ${url ? `<a class="pd-prof sp-go" href="${esc(url)}" target="_blank" rel="noopener" title="Offizielles Profil auf der Website der Hochschule">Profil ↗</a>` : ''}</div>
+    ${L.length ? `<h3 class="an-h3">Projekte <span class="sp-n">${fmt(L.length)}</span></h3>
+      <ul class="pd-pl pe-l">${L.slice(0, 60).map((l) => `<li><span class="pd-y">${esc(l.pr[1] || '–')}</span><div><b>${l.pr[3] ? `<a href="${esc(l.pr[3])}" target="_blank" rel="noopener">${esc(l.pr[0] || '(ohne Titel)')}</a>` : esc(l.pr[0] || '(ohne Titel)')}</b><span class="pd-m"><span>${esc(l.r)}</span><span>${esc(l.pr[2] || '')}</span></span></div></li>`).join('')}</ul>
+      ${L.length > 60 ? `<p class="small muted">… und ${fmt(L.length - 60)} weitere auf der Personenseite</p>` : ''}` : '<p class="small muted">Keine Projekte verknüpft.</p>'}
+    <p class="pd-go" style="margin:10px 0 0"><a class="pd-prof sp-go" href="#/personen/${f}/${encodeURIComponent(k)}">Personenseite mit Zeitachse →</a></p>
+    <p class="srcline">Name, Funktion und Einheit laut offiziellem Profil der Hochschule; Projekte aus ARAMIS, SNF, EU und FH-Seiten (P-09: keine Kontaktdaten).</p>`;
+  if (ys.length) $('.dclose', d).focus({ preventScroll: true, focusVisible: false });
+}
+document.addEventListener('click', (e) => { const a = e.target.closest('a[href^="#/personen/"]'); if (!a || a.classList.contains('sp-go') || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  if (location.hash.startsWith('#/personen') && !a.closest('.sp')) return; // on the persons page itself the page shows the person
+  const [f, ...rest] = a.getAttribute('href').slice('#/personen/'.length).split('/'); if (!f || !rest.length) return;
+  e.preventDefault(); e.stopPropagation(); personDrawer(f, decodeURIComponent(rest.join('/')), a); }, true);
+async function pagePersons(fh, key) {
+  await pxLoad();
   const P = PX.P, pct = (a, b) => (b ? `${Math.round(100 * a / b)} %` : '–');
   const fhs = [...new Set(P.map((p) => p.fh))].sort((a, b) => P.filter((p) => p.fh === b).length - P.filter((p) => p.fh === a).length);
   const nL = P.reduce((a, p) => a + p.n, 0);
