@@ -3767,8 +3767,8 @@ function tkTopicPanel(d, byId) {
     <p class="pmeta"><span class="pm-c">Rang ${d.rang[0]} von ${d.rang[1]}</span>${d.m != null ? `<span class="pm-c ${d.m > 0.2 ? 'on' : ''}">Trend ${d.m >= 0 ? '+' : '−'}${fmt(Math.abs(d.m) * 100)} %</span>` : ''}</p>
     <div class="pd-k"><span><b>${fmt(typ.Projekt || 0)}</b>Projekte</span><span><b>${fmt(typ.Publikation || 0)}</b>Publikationen</span><span><b>${fmt(typ.Abschlussarbeit || 0)}</b>Abschlussarbeiten</span><span><b>${chf ? `${fmt(chf / 1e6, chf >= 1e8 ? 0 : 1)} Mio.` : '–'}</b>CHF bewilligt</span></div>
     <p class="sp-keep tkp-ctx">Diese Seite zeigt das Thema <b>${esc(d.l)}</b>. Was Sie darunter anklicken, öffnet sich unter diesem Fenster.</p>
-    <h3 class="an-h3">Anteil an allen FH-Projekten</h3>
-    <div class="tkp-sp">${sp.map((v, i) => `<i style="height:${(100 * v / smx).toFixed(0)}%" title="${d.jahre[i]}: ${fmt(100 * v, 2)} %"></i>`).join('')}</div><p class="small muted" style="margin:2px 0 0">${d.jahre[0]}–${d.jahre.at(-1)}</p>
+    <h3 class="an-h3">Anteil an allen FH-Projekten</h3><p class="small muted" style="margin:-2px 0 4px">gleitender Dreijahresschnitt – wächst das Thema schneller als die Forschung insgesamt?</p>
+    <div class="tkp-share">${sp.length ? '' : '<p class="small muted">Keine Zeitreihe.</p>'}</div>
     <h3 class="an-h3">Fachhochschulen</h3><div class="an-pb">${fhs.map((f) => `<div class="tk-tip-sp"><span>${signetImg(`org:${f.f}`, 24) || ''} ${esc(f.k)}</span><i><b style="width:${(100 * f.n / fmx).toFixed(0)}%"></b></i><em>${fmt(f.n)}</em></div>`).join('')}</div>
     ${fund.length ? `<h3 class="an-h3">Geldgeber (Projekte)</h3><div class="an-pb">${fund.map(([k, v]) => `<div class="tk-tip-sp"><span>${esc(k)}</span><i><b style="width:${(100 * v / gmx).toFixed(0)}%;background:#2f7a6e"></b></i><em>${fmt(v)}</em></div>`).join('')}</div>` : ''}
     ${d.partners?.length ? `<h3 class="an-h3">Häufigste Partner</h3><div class="tkq-chips">${d.partners.slice(0, 8).map(([n, k]) => partChip(n, ` <i>${fmt(k)}</i>`)).join('')}</div>` : ''}
@@ -3777,6 +3777,7 @@ function tkTopicPanel(d, byId) {
     ${d.ang?.total ? `<h3 class="an-h3">Studium und Weiterbildung</h3><p class="small">${fmt(d.ang.total)} Angebote an Fachhochschulen behandeln das Thema.</p>` : ''}
     ${sec.length ? `<h3 class="an-h3">Auf dieser Seite</h3><p class="tkp-nav">${sec.map(([id, l]) => `<button type="button" data-go="${id}">${esc(l)} ↓</button>`).join('')}</p>` : ''}
     <p class="srcline">Ontologie (ADR-014), Zuordnung mit Konfidenz ≥ 0.7; Quellen: ARAMIS, SNF, CORDIS, Websites und Repositorien der FH, Studienangebote.</p>`;
+  if (sp.length) tkShare(body.querySelector('.tkp-share'), d);  // same chart as the page card
   body.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => document.getElementById(b.dataset.go)?.scrollIntoView({ behavior: 'smooth', block: 'start' })));
 }
 function tkAng(b, d) {
@@ -3870,7 +3871,7 @@ function tkShare(b, d) {
   b.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="tk-ch" role="img" aria-label="Anteil an allen Projekten">
     <rect x="${x(ia)}" y="${T0}" width="${x(ia + 5) - x(ia)}" height="${H - T0 - B}" class="tk-pa"/><rect x="${x(ib)}" y="${T0}" width="${x(Math.min(xs.length - 1, ib + 5)) - x(ib)}" height="${H - T0 - B}" class="tk-pb"/>
     <text class="ax" x="${x(ia + 2.5)}" y="${T0 + 10}" text-anchor="middle">2015–19</text><text class="ax" x="${x(ib + 2.5)}" y="${T0 + 10}" text-anchor="middle">2020–24</text>
-    ${tk.map((u) => `<line class="gr" x1="${L}" x2="${W}" y1="${y(u).toFixed(1)}" y2="${y(u).toFixed(1)}"/><text class="ax" x="${L - 6}" y="${(y(u) + 3.5).toFixed(1)}" text-anchor="end">${fmt(u, top < 2 ? 1 : 0)} %</text>`).join('')}
+    ${tk.map((u) => `<line class="gr" x1="${L}" x2="${W}" y1="${y(u).toFixed(1)}" y2="${y(u).toFixed(1)}"/><text class="ax" x="${L - 6}" y="${(y(u) + 3.5).toFixed(1)}" text-anchor="end">${fmt(u, tk.some((t) => t % 1) ? 1 : 0)} %</text>`).join('')}
     <path d="${area}" class="tk-sa" style="fill:${tkCol(d.m)}"/><path d="${pth}" class="tk-sl" style="stroke:${tkCol(d.m)}"/>
     ${xs.map((yy, i) => ((yy % 5 === 0 && i < xs.length - 3) || i === xs.length - 1 ? `<text class="ax" x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${yy}</text>` : '')).join('')}
     ${xs.map((yy, i) => `<circle class="tk-sp" cx="${x(i).toFixed(1)}" cy="${y(v[i]).toFixed(1)}" r="9" data-i="${i}"/>`).join('')}</svg>
