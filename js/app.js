@@ -2142,7 +2142,7 @@ function pdWith(o, ps, fh) {
   const TY = { Firma: 'Firma', 'Hochschule/Forschung': 'Hochschule', Andere: 'Organisation' };
   return `<div class="pd-with"><div><h3 class="an-h3">Mit welchen Fachhochschulen?</h3>
       <div class="pa-bars pd-bars">${fl.map(([f, n]) => `<a class="pa-br${fh === f ? ' on' : ''}" href="#/org/${short(f)}" title="${esc(orgById(f)?.kurz || f)}: ${n} ${n === 1 ? 'Projekt' : 'Projekte'}"><span>${signetImg(f, 18) || esc(orgById(f)?.kurz || f)}</span><i style="width:${(100 * n / mx).toFixed(1)}%"></i><b>${n}</b></a>`).join('')}</div></div>
-    ${co.length ? `<div><h3 class="an-h3">Mit welchen weiteren Partnern?</h3><ul class="pd-co">${co.slice(0, 8).map(([x, n]) => `<li><a href="#/partner/${encodeURIComponent(x.id)}" title="${esc(x.n)} · ${esc(TY[x.t] || '')}${x.ort ? ` · ${esc(x.ort)}` : ''}">${lg(x)}<span>${esc(x.n)}</span><b>${n}</b></a></li>`).join('')}</ul>${co.length > 8 ? `<p class="small muted">${fmt(co.length - 8)} weitere im Firmenprofil</p>` : ''}</div>` : ''}</div>`;
+    ${co.length ? `<div><h3 class="an-h3">Mit welchen weiteren Partnern?</h3><ul class="pd-co">${co.slice(0, 8).map(([x, n]) => `<li><a href="#/partner/${encodeURIComponent(x.id)}" title="${esc(x.n)} · ${esc(TY[x.t] || '')}${x.ort ? ` · ${esc(x.ort)}` : ''}">${lg(x)}<span>${esc(x.n.replace(/&amp;/g, "&"))}</span><b>${n}</b></a></li>`).join('')}</ul>${co.length > 8 ? `<p class="small muted">${fmt(co.length - 8)} weitere im Firmenprofil</p>` : ''}</div>` : ''}</div>`;
 }
 
 // logo box inside a unit circle (r = 1) from the aspect ratio: square logos ≈ 85 % of the diameter, wide logos as tall as
@@ -2212,7 +2212,7 @@ function pmFB(b) {
   return 'andere';
 }
 // flt: FH id (string) or { fh, fb, fbl, y0 } from the map; with a filter only the matching projects, «alle zeigen» shows all
-function paDrawer(o, PR, from, flt, showAll = false) {
+function paDrawer(o, PR, from, flt, showAll = false, stack = []) {
   const f = typeof flt === 'string' || !flt ? { fh: flt || null } : flt, fh = f.fh;
   const d = drawer(), body = $('.dbody', d);
   document.querySelector('div.pkc[role=tooltip]')?.setAttribute('hidden', '');
@@ -2225,20 +2225,28 @@ function paDrawer(o, PR, from, flt, showAll = false) {
   const ini = esc((o.n || '?').replace(/^[^A-Za-zÀ-ÿ]+/, '').slice(0, 2));
   const head = o.logo ? `<img class="pa-logo${o.logo_hell ? ' dark' : ''}" src="${esc(o.logo)}" alt="" style="max-height:48px;max-width:150px">` : `<span class="pa-ini" style="width:48px;height:48px;font-size:1rem">${ini}</span>`;
   const fhs = (ids) => ids.map((x) => (orgById(x) ? `<span title="${esc(orgById(x).kurz)}">${signetImg(x, 22) || esc(orgById(x).kurz)}</span>` : '')).join('');
-  body.innerHTML = `<p class="eyebrow">${o.t === 'Firma' ? 'Partnerfirma' : o.t === 'Hochschule/Forschung' ? 'Hochschule / Forschung' : 'Partnerorganisation'}${o.ort ? ` · ${esc(o.ort)}${o.kt && !o.ort.endsWith(' ' + o.kt) ? ` ${esc(o.kt)}` : ''}` : ''}</p>
+  body.innerHTML = `${stack.length ? `<button type="button" class="pd-back">← ${esc(stack.at(-1).n)}</button>` : ''}<p class="eyebrow">${o.t === 'Firma' ? 'Partnerfirma' : o.t === 'Hochschule/Forschung' ? 'Hochschule / Forschung' : 'Partnerorganisation'}${o.ort ? ` · ${esc(o.ort)}${o.kt && !o.ort.endsWith(' ' + o.kt) ? ` ${esc(o.kt)}` : ''}` : ''}</p>
     <div class="pd-h">${head}<h2 id="drawer-h">${esc(o.n)}</h2></div>
-    <p class="small muted pd-reg">${esc([o.rf, o.uid ? `UID ${o.uid.replace(/^CHE(\d{3})(\d{3})(\d{3})$/, 'CHE-$1.$2.$3')}` : ''].filter(Boolean).join(' · '))}${o.uid ? ` · <a href="https://www.zefix.ch/de/search/entity/list?name=${o.uid.replace(/^CHE(\d{3})(\d{3})(\d{3})$/, 'CHE-$1.$2.$3')}&amp;searchType=exact" target="_blank" rel="noopener" title="Eintrag im Handelsregister (Zefix)">Handelsregister ↗</a> · <a href="https://www.uid.admin.ch/Detail.aspx?uid_id=${esc(o.uid)}" target="_blank" rel="noopener" title="Eintrag im UID-Register (BFS)">UID-Register ↗</a>` : ''}</p>
+    <p class="small muted pd-reg">${esc([o.rf, o.uid ? `UID ${o.uid.replace(/^CHE(\d{3})(\d{3})(\d{3})$/, 'CHE-$1.$2.$3')}` : ''].filter(Boolean).join(' · '))}${o.uid ? ` · <a href="https://www.zefix.ch/de/search/entity/list?name=${o.uid.replace(/^CHE(\d{3})(\d{3})(\d{3})$/, 'CHE-$1.$2.$3')}&amp;searchType=exact" target="_blank" rel="noopener" title="Eintrag im Handelsregister (Zefix)">Handelsregister ↗</a> · <a href="https://www.uid.admin.ch/Detail.aspx?uid_id=${esc(o.uid)}" target="_blank" rel="noopener" title="Eintrag im UID-Register (BFS)">UID-Register ↗</a>` : ''}${o.web ? ` · <a href="${esc(o.web)}" target="_blank" rel="noopener" title="Website (${esc(o.web_q || '')})">${esc(o.web.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))} ↗</a>` : ''}</p>
     ${active ? `<p class="pd-flt">${showAll || !sel.length ? `Alle ${fmt(all.length)} Projekte · <button type="button" data-all="0">nur ${fmt(sel.length)} ${fdesc}</button>` : `${fmt(sel.length)} von ${fmt(all.length)} Projekten ${fdesc} · <button type="button" data-all="1">alle zeigen</button>`}</p>` : ''}
     <div class="pd-k"><span><b>${fmt(ps.length)}</b>${ps.length === 1 ? 'Projekt' : 'Projekte'} mit FH</span><span><b>${fmt(nfh)}</b>${nfh === 1 ? 'Fachhochschule' : 'Fachhochschulen'}</span>${sum ? `<span><b>${chfR(sum).replace('CHF ', '')}</b>CHF bewilligt</span>` : ''}</div>
     ${pdYears(all, active ? hit : null, fdesc)}
     <p class="pd-go"><a class="btn" href="#/partner/${encodeURIComponent(o.id)}">${o.t === 'Firma' ? 'Firmenprofil' : 'Profil'} öffnen →</a></p>
+    ${(() => { const gg = {}; ps.forEach((q) => { const g = q[6] || 'unbekannt'; gg[g] = (gg[g] || 0) + 1; });
+      const GC = ['#3d7bbf', '#d07a35', '#8a5cc4', '#2f8a57', '#7d8790'], gl = Object.entries(gg).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      return gl.length ? `<div class="pd-gg"><h3 class="an-h3">Geldgeber der Projekte</h3><span class="pkc-bar">${gl.map(([g, v], i) => `<i style="flex:${v};background:${GC[i]}" title="${esc(g)}: ${v}"></i>`).join('')}</span><span class="pkc-lg">${gl.map(([g, v], i) => `<span><i style="background:${GC[i]}"></i>${esc(g)} ${v}</span>`).join('')}</span></div>` : ''; })()}
     ${pdWith(o, ps, fh)}
     <h3 class="an-h3">Projekte${active && !showAll && sel.length ? ` ${fdesc}` : ''}</h3>
     <ul class="pd-pl">${ps.map((q) => `<li class="${active && !hit(q) ? 'pd-o' : ''}"><span class="pd-y">${esc(q[4] || '–')}<span class="pd-f">${fhs(q[3])}</span></span><div><b>${esc(q[2] || q[0])}</b>
       <span class="pd-m">${q[6] ? `<span>${esc(q[6])}</span>` : ''}${q[5] ? `<span>${chfR(+q[5])}</span>` : ''}${q[7] ? `<span>${esc(q[7])}</span>` : ''}<span>${arLink({ nr: q[0], aid: q[1] })}</span></span></div></li>`).join('')}</ul>
     <p class="small muted">Quelle: <a href="https://www.aramis.admin.ch" target="_blank" rel="noopener">ARAMIS – www.aramis.admin.ch</a>; bewilligter Betrag für das ganze Projekt (alle Beteiligten). Firma: UID-Register (BFS).</p>`;
-  body.querySelectorAll('.pd-flt button').forEach((x) => (x.onclick = () => paDrawer(o, PR, from, flt, x.dataset.all === '1')));
-  d.hidden = false; $('#drawer-bg').hidden = false; if (!showAll && !body.dataset.k) $('.dclose', d).focus();
+  body.querySelectorAll('.pd-flt button').forEach((x) => (x.onclick = () => paDrawer(o, PR, from, flt, x.dataset.all === '1', stack)));
+  // a co-partner opens its own side panel (same filter); «← back» returns to the previous one
+  body.querySelectorAll('.pd-co a').forEach((x) => (x.onclick = (e) => { if (e.metaKey || e.ctrlKey) return;
+    const id = decodeURIComponent(x.getAttribute('href').slice('#/partner/'.length)), n = (PART?.orgs || []).find((y) => y.id === id); if (!n) return;
+    e.preventDefault(); e.stopPropagation(); paDrawer(n, PR, from, flt, false, [...stack, o]); }));
+  const bk = body.querySelector('.pd-back'); if (bk) bk.onclick = () => paDrawer(stack.at(-1), PR, from, flt, false, stack.slice(0, -1));
+  d.hidden = false; $('#drawer-bg').hidden = false; if (!showAll) { $('.dclose', d).focus({ preventScroll: true }); d.scrollTop = 0; }
 }
 
 // Partnerkarte (UC-PA-01, K-PAR-01): companies with UID at their seat, size = projects with FH, circles never overlap.
@@ -2968,6 +2976,20 @@ function tkGraph(b, N, byId) {
     const mid = a0 + span / 2; pos[f.id] = [R1 * Math.cos(mid), R1 * Math.sin(mid), mid];
     k.forEach((t, i) => { const an = a0 + span * (0.6 + i) / (k.length + 0.2); pos[t.id] = [R2 * Math.cos(an), R2 * Math.sin(an), an]; });
     f._a = [a0, a0 + span]; a0 += span; });
+  // field labels (up to 3 lines, centred on the node) must not overlap: measure their real widths (canvas, same font),
+  // then push overlapping nodes apart along the line between them, staying inside the topic ring
+  const fLines = (l) => { const L = []; l.split(/\s+/).forEach((s) => { if (L.length && (L.at(-1) + ' ' + s).length <= 14) L[L.length - 1] += ` ${s}`; else L.push(s); }); return L.slice(0, 3); };
+  const cx2 = document.createElement('canvas').getContext('2d');
+  cx2.font = `600 11.5px ${getComputedStyle(document.body).getPropertyValue('--fd') || getComputedStyle(document.body).fontFamily}`;
+  const dim = Object.fromEntries(F.map((f) => { const L = fLines(f.l); return [f.id, [Math.max(...L.map((x) => cx2.measureText(x).width)) + 10, L.length * 13 + 8]]; }));
+  for (let it = 0; it < 400; it++) { let hit = false;
+    for (let i = 0; i < F.length; i++) for (let j = i + 1; j < F.length; j++) {
+      const p = pos[F[i].id], q = pos[F[j].id], [wa, ha] = dim[F[i].id], [wc, hc] = dim[F[j].id];
+      const ox = (wa + wc) / 2 - Math.abs(p[0] - q[0]), oy = (ha + hc) / 2 - Math.abs(p[1] - q[1]);
+      if (ox > 0 && oy > 0) { hit = true; const vert = oy < ox, sx = Math.sign(q[0] - p[0]) || 1, sy = Math.sign(q[1] - p[1]) || 1, m = (vert ? oy : ox) / 2 + 0.5;
+        if (vert) { p[1] -= sy * m; q[1] += sy * m; } else { p[0] -= sx * m; q[0] += sx * m; } } }
+    for (const f of F) { const p = pos[f.id], r = Math.hypot(p[0], p[1]), rm = R2 - 60; if (r > rm) { p[0] *= rm / r; p[1] *= rm / r; } }
+    if (!hit) break; }
   const mx = Math.max(...T.map((t) => t.n)), rT = (n) => 2.5 + 10 * Math.sqrt(n / mx), mxF = Math.max(...F.map((f) => f.n)), rF = (n) => 7 + 15 * Math.sqrt(n / mxF);
   const nb = {}; TK.edges.forEach(([x, y]) => { (nb[x] ??= new Set()).add(y); (nb[y] ??= new Set()).add(x); });
   const wmx = Math.max(...TK.edges.map((e) => e[2]));
@@ -2978,16 +3000,19 @@ function tkGraph(b, N, byId) {
   const spokes = T.map((t) => (pos[t.f] ? `<line class="tk-s" data-a="${t.id}" data-b="${t.f}" x1="${pos[t.f][0].toFixed(1)}" y1="${pos[t.f][1].toFixed(1)}" x2="${pos[t.id][0].toFixed(1)}" y2="${pos[t.id][1].toFixed(1)}"/>` : '')).join('');
   const tnodes = T.map((t) => { const [x, y, an] = pos[t.id], deg = an * 180 / Math.PI, left = Math.cos(an) < 0, r = rT(t.n);
     return `<g class="tk-n tk-t" data-id="${t.id}" tabindex="0" role="link" aria-label="${esc(t.l)}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${tkCol(t.m)}"/>
-      <text transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${(left ? deg + 180 : deg).toFixed(1)})" x="${left ? -(r + 5) : r + 5}" dy=".33em" text-anchor="${left ? 'end' : 'start'}">${esc(tkShort(t.l))}</text></g>`; }).join('');
+      <text transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${(left ? deg + 180 : deg).toFixed(1)})" x="${left ? -(r + 5) : r + 5}" dy=".33em" text-anchor="${left ? 'end' : 'start'}">${esc(tkShort(t.l, 30))}</text></g>`; }).join('');
   const fnodes = F.map((f) => { const [x, y] = pos[f.id], r = rF(f.n), w = f.l.split(/\s+/), L = []; w.forEach((s) => { if (L.length && (L.at(-1) + ' ' + s).length <= 14) L[L.length - 1] += ` ${s}`; else L.push(s); });
     const ls = L.slice(0, 3);
     return `<g class="tk-n tk-f" data-id="${f.id}" tabindex="0" role="link" aria-label="Themenfeld ${esc(f.l)}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${tkCol(f.m)}"/>
-      <text x="${x.toFixed(1)}" y="${(y - (ls.length - 1) * 5.5).toFixed(1)}" text-anchor="middle">${ls.map((s, i) => `<tspan x="${x.toFixed(1)}" dy="${i ? 11 : 0.33 * 11}">${esc(s)}</tspan>`).join('')}</text></g>`; }).join('');
+      <text x="${x.toFixed(1)}" y="${(y - (ls.length - 1) * 6.5).toFixed(1)}" text-anchor="middle">${ls.map((s, i) => `<tspan x="${x.toFixed(1)}" dy="${i ? 13 : 0.33 * 13}">${esc(s)}</tspan>`).join('')}</text></g>`; }).join('');
   const lg = [-0.6, -0.3, 0, 0.5, 1.5, 3].map((m) => `<span><i style="background:${tkCol(m)}"></i>${m > 0 ? '+' : m < 0 ? '−' : '±'}${fmt(Math.abs(m) * 100)} %</span>`).join('');
   b.innerHTML = `<div class="tk-bar"><input type="search" class="tk-q" placeholder="Thema suchen (de, fr, it, en) …" aria-label="Thema suchen"><div class="tk-lg"><b>Trend</b> (Anteil 2020–24 ggü. 2015–19)${lg}<span><i style="background:#c3cad1"></i>zu wenig Daten</span></div></div>
     <div class="tk-svgw hover-zone"><svg class="tk-svg" viewBox="-560 -470 1120 940" role="img" aria-label="Themenkarte: ${N.length} Knoten">${arcs}<g class="tk-es">${edges}${spokes}</g><g>${tnodes}</g><g>${fnodes}</g></svg></div>`;
   const svg = $('.tk-svg', b), q = $('.tk-q', b);
-  svgZoom(svg, [-560, -470, 1120, 940], $('.tk-svgw', b), 12); // wheel, +/−, drag (UC-FO-01)
+  // fit the drawing area to the content (labels included), so nothing is cut off and no space is wasted
+  const bb = svg.getBBox(), vb = bb.width ? [bb.x - 8, bb.y - 8, bb.width + 16, bb.height + 16] : [-560, -470, 1120, 940];
+  svg.setAttribute('viewBox', vb.join(' '));
+  svgZoom(svg, vb, $('.tk-svgw', b), 12); // wheel, +/−, drag (UC-FO-01)
   const hl = (id) => { svg.classList.toggle('hov', !!id); if (!id) { svg.querySelectorAll('.on').forEach((x) => x.classList.remove('on')); return; }
     const s = new Set([id, ...(nb[id] || []), ...(byId[id].e === 'F' ? T.filter((t) => t.f === id).map((t) => t.id) : [byId[id].f])]);
     svg.querySelectorAll('.tk-n').forEach((g) => g.classList.toggle('on', s.has(g.dataset.id)));

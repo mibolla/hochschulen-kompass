@@ -1205,8 +1205,8 @@ a.pk-person { color: inherit; text-decoration: underline dotted; text-underline-
 .tk-e { fill: none; stroke: #7d8790; stroke-width: .8; transition: stroke-opacity .15s; }
 .tk-s { stroke: #dfe4e8; stroke-width: .6; }
 .tk-n { cursor: pointer; outline: none; } .tk-n circle { stroke: #fff; stroke-width: 1.5; transition: opacity .15s; }
-.tk-t text { font-size: 9.6px; fill: #3d4b57; transition: opacity .15s; }
-.tk-f text { font-size: 9.8px; font-weight: 600; fill: #1b2a3a; paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+.tk-t text { font-size: 11.5px; fill: #3d4b57; transition: opacity .15s; }
+.tk-f text { font-size: 11.5px; font-weight: 600; fill: #1b2a3a; paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
 .tk-svg.hov .tk-n:not(.on) { opacity: .18; } .tk-svg.hov .tk-e:not(.on), .tk-svg.hov .tk-s:not(.on) { stroke-opacity: .03 !important; }
 .tk-svg.hov .tk-e.on { stroke: #8a3b8f; stroke-opacity: .7 !important; stroke-width: 1.4; } .tk-svg.hov .tk-s.on { stroke: #8a3b8f; stroke-opacity: .5; }
 .tk-svg.hov .tk-n.on text { font-weight: 600; fill: #1b2a3a; }
@@ -1437,3 +1437,5 @@ a.pk-person { color: inherit; text-decoration: underline dotted; text-underline-
 .pd-flt button { border: 0; background: none; color: #8d2f50; text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
 .pm-wrap:has(.pm.busy)::after { content: 'ordnet neu …'; position: absolute; left: 50%; top: 14px; transform: translateX(-50%); background: #1d2a33; color: #fff; font-size: .78rem; padding: 4px 12px; border-radius: 999px; }
 .pd-reg a { color: #5a6873; text-decoration: underline; text-decoration-color: #c9d1d8; } .pd-reg a:hover { color: #8d2f50; }
+.pd-back { border: 0; background: none; padding: 0; margin: 0 0 6px; color: #8d2f50; font: 600 .78rem var(--fd, inherit); cursor: pointer; max-width: 90%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pd-back:hover { text-decoration: underline; }
+.pd-gg { margin: 10px 0 4px; } .pd-gg .pkc-bar { margin: 4px 0 6px; }
