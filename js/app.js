@@ -2089,8 +2089,10 @@ async function pagePartner(id) {
   const FHS = [...new Set(PR.flatMap((q) => q[3]))].filter((f) => orgById(f)).sort((a, b) => (orgById(a).kurz > orgById(b).kurz ? 1 : -1));
   el.innerHTML = miss + `<div class="pa-ctl"><label class="search sm"><input id="pa-q" type="search" placeholder="Partner suchen: Name oder UID …" aria-label="Partner suchen"></label>
     <span class="seg" id="pa-t"><button class="on" data-t="">Alle</button><button data-t="Firma">Firmen (UID)</button><button data-t="Hochschule/Forschung">Hochschulen/Forschung</button><button data-t="Andere">Andere</button></span></div>
-    <div class="pa-fhf" id="pa-fh">${['', ...FHS].map((f) => `<button class="${f ? '' : 'on'}" data-f="${f}">${f ? signetImg(f, 20) || esc(orgById(f).kurz) : 'Alle FH'}</button>`).join('')}</div><div id="pa-l"></div>`;
+    <div class="pa-fhf" id="pa-fh">${['', ...FHS].map((f) => `<button class="${f ? '' : 'on'}" data-f="${f}">${f ? signetImg(f, 20) || esc(orgById(f).kurz) : 'Alle FH'}</button>`).join('')}</div><div id="pa-map"></div><div id="pa-l"></div>`;
+  const mapP = paMap($('#pa-map'), byId, PR);
   const draw = () => {
+    mapP.then((m) => m && m(F));
     const q = F.q.toLowerCase().replace(/[-.\s]/g, '');
     const L = O.filter((o) => (!F.t || o.t === F.t) && (!F.fh || o.p.some((i) => PR[i][3].includes(F.fh)))
       && (!q || (o.n || '').toLowerCase().replace(/[-.\s]/g, '').includes(q) || (o.uid || '').toLowerCase().includes(q)));
@@ -2109,6 +2111,60 @@ async function pagePartner(id) {
   draw();
 }
 
+
+// Partnerkarte (UC-PA-01, K-PAR-01): companies with UID at their seat, area = projects with FH, circles never overlap
+// (layout computed in tools/build_partnerkarte.py); logo inside the circle where checked; hover = partner card; wheel/buttons zoom
+async function paMap(el, byId, PR) {
+  const [K, g] = await Promise.all([fetch('data/partner_karte.json').then((r) => (r.ok ? r.json() : null)).catch(() => null), loadGeo()]);
+  if (!K || !g || !K.p.length) return null;
+  const P = K.p.map(([id, x, y, r, x0, y0]) => ({ id, x, y, r, x0, y0, o: byId[id] })).filter((p) => p.o);
+  const nLogo = P.filter((p) => p.o.logo).length, maxN = Math.max(...P.map((p) => p.o.p.length));
+  const nOf = (o, fh) => (fh ? o.p.filter((i) => PR[i][3].includes(fh)).length : o.p.length);
+  let F = { fh: null, q: '', t: null }, VB = [0, 0, K.w, K.h], svg = null;
+  const ini = (o) => esc((o.n || '?').replace(/^[^A-Za-zÀ-ÿ]+/, '').slice(0, 2));
+  const bubble = (p, i) => { const o = p.o;
+    const inner = o.logo ? `<clipPath id="pmc${i}"><circle cx="${p.x}" cy="${p.y}" r="${(p.r - 0.35).toFixed(2)}"/></clipPath><circle class="pm-bg${o.logo_hell ? ' dark' : ''}" cx="${p.x}" cy="${p.y}" r="${p.r}"/>
+      <image href="${esc(o.logo)}" x="${(p.x - p.r * 0.74).toFixed(2)}" y="${(p.y - p.r * 0.74).toFixed(2)}" width="${(p.r * 1.48).toFixed(2)}" height="${(p.r * 1.48).toFixed(2)}" preserveAspectRatio="xMidYMid meet" clip-path="url(#pmc${i})"/>`
+      : `<circle class="pm-c" cx="${p.x}" cy="${p.y}" r="${p.r}"/>${p.r > 3.4 ? `<text class="pm-t" x="${p.x}" y="${(p.y + p.r * 0.28).toFixed(2)}" style="font-size:${(p.r * 0.78).toFixed(2)}px">${ini(o)}</text>` : ''}`;
+    return `<a href="#/partner/${encodeURIComponent(p.id)}" class="pm-b" data-i="${i}" aria-label="${esc(o.n)}: ${o.p.length} Projekte">${inner}<circle class="pm-ring" cx="${p.x}" cy="${p.y}" r="${p.r}"/></a>`; };
+  const leg = [1, 3, 10].filter((n) => n <= maxN || n === 1);
+  card(el, { title: 'Wo sitzen die Partnerfirmen?', sub: `${fmt(P.length)} Firmen mit UID am Sitz laut UID-Register · Grösse = Projekte mit FH · ${fmt(nLogo)} mit geprüftem Logo · Mausrad oder +/− zoomt, Ziehen verschiebt · Hover zeigt die Firma, Klick öffnet sie`,
+    kz: ['K-PAR-01'], src: ['aramis', 'uid-register'],
+    srcline: `${AR_SRC} · Sitz: <a href="https://www.uid.admin.ch" target="_blank" rel="noopener">UID-Register (BFS)</a> · Koordinaten: Schwerpunkt der Sitzgemeinde (<a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a> swissBOUNDARIES3D) · Kreise an der Gemeinde zusammengeschoben, ohne Überlappung · ${fmt(K.stand.ohne_ort)} Firmen ohne Koordinaten fehlen · Einzelunternehmen erscheinen nicht`,
+    draw: (b) => {
+      b.innerHTML = `<div class="pm-wrap"><div class="pm-zoom"><button type="button" data-z="1.6" aria-label="hineinzoomen">+</button><button type="button" data-z="0.625" aria-label="herauszoomen">−</button><button type="button" data-z="0" aria-label="ganze Schweiz">⤢</button></div>
+        <svg class="pm" viewBox="${VB.join(' ')}" role="img" aria-label="Karte der Partnerfirmen der Fachhochschulen">
+        ${g.kantone.map((c) => `<path d="${c.d}" class="pm-kt"/>`).join('')}${g.seen.map((c) => `<path d="${c.d}" class="pm-lake"/>`).join('')}
+        ${g.land.map((c) => `<path d="${c.d}" class="pm-land"/>`).join('')}<g class="pm-all">${P.map(bubble).join('')}</g></svg>
+        <div class="pm-leg"><span class="small muted">Projekte mit FH</span>${leg.map((n) => { const r = (K.radius || [1.3, 1.9])[0] + (K.radius || [1.3, 1.9])[1] * Math.sqrt(n); return `<span><svg width="${2 * r * 2 + 4}" height="${2 * r * 2 + 4}" viewBox="${-r - 1} ${-r - 1} ${2 * r + 2} ${2 * r + 2}"><circle r="${r}" class="pm-c"/></svg>${n}</span>`; }).join('')}<span><svg width="16" height="16" viewBox="-5 -5 10 10"><circle r="4.5" class="pm-bg"/><circle r="4.5" class="pm-ring"/></svg>mit Logo</span></div></div>`;
+      svg = b.querySelector('svg.pm');
+      const set = () => { svg.setAttribute('viewBox', VB.map((v) => v.toFixed(2)).join(' ')); svg.style.setProperty('--k', (VB[2] / K.w).toFixed(3)); };
+      const zoom = (f, cx = VB[0] + VB[2] / 2, cy = VB[1] + VB[3] / 2) => {
+        if (!f) { VB = [0, 0, K.w, K.h]; set(); return; }
+        const w = Math.min(K.w, Math.max(K.w / 40, VB[2] / f)), h = w * K.h / K.w;
+        VB = [Math.min(Math.max(cx - (cx - VB[0]) * w / VB[2], -K.w * 0.1), K.w * 1.1 - w), Math.min(Math.max(cy - (cy - VB[1]) * h / VB[3], -K.h * 0.1), K.h * 1.1 - h), w, h]; set(); };
+      const pt = (e) => { const r = svg.getBoundingClientRect(); return [VB[0] + (e.clientX - r.left) / r.width * VB[2], VB[1] + (e.clientY - r.top) / r.height * VB[3]]; };
+      b.querySelector('.pm-zoom').onclick = (e) => { const z = e.target.closest('button'); if (z) zoom(+z.dataset.z); };
+      svg.addEventListener('wheel', (e) => { e.preventDefault(); const [x, y] = pt(e); zoom(e.deltaY < 0 ? 1.25 : 0.8, x, y); }, { passive: false });
+      let drag = null;
+      svg.addEventListener('pointerdown', (e) => { if (e.button) return; drag = { x: e.clientX, y: e.clientY, vb: [...VB], m: false }; });
+      addEventListener('pointermove', (e) => { if (!drag) return; const r = svg.getBoundingClientRect(), dx = (e.clientX - drag.x) / r.width * VB[2], dy = (e.clientY - drag.y) / r.height * VB[3];
+        if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 4) drag.m = true;
+        if (drag.m) { VB[0] = drag.vb[0] - dx; VB[1] = drag.vb[1] - dy; set(); } });
+      addEventListener('pointerup', () => { if (drag?.m) svg.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); }, { capture: true, once: true }); drag = null; });
+      set(); paint();
+    },
+    table: () => tableHtml(['Firma', 'Sitz', 'Kanton', 'Projekte mit FH', 'Logo'], P.map((p) => [p.o.n, p.o.ort || '', p.o.kt || '', nOf(p.o, F.fh), p.o.logo ? 'ja' : ''])) });
+  function paint() {
+    if (!svg) return;
+    const q = (F.q || '').toLowerCase().replace(/[-.\s]/g, '');
+    const on = (o) => (!F.fh || o.p.some((i) => PR[i][3].includes(F.fh))) && (!F.t || F.t === 'Firma') && (!q || (o.n || '').toLowerCase().replace(/[-.\s]/g, '').includes(q) || (o.uid || '').toLowerCase().includes(q));
+    const act = F.fh || q || (F.t && F.t !== 'Firma');
+    svg.classList.toggle('has-f', !!act);
+    svg.querySelectorAll('.pm-b').forEach((a) => a.classList.toggle('on', !act || on(P[+a.dataset.i].o)));
+  }
+  return (f) => { F = f; paint(); };
+}
 
 // «Schweiz in EU-Programmen» (UC-FO-01): CORDIS, all Swiss participations as context, FH highlighted; independent of the filters above
 const EU_G = { FH: ['Fachhochschulen', '#1f5fa8'], CSEM: ['CSEM', '#178f7c'], 'Hochschulen & Forschung': ['übrige Hochschulen & Forschung', '#5d6b75'],

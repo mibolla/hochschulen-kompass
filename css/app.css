@@ -1386,3 +1386,23 @@ a.pk-person { color: inherit; text-decoration: underline dotted; text-underline-
 .tka-all { display: inline-block; margin-top: 10px; font-size: .82rem; color: #3d6fb0; }
 .tk-tip-ang { margin-top: 6px; border-top: 1px solid rgba(255,255,255,.15); padding-top: 6px; }
 .an-ul .an-st, .tka-l .an-st { color: #fff; font-size: .68rem; } .an-ul .an-th a { font-size: .7rem; }
+/* Partnerkarte (UC-PA-01) */
+.pm-wrap { position: relative; }
+.pm { width: 100%; height: auto; display: block; background: #f7f9fa; border-radius: 8px; cursor: grab; touch-action: none; user-select: none; --k: 1; }
+.pm:active { cursor: grabbing; }
+.pm-kt { fill: #eef2f5; stroke: #fff; stroke-width: calc(1.1px * var(--k)); }
+.pm-lake { fill: #dbe7f1; }
+.pm-land { fill: none; stroke: #9aa7b1; stroke-width: calc(1.2px * var(--k)); }
+.pm-c { fill: #4f7fae; }
+.pm-bg { fill: #fff; } .pm-bg.dark { fill: #26323f; }
+.pm-ring { fill: none; stroke: #4f7fae; stroke-width: calc(0.9px * var(--k)); }
+.pm-b .pm-c + .pm-ring { stroke: #fff; stroke-width: calc(0.6px * var(--k)); }
+.pm-t { fill: #fff; font-family: var(--fd); font-weight: 700; text-anchor: middle; text-transform: uppercase; pointer-events: none; }
+.pm-b { transition: opacity .15s; }
+.pm-b:hover .pm-ring, .pm-b:focus .pm-ring { stroke: #e8701a; stroke-width: calc(2px * var(--k)); }
+.pm.has-f .pm-b:not(.on) { opacity: .12; }
+.pm-zoom { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 4px; z-index: 1; }
+.pm-zoom button { width: 30px; height: 30px; border: 1px solid #cfd7de; background: #fff; border-radius: 6px; font: 600 1rem var(--fd); cursor: pointer; color: #1d2a33; }
+.pm-zoom button:hover { border-color: #1d2a33; }
+.pm-leg { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 8px; font-size: .8rem; color: #4a5863; }
+.pm-leg span { display: inline-flex; align-items: center; gap: 5px; }
