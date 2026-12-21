@@ -1471,3 +1471,4 @@ a.pk-person { color: inherit; text-decoration: underline dotted; text-underline-
 .pj-ps .pa-logo { max-width: 34px; max-height: 16px; } .pj-ps .pa-ini { width: 20px; height: 20px; font-size: .55rem; border-radius: 5px; }
 .pj-fh { display: flex; gap: 8px; align-items: center; margin: 2px 0 8px; }
 .sp-trail button.on { max-width: 220px; } .sp-trail i { flex: none; } .pj-fh img, .pj-fh svg { height: 24px !important; width: auto !important; }
+#sstack[hidden] { display: none; }
