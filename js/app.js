@@ -1,6 +1,32 @@
 // Hochschulen-Kompass – static app. Reads precomputed JSON from data/ (built by tools/build_app.py).
 // Principles: docs/prinzipien/*.md (D design, V visualisation, N nomenclature, M usage patterns, P provenance).
 const $ = (s, el = document) => el.querySelector(s);
+// minimum font size for chart text (V-05, 21.12.2026): chart SVGs scale with their card, so a 10-unit label in a 560-wide
+// viewBox shows at ~7–9px. After every render and resize, text below CHART_MIN_PX on screen is raised to it. Maps,
+// networks, schemas and icons keep their own label logic.
+const CHART_MIN_PX = 11, CHART_SKIP = '.cmap, .cm-inset, .pm, .pp-map, .msvg, .tk-svg, .wx-svg, .hx-l, .pin, .pkc-ic, .sp-ic, .fbi, .fbi-c';
+const chartFit = (svg) => {
+  const vb = svg.viewBox?.baseVal, w = svg.getBoundingClientRect().width;
+  if (!vb?.width || !w) return;
+  const k = w / vb.width;
+  svg.querySelectorAll('text').forEach((t) => {
+    if (t._fs0 == null) { t.style.fontSize = ''; t._fs0 = parseFloat(getComputedStyle(t).fontSize) || 0; t.setAttribute('data-fs', ''); }
+    t.style.fontSize = t._fs0 && t._fs0 * k < CHART_MIN_PX ? `${(CHART_MIN_PX / k).toFixed(2)}px` : '';
+  });
+};
+const chartRO = new ResizeObserver((es) => es.forEach((e) => chartFit(e.target)));
+const chartScan = (root) => root.querySelectorAll?.('svg[viewBox]').forEach((svg) => {
+  if (svg.matches(CHART_SKIP) || !svg.querySelector('text:not([data-fs])')) return;
+  if (!svg._fit) { svg._fit = 1; chartRO.observe(svg); }
+  chartFit(svg);
+});
+// labels inside bar segments: shown only when they fit on one line (no «10 / %» wrapping); the tooltip keeps the value
+const segFit = (root) => root.querySelectorAll?.('.hl-s i:not([data-fit])').forEach((i) => {
+  i.setAttribute('data-fit', ''); if (!i.textContent || !i.clientWidth) return;
+  const r = document.createRange(); r.selectNodeContents(i); if (r.getBoundingClientRect().width > i.clientWidth - 6) i.classList.add('seg-x'); });
+let chartQ = 0;
+new MutationObserver(() => { if (!chartQ) chartQ = requestAnimationFrame(() => { chartQ = 0; chartScan(document.body); segFit(document.body); }); })
+  .observe(document.documentElement, { childList: true, subtree: true });
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (v, d = 0) => (v == null || isNaN(v) ? '–' : Number(v).toFixed(d).replace(/\B(?=(\d{3})+(?!\d))/g, "'"));
 const pct = (v, d = 1) => (v == null || !isFinite(v) ? '–' : `${fmt(v * 100, d)} %`);
@@ -4055,15 +4081,15 @@ function tkAng(b, d) {
 }
 function tkYears(b, d) {
   b.classList.add('hover-zone');
-  const Y = d.jahre, W = 560, H = 210, L = 34, B = 22, T0 = 10, n = Y.length, bw = (W - L) / n;
+  const Y = d.jahre, W = 560, H = 220, L = 42, B = 26, T0 = 12, n = Y.length, bw = (W - L) / n;
   const st = Y.map((_, i) => PKSRC.map((s) => d.y_src[s[0]]?.[i] || 0)), tot = st.map((r) => r.reduce((a, v) => a + v, 0)), pub = d.y_typ.Publikation || [], ab = d.y_typ.Abschlussarbeit || [];
   const mx = Math.max(1, ...tot, ...pub, ...ab), tk = ticksFor(mx, true), top = tk.at(-1), y = (v) => T0 + (H - T0 - B) * (1 - v / top);
   let bars = ''; st.forEach((r, i) => { let acc = 0; r.forEach((v, k) => { if (!v) return; const y1 = y(acc + v), y0 = y(acc); bars += `<rect x="${(L + i * bw + 1).toFixed(1)}" y="${y1.toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${Math.max(0.5, y0 - y1 - (acc ? 1 : 0)).toFixed(1)}" fill="${PKSRC[k][1]}"/>`; acc += v; }); });
   const line = pub.map((v, i) => `${i ? 'L' : 'M'}${(L + i * bw + bw / 2).toFixed(1)},${y(v).toFixed(1)}`).join(''), line2 = ab.map((v, i) => `${i ? 'L' : 'M'}${(L + i * bw + bw / 2).toFixed(1)},${y(v).toFixed(1)}`).join('');
   const hits = Y.map((yy, i) => `<rect class="tk-hit" x="${(L + i * bw).toFixed(1)}" y="${T0}" width="${bw.toFixed(1)}" height="${H - T0 - B}" data-i="${i}"/>`).join('');
   b.innerHTML = `<div class="tk-lgs">${PKSRC.map(([l, c]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}<span><i class="ln"></i>Publikationen</span>${ab.some((v) => v) ? '<span><i class="ln ab"></i>Abschlussarbeiten</span>' : ''}</div>
-    <svg viewBox="0 0 ${W} ${H}" class="tk-ch" role="img" aria-label="Projekte je Jahr">${tk.map((v) => `<line class="gr" x1="${L}" x2="${W}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="ax" x="${L - 6}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end">${fmt(v)}</text>`).join('')}
-    ${bars}<path d="${line}" class="tk-pl"/>${ab.some((v) => v) ? `<path d="${line2}" class="tk-pl ab"/>` : ''}${Y.map((yy, i) => ((yy % 5 === 0 && i < n - 3) || i === n - 1 ? `<text class="ax" x="${(L + i * bw + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${yy}</text>` : '')).join('')}${hits}</svg>`;
+    <svg viewBox="0 0 ${W} ${H}" class="tk-ch" role="img" aria-label="Projekte je Jahr">${tk.map((v) => `<line class="gr" x1="${L}" x2="${W}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="ax" x="${L - 6}" y="${(y(v) + 4.5).toFixed(1)}" text-anchor="end">${fmt(v)}</text>`).join('')}
+    ${bars}<path d="${line}" class="tk-pl"/>${ab.some((v) => v) ? `<path d="${line2}" class="tk-pl ab"/>` : ''}${Y.map((yy, i) => ((yy % 5 === 0 && i < n - 3) || i === n - 1 ? `<text class="ax" x="${(L + i * bw + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="${i === n - 1 ? 'end' : 'middle'}">${yy}</text>` : '')).join('')}${hits}</svg>`;
   b.querySelector('svg').addEventListener('mousemove', (e) => { const h = e.target.closest('.tk-hit'); if (!h) { tip.hidden = true; return; } const i = +h.dataset.i;
     showTip(`<b>${Y[i]}</b><br>${PKSRC.map(([l, c], k) => (st[i][k] ? `<i class="tk-dot" style="background:${c}"></i>${l}: ${fmt(st[i][k])}<br>` : '')).join('')}Projekte total: <b>${fmt(tot[i])}</b><br>Publikationen: ${fmt(pub[i] || 0)}${d.y_typ.Abschlussarbeit?.[i] ? `<br>Abschlussarbeiten: ${fmt(d.y_typ.Abschlussarbeit[i])}` : ''}`, e); });
   b.querySelector('svg').addEventListener('mouseleave', () => { tip.hidden = true; });
@@ -4071,18 +4097,18 @@ function tkYears(b, d) {
 function tkShare(b, d) {
   b.classList.add('hover-zone');
   const SH = d.share_w || d.share, Y = d.jahre, s = SH.map((_, i) => { const w = SH.slice(Math.max(0, i - 1), i + 2); return 100 * w.reduce((a, v) => a + v, 0) / w.length; });
-  const i0 = Y.indexOf(2005), xs = Y.slice(i0), v = s.slice(i0), SPX = !!b.closest('.sp'), W = 560, H = 210, L = SPX ? 58 : 40, B = SPX ? 28 : 22, T0 = SPX ? 30 : 12, mx = Math.max(...v, 0.1), tk = ticksFor(mx), top = tk.at(-1);
+  const i0 = Y.indexOf(2005), xs = Y.slice(i0), v = s.slice(i0), SPX = !!b.closest('.sp'), W = 560, H = 210, L = SPX ? 58 : 46, B = SPX ? 28 : 26, T0 = SPX ? 30 : 26, mx = Math.max(...v, 0.1), tk = ticksFor(mx), top = tk.at(-1);
   const x = (i) => L + (W - L - 10) * i / (xs.length - 1), y = (u) => T0 + (H - T0 - B) * (1 - u / top);
   const pth = v.map((u, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(u).toFixed(1)}`).join(''), area = `${pth}L${x(v.length - 1).toFixed(1)},${y(0)}L${x(0)},${y(0)}Z`;
   const [a0, a1] = (TK?.trend?.a || '2021–2023').split('–').map(Number), [b0, b1] = (TK?.trend?.b || '2024–2026').split('–').map(Number), vy = TK?.trend?.vorlaeufig || b1;
   const ia = xs.indexOf(a0), ib = xs.indexOf(b0), iv = xs.indexOf(vy);
   b.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="tk-ch" role="img" aria-label="Anteil an allen Projekten">
     <rect x="${x(ia) - 4}" y="${T0}" width="${x(ib) - x(ia)}" height="${H - T0 - B}" class="tk-pa"/><rect x="${x(ib) - 4}" y="${T0}" width="${x(xs.length - 1) - x(ib) + 8}" height="${H - T0 - B}" class="tk-pb"/>
-    <text class="ax" x="${(x(ia) + x(ib)) / 2 - 4}" y="${SPX ? T0 - 8 : T0 + 10}" text-anchor="middle">${SPX ? String(a0).slice(2) : a0}–${String(a1).slice(2)}</text><text class="ax" x="${(x(ib) + x(xs.length - 1)) / 2}" y="${SPX ? T0 - 8 : T0 + 10}" text-anchor="middle">${SPX ? String(b0).slice(2) : b0}–${String(b1).slice(2)}</text>
-    ${iv >= 0 && !SPX ? `<text class="ax" x="${x(iv)}" y="${T0 + (SPX ? 31 : 22)}" text-anchor="end" style="font-style:italic">${vy} vorläufig</text>` : ''}
-    ${tk.map((u) => `<line class="gr" x1="${L}" x2="${W}" y1="${y(u).toFixed(1)}" y2="${y(u).toFixed(1)}"/><text class="ax" x="${L - 6}" y="${(y(u) + (SPX ? 5.5 : 3.5)).toFixed(1)}" text-anchor="end">${fmt(u, tk.some((t) => t % 1) ? 1 : 0)} %</text>`).join('')}
+    <text class="ax" x="${(x(ia) + x(ib)) / 2 - 4}" y="${T0 - 8}" text-anchor="middle">${SPX ? String(a0).slice(2) : a0}–${String(a1).slice(2)}</text><text class="ax" x="${(x(ib) + x(xs.length - 1)) / 2}" y="${T0 - 8}" text-anchor="middle">${SPX ? String(b0).slice(2) : b0}–${String(b1).slice(2)}</text>
+    ${iv >= 0 && false ? `<text class="ax" x="${x(iv)}" y="${T0 + (SPX ? 31 : 22)}" text-anchor="end" style="font-style:italic">${vy} vorläufig</text>` : ''}
+    ${tk.map((u) => `<line class="gr" x1="${L}" x2="${W}" y1="${y(u).toFixed(1)}" y2="${y(u).toFixed(1)}"/><text class="ax" x="${L - 6}" y="${(y(u) + (SPX ? 5.5 : 4.5)).toFixed(1)}" text-anchor="end">${fmt(u, tk.some((t) => t % 1) ? 1 : 0)} %</text>`).join('')}
     <path d="${area}" class="tk-sa" style="fill:${tkCol(d.m)}"/><path d="${pth}" class="tk-sl" style="stroke:${tkInk(d.m)}"/>
-    ${xs.map((yy, i) => ((yy % 5 === 0 && i < xs.length - 3) || i === xs.length - 1 ? `<text class="ax" x="${x(i).toFixed(1)}" y="${H - (SPX ? 7 : 6)}" text-anchor="${SPX && i === xs.length - 1 ? 'end' : 'middle'}">${yy}</text>` : '')).join('')}
+    ${xs.map((yy, i) => ((yy % 5 === 0 && i < xs.length - 3) || i === xs.length - 1 ? `<text class="ax" x="${x(i).toFixed(1)}" y="${H - (SPX ? 7 : 6)}" text-anchor="${i === xs.length - 1 ? 'end' : 'middle'}">${yy}</text>` : '')).join('')}
     ${xs.map((yy, i) => `<circle class="tk-sp" cx="${x(i).toFixed(1)}" cy="${y(v[i]).toFixed(1)}" r="9" data-i="${i}"/>`).join('')}</svg>
     ${tkTypeRow(TK?.nodes?.find((n) => n.id === d.id))}
     <p class="tk-note">${esc(tkTrend(d.m))}. Anteil je Objektart (Projekte, Publikationen, Abschlussarbeiten), gewichtet nach dem Mix des Themas; so gleicht er aus, dass die Quellen über die Zeit mehr erfassen und ${vy} noch nicht vollständig ist.</p>`;

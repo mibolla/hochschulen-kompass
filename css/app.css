@@ -1889,3 +1889,7 @@ html .pv-ks .pv-k small { display: inline-flex; font-size: .68rem; color: var(--
 /* share chart in the side card: the SVG is scaled to ~370px, so axis text needs larger viewBox units to read at ~11px (21.12.2026) */
 .sp .tkp-share .tk-ch .ax { font-size: 16.5px; fill: #6b7883; }
 .sp .tkp-share .tk-ch { margin-top: 4px; }
+/* topic page charts: axis numbers readable at ~12.5px (21.12.2026) */
+.tk-ch .ax { font-size: 13px; fill: #6b7883; }
+/* bar segment labels: one line, at least ~11px; hidden where they do not fit (21.12.2026, V-05) */
+.hl-s i { white-space: nowrap; font-size: .72rem; } .hl-s i.seg-x { color: transparent; }
