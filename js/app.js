@@ -522,18 +522,18 @@ function orgTip(o, rank, nRank) {
   const chg = ch.map(([k, c]) => `<div class="tv-ch"><span>${k} J.</span><div class="tv-cb"><i style="${c >= 0 ? 'left:50%' : 'right:50%'};width:${(50 * Math.abs(c) / cm).toFixed(1)}%;background:${c >= 0 ? '#2f8a57' : '#c2410c'}"></i></div><b class="${c >= 0 ? 'up' : 'dn'}">${sg(c)}</b></div>`).join('');
   const split = (l1, p1, l2, c1, c2) => `<div class="tv-sp"><div class="tv-spb"><i style="width:${(100 * p1).toFixed(1)}%;background:${c1}"></i><i style="width:${(100 - 100 * p1).toFixed(1)}%;background:${c2}"></i></div><div class="tv-spl"><span><i style="background:${c1}"></i>${l1} ${pct(p1, 0)}</span><span><i style="background:${c2}"></i>${l2} ${pct(1 - p1, 0)}</span></div></div>`;
   const fb = META.themen.map((t) => ({ t, v: series({ org: o.id, thema: t.id })[i] })).filter((d) => d.v > 0).sort((a, b) => b.v - a.v), fmx = fb[0]?.v || 1;
-  const top = fb.slice(0, 5).map((d) => `<div class="tv-fh ofb"><span class="tv-lg">${fbIcon(d.t.id, 16)}<small>${esc(d.t.label)}</small></span><div class="tv-fb"><i style="width:${(100 * d.v / fmx).toFixed(1)}%"></i></div><b>${fmt(d.v)}</b><em>${pct(d.v / v, 0)}</em></div>`).join('');
+  const top = fb.slice(0, 5).map((d) => `<div class="tv-fh ofb" data-fb="${d.t.id}" data-tip="${esc(`${o.kurz || o.name} · ${d.t.label}: ${fmt(d.v)} Studierende ${sy(y)} – ${pct(d.v / v, 0)} der Hochschule, ${pct(d.v / Math.max(1, series({ thema: d.t.id })[i]), 1)} aller Studierenden im Fachbereich. Klick: Fachbereich an der Hochschule`)}"><span class="tv-lg">${fbIcon(d.t.id, 16)}<small>${esc(d.t.label)}</small></span><div class="tv-fb"><i style="width:${(100 * d.v / fmx).toFixed(1)}%"></i></div><b>${fmt(d.v)}</b><em>${pct(d.v / v, 0)}</em></div>`).join('');
   const fy = Math.min(y, FIN.jahre.at(-1)), TH = [...new Set(Object.keys(FIN.werte).map((k) => k.split('|')[1]))];
   const fl = FIN.leistungen.map((l) => ({ ...l, v: TH.reduce((a, t) => a + finVal(o.id, t, l.id, fy), 0) })), ft = fl.reduce((a, l) => a + l.v, 0);
-  const fin = ft ? `<div class="tv-t">Erlöse ${fy} nach Leistung · ${mio(ft, 0)} CHF</div><div class="lt-stack" style="height:18px">${fl.map((l) => (l.v > 0 ? `<i style="width:${(100 * l.v / ft).toFixed(2)}%;background:${LCOL[l.id]}">${l.v / ft >= 0.12 ? pct(l.v / ft, 0) : ''}</i>` : '')).join('')}</div>
-    <div class="tv-spl" style="flex-wrap:wrap;gap:2px 10px">${fl.map((l) => `<span><i style="background:${LCOL[l.id]}"></i>${esc(l.label)} ${mio(l.v, 0)}</span>`).join('')}</div>` : '';
+  const fin = ft ? `<div class="tv-t">Erlöse ${fy} nach Leistung · ${mio(ft, 0)} CHF</div><div class="lt-stack" style="height:18px">${fl.map((l) => (l.v > 0 ? `<i style="width:${(100 * l.v / ft).toFixed(2)}%;background:${LCOL[l.id]}" data-tip="${esc(`${l.label} ${fy}: ${mio(l.v, 1)} CHF – ${pct(l.v / ft, 0)} der Erlöse der Hochschule`)}">${l.v / ft >= 0.12 ? pct(l.v / ft, 0) : ''}</i>` : '')).join('')}</div>
+    <div class="tv-spl" style="flex-wrap:wrap;gap:2px 10px">${fl.map((l) => `<span data-tip="${esc(`${l.label} ${fy}: ${mio(l.v, 1)} CHF – ${pct(l.v / ft, 0)} der Erlöse`)}"><i style="background:${LCOL[l.id]}"></i>${esc(l.label)} ${mio(l.v, 0)}</span>`).join('')}</div>` : '';
   const nAr = AR.org[o.id]?.n?.reduce((a, x) => a + x, 0);
   return `<div class="ttv"><div class="tv-h">${signetImg(o.id, 48) || ''}<div><b>${esc(o.name)}</b><span>${o.bis ? `bis ${esc(o.bis)} · ` : rank ? `Rang ${rank} von ${nRank} · ` : ''}${fb.length} Fachbereiche${o.traeger ? ` · ${esc(o.traeger)}` : ''}</span></div></div>
     <div class="tv-k"><div><b>${fmt(v)}</b><span>Studierende ${sy(y)}</span></div><div><b>${pct(v / tot, 1)}</b><span>aller FH-Studierenden</span></div><div><b class="${(dl(10) || 0) >= 0 ? 'up' : 'dn'}">${sg(dl(10))}</b><span>in 10 Jahren</span></div></div>
     ${i - first >= 3 ? `<div class="tv-t">Entwicklung seit ${sy(STU.jahre[first])}</div>${area}` : ''}${pred.length && first > 0 ? `<div class="tv-more">Vorher vom BFS nur als ${pred.map((p) => esc(p.kurz)).join(', ')} (gesamt) ausgewiesen – Zeitreihe auf der Seite der Hochschule.</div>` : ''}
     <div class="tv-g"><div><div class="tv-t">Veränderung</div>${chg || '<span class="small muted">–</span>'}</div><div><div class="tv-t">Zusammensetzung</div>${split('Frauen', w / v, 'Männer', '#e8701a', '#9db4ca')}${split('Bachelor', 1 - m / v, 'Master', '#1f5fa8', '#7fb0e0')}</div></div>
     <div class="tv-t">Grösste Fachbereiche</div>${top}${fb.length > 5 ? `<div class="tv-more">+ ${fb.length - 5} weitere</div>` : ''}
-    ${fin}<div class="tv-more">${wb ? `${fmt(wb)} in der Weiterbildung (MAS, DAS, CAS)` : ''}${nAr ? `${wb ? ' · ' : ''}${fmt(nAr)} ARAMIS-Projekte` : ''}</div></div>`;
+    ${fin}<div class="tv-more">${wb ? `<span class="tv-wb" data-tip="Studierende in MAS, DAS, CAS ${sy(y)} (BFS). Klick: Studienangebot der Hochschule">${fmt(wb)} in der Weiterbildung (MAS, DAS, CAS)</span>` : ''}${nAr ? `${wb ? ' · ' : ''}${fmt(nAr)} ARAMIS-Projekte` : ''}</div></div>`;
 }
 function pageOrgs(a) {
   if (a === 'uh' || a === 'eth') return pageUhList(a);
@@ -2600,8 +2600,36 @@ function fhDrawer(id, from, partner) {
       <ul class="pd-pl">${mine.map((i) => { const q = PR[i]; return `<li class="pd-pj" data-prj="${i}" tabindex="0" role="button"><span class="pd-y">${esc(q[4] || '–')}</span><div><b>${esc(q[2] || q[0])}</b><span class="pd-m">${q[6] ? `<span>${esc(q[6])}</span>` : ''}${q[5] ? `<span>${chfR(+q[5])}</span>` : ''}</span></div></li>`; }).join('') || '<li class="muted small">Keine gemeinsamen Projekte in den Daten.</li>'}</ul>` : ''}
     <h3 class="an-h3">Studierende</h3>${inner}
     <p class="srcline">Quellen: BFS (Studierende, Finanzen), ARAMIS · Details und alle Zeitreihen auf der Hochschulseite</p>`;
+  // the card's own parts open further side cards (M-11): Fachbereich at this FH, the FH's study offer
+  body.querySelectorAll('.sp-ttv [data-fb]').forEach((el) => { el.classList.add('sp-cl'); el.onclick = () => { tip.hidden = true; fhFbDrawer(o.id, el.dataset.fb, el); }; });
+  body.querySelectorAll('.sp-ttv .tv-wb').forEach((el) => { el.classList.add('sp-cl'); el.onclick = () => { tip.hidden = true; anLoad().then((D) => anOrgOpen(D, short(o.id), () => { location.hash = `#/angebote/${short(o.id)}`; }, el)); }; });
   body.querySelectorAll('.pd-pj').forEach((li) => { li.onclick = () => { body.querySelectorAll('.pd-pj.sel').forEach((y) => y.classList.remove('sel')); li.classList.add('sel'); openPaProject(+li.dataset.prj); };
     li.onkeydown = (e) => { if (e.key === 'Enter') li.onclick(); }; });
+  d.hidden = false; $('.dclose', d).focus({ preventScroll: true, focusVisible: false }); d.scrollTop = 0;
+}
+// Fachbereich at one FH (M-11, UC-HL-01): students over time, share of the FH and of the Fachbereich, composition, revenue by Leistung
+function fhFbDrawer(oid, th, from) {
+  const o = orgById(oid), t = META.themen.find((x) => x.id === th); if (!o || !t) return;
+  const d = drawer(), body = $('.dbody', d); d._from = from; d._partner = null;
+  const s = series({ org: oid, thema: th }), first = s.findIndex((x) => x > 0), i = o.bis ? yi(+o.bis.slice(0, 4)) : yi(lastYear()), y = STU.jahre[i], v = s[i] || 0;
+  const vo = series({ org: oid })[i] || 1, vt = series({ thema: th })[i] || 1, w = series({ org: oid, thema: th, frauen: true })[i] || 0, m = series({ org: oid, thema: th, stufen: ['master'] })[i] || 0;
+  const rk = currentOrgs().map((x) => [x.id, series({ org: x.id, thema: th })[i] || 0]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]), r = rk.findIndex((x) => x[0] === oid) + 1;
+  const b10 = i - 10 >= first && s[i - 10] ? v / s[i - 10] - 1 : null;
+  const aW = 300, aH = 64, sub = s.slice(0, i + 1), amx = Math.max(...sub, 1), aX = (k) => aW * k / (STU.jahre.length - 1), aY = (x) => aH - 2 - (aH - 10) * x / amx;
+  const ap = first < 0 ? [] : sub.map((x, k) => (k < first ? null : `${aX(k).toFixed(1)},${aY(x).toFixed(1)}`)).filter(Boolean);
+  const area = ap.length > 2 ? `<svg class="tv-area" viewBox="0 0 ${aW} ${aH + 12}"><path d="M${aX(first)},${aH} L${ap.join(' L')} L${aX(i)},${aH}Z" fill="rgba(31,95,168,.15)"/><polyline points="${ap.join(' ')}" fill="none" stroke="#1f5fa8" stroke-width="2"/>
+    <text x="0" y="${aH + 11}" font-size="9.5" fill="#6b7785">${STU.jahre[first]}</text><text x="${aW}" y="${aH + 11}" font-size="9.5" fill="#6b7785" text-anchor="end">${y}</text></svg>` : '';
+  const fy = Math.min(y, FIN.jahre.at(-1)), fl = FIN.leistungen.map((l) => ({ ...l, v: finVal(oid, th, l.id, fy) })), ft = fl.reduce((a, l) => a + l.v, 0);
+  const split = (l1, p1, l2, c1, c2) => `<div class="tv-sp"><div class="tv-spb"><i style="width:${(100 * p1).toFixed(1)}%;background:${c1}"></i><i style="width:${(100 - 100 * p1).toFixed(1)}%;background:${c2}"></i></div><div class="tv-spl"><span><i style="background:${c1}"></i>${l1} ${pct(p1, 0)}</span><span><i style="background:${c2}"></i>${l2} ${pct(1 - p1, 0)}</span></div></div>`;
+  body.innerHTML = `<p class="eyebrow">Fachbereich an der Hochschule <span>· ${esc(o.kurz || o.name)}</span></p>
+    <div class="pd-h">${fbIcon(th, 26)}<h2 id="drawer-h">${esc(t.label)}</h2></div>
+    <div class="pd-k sp-keep"><span><b>${fmt(v)}</b>Studierende ${sy(y)}</span><span><b>${pct(v / vo, 0)}</b>der ${esc(o.kurz || 'Hochschule')}</span><span title="Anteil an allen Studierenden des Fachbereichs an Fachhochschulen"><b>${pct(v / vt, 1)}</b>des Fachbereichs${r ? ` · Rang ${r}/${rk.length}` : ''}</span><span><b class="${(b10 || 0) >= 0 ? 'up' : 'dn'}">${b10 == null ? '–' : `${b10 >= 0 ? '+' : ''}${pct(b10, 0)}`}</b>in 10 Jahren</span></div>
+    <div class="ttv sp-ttv">${area ? `<div class="tv-t">Entwicklung seit ${sy(STU.jahre[first])}</div>${area}` : ''}
+      ${v ? `<div class="tv-t">Zusammensetzung</div>${split('Frauen', w / v, 'Männer', '#e8701a', '#9db4ca')}${split('Bachelor', 1 - m / v, 'Master', '#1f5fa8', '#9db4ca')}` : ''}
+      ${ft ? `<div class="tv-t">Erlöse ${fy} nach Leistung · ${mio(ft, 0)} CHF</div><div class="lt-stack" style="height:18px">${fl.map((l) => (l.v > 0 ? `<i style="width:${(100 * l.v / ft).toFixed(2)}%;background:${LCOL[l.id]}" data-tip="${esc(`${l.label}: ${mio(l.v, 1)} CHF – ${pct(l.v / ft, 0)}`)}">${l.v / ft >= 0.12 ? pct(l.v / ft, 0) : ''}</i>` : '')).join('')}</div>
+        <div class="tv-spl" style="flex-wrap:wrap;gap:2px 10px">${fl.map((l) => `<span><i style="background:${LCOL[l.id]}"></i>${esc(l.label)} ${mio(l.v, 0)}</span>`).join('')}</div>` : '<div class="tv-more">Keine Finanzdaten für diesen Fachbereich an der Hochschule (BFS).</div>'}</div>
+    <h3 class="an-h3">Alle Fachhochschulen im Fachbereich</h3><div class="ffh-l">${rk.slice(0, 8).map(([id, n]) => `<a class="ffh-r${id === oid ? ' me' : ''}" href="#/org/${short(id)}" data-tip="${esc(`${orgById(id)?.kurz || id}: ${fmt(n)} Studierende im Fachbereich ${sy(y)}`)}">${signetImg(id, 22) || ''}<span>${esc(orgById(id)?.kurz || short(id))}</span><i><b style="width:${(100 * n / rk[0][1]).toFixed(0)}%"></b></i><em>${fmt(n)}</em></a>`).join('')}</div>
+    <p class="srcline">Quellen: BFS (Studierende ${sy(y)}, Finanzen ${fy}) · Grundstudium; Klick auf eine Hochschule öffnet ihre Karte</p>`;
   d.hidden = false; $('.dclose', d).focus({ preventScroll: true, focusVisible: false }); d.scrollTop = 0;
 }
 // any link to an FH (logo, name, chart label) opens the FH side card; the page itself via «Hochschulseite öffnen →»,

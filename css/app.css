@@ -1918,3 +1918,21 @@ html .pv-ks .pv-k small { display: inline-flex; font-size: .68rem; color: var(--
 /* offer card: persons open the person side card (21.12.2026) */
 .an-doz .an-pp { all: unset; cursor: pointer; color: var(--link, #1f5d99); text-decoration: underline; text-decoration-color: rgba(31,93,153,.35); text-underline-offset: 2px; }
 .an-doz .an-pp:hover, .an-doz .an-pp:focus-visible { text-decoration-color: currentColor; }
+/* FH side card: parts open further side cards (21.12.2026) */
+.sp-ttv .sp-cl { cursor: pointer; border-radius: 6px; } .sp-ttv .tv-fh.sp-cl:hover { background: #f1f5fa; }
+.sp-ttv .tv-wb.sp-cl { color: var(--link, #1f5d99); text-decoration: underline; text-decoration-color: rgba(31,93,153,.35); text-underline-offset: 2px; }
+.sp-ttv .tv-wb.sp-cl:hover { text-decoration-color: currentColor; }
+.ffh-l { display: flex; flex-direction: column; gap: 3px; }
+.ffh-r { display: grid; grid-template-columns: 24px 70px 1fr 54px; gap: 8px; align-items: center; font-size: .8rem; color: inherit; text-decoration: none; padding: 2px 4px; border-radius: 6px; }
+.ffh-r:hover { background: #f1f5fa; } .ffh-r.me { background: #eef4fb; font-weight: 600; }
+.ffh-r i { height: 7px; background: #eceff3; border-radius: 4px; } .ffh-r i b { display: block; height: 100%; background: #1f5fa8; border-radius: 4px; }
+.ffh-r em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
+/* FH side card: parts open further side cards (21.12.2026) */
+.sp-ttv .sp-cl { cursor: pointer; border-radius: 6px; } .sp-ttv .tv-fh.sp-cl:hover { background: #f1f5fa; }
+.sp-ttv .tv-wb.sp-cl { color: var(--link, #1f5d99); text-decoration: underline; text-decoration-color: rgba(31,93,153,.35); text-underline-offset: 2px; }
+.sp-ttv .tv-wb.sp-cl:hover { text-decoration-color: currentColor; }
+.ffh-l { display: flex; flex-direction: column; gap: 3px; }
+.ffh-r { display: grid; grid-template-columns: 24px 70px 1fr 54px; gap: 8px; align-items: center; font-size: .8rem; color: inherit; text-decoration: none; padding: 2px 4px; border-radius: 6px; }
+.ffh-r:hover { background: #f1f5fa; } .ffh-r.me { background: #eef4fb; font-weight: 600; }
+.ffh-r i { height: 7px; background: #eceff3; border-radius: 4px; } .ffh-r i b { display: block; height: 100%; background: #1f5fa8; border-radius: 4px; }
+.ffh-r em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
