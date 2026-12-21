@@ -1803,3 +1803,4 @@ img.signet.uni { object-fit: contain; object-position: left center; }
 .tku i { height: 7px; background: #eef1f4; border-radius: 4px; overflow: hidden; } .tku i b { display: block; height: 100%; background: #3d6fb0; border-radius: 4px; }
 .tku-cc i b { background: #9cb7d8; } .tku em { font-style: normal; text-align: right; font-weight: 600; } .tku em small { color: #8b97a1; margin-left: 2px; font-weight: 400; }
 .sp .tkp-share .tk-ch { width: 100%; height: auto; } .sp .tkp-share .tk-note { font-size: .72rem; margin-top: 2px; }
+.sp .upath .pv-u.upu { display: inline !important; padding: 0; margin: 0; border: 0; background: none; box-shadow: none; transform: none; font: inherit; color: #1f5fa8; text-decoration: underline; text-decoration-color: #b8c8dc; text-underline-offset: 2px; cursor: pointer; text-align: left; } .sp .upath .pv-u.upu:hover { text-decoration-color: currentColor; }
