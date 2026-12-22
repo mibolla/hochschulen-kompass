@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Ebene_2" data-name="Ebene 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 62 33.78">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #0d0d0d;
+        stroke-width: 0px;
+      }
+    </style>
+  </defs>
+  <g id="Layer_1" data-name="Layer 1">
+    <polygon class="cls-1" points="25.18 33.49 36.83 9.46 48.64 33.78 62 1.64 58.3 .1 48.35 24.03 36.83 .29 25.18 24.32 13.37 0 0 32.14 3.7 33.68 13.65 9.75 25.18 33.49"/>
+  </g>
+</svg>
