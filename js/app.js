@@ -187,10 +187,10 @@ const signetSvg = (id, x, y, w = 40) => { const o = orgById(id); return o?.signe
 const signetImg = (id, w = 40) => { const o = orgById(id); if (o?.signet) return `<img class="signet" src="${esc(o.signet.datei)}" width="${w}" height="${w / 2}" alt="" title="Signet ${esc(o.kurz)}">`;
   // universities: official logo (ADR-016), fitted into the same 2:1 box as the FH signets
   const u = META?.uni_logos?.[String(id).split(':').pop()]; return u ? `<img class="signet uni" src="${esc(u.datei)}" width="${w}" height="${w / 2}" alt="" title="${esc(u.name)}">` : ''; };
-function barsH(el, items, { unit = '', valueFmt = fmt, maxV = 0 } = {}) {
+function barsH(el, items, { unit = '', valueFmt = fmt, maxV = 0, labelW = 120 } = {}) {
   const sig = items.some((d) => orgById(d.id)?.signet), ico = !sig && items.some((d) => FB_ICON[d.id]), sw = sig ? 48 : ico ? 26 : 0;
   // FH bars: logo only (larger), name in the hover; text label only where an org has no signet
-  const SW = 60, mine = store.mine, max = Math.max(maxV, ...items.map((d) => d.value), 1), rowH = sig ? 34 : 26, lw = sig ? SW + 12 : 120 + sw, W = widthOf(el, 600), H = items.length * rowH + 4;
+  const SW = 60, mine = store.mine, max = Math.max(maxV, ...items.map((d) => d.value), 1), rowH = sig ? 34 : 26, lw = sig ? SW + 12 : labelW + sw, W = widthOf(el, 600), H = items.length * rowH + 4;
   const anyMe = items.some((d) => d.id === mine);
   el.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Balkendiagramm">${items.map((d, i) => {
     const w = Math.max(1, (W - lw - 90) * d.value / max), y = i * rowH + 3, me = d.id === mine;
@@ -565,17 +565,20 @@ function pageOrgs(a) {
 const typeSwitch = (cur) => `<nav class="typsw" aria-label="Hochschultyp"><span class="seg">${[['fh', 'Fachhochschulen', ''], ['uh', 'Universitäten', 'uh'], ['eth', 'ETH-Bereich', 'eth']]
   .map(([k, l, h]) => `<a href="#/hochschulen${h ? '/' + h : ''}"${k === cur ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</span></nav>`;
 const UH_SRC = `Quellen: <a href="https://data.snf.ch" target="_blank" rel="noopener">SNF-Datenportal</a>, <a href="https://cordis.europa.eu" target="_blank" rel="noopener">CORDIS</a> (© Europäische Union, CC BY 4.0), <a href="https://www.aramis.admin.ch" target="_blank" rel="noopener">ARAMIS</a> · Zuordnung über Forschungsinstitution (SNF), Namen der Teilnehmenden (EU) und Kontaktadresse (ARAMIS)`;
+// university logo (pipelines/fh_logos/uni.py) in the card box; abbreviation only where none was found
+const uhLogo = (o, big = false) => { const u = META.uni_logos?.[String(o.id).split(':').pop()];
+  return u ? `<div class="logo ${big ? 'big' : ''} ${u.hell ? 'dunkel' : ''}" role="img" aria-label="Logo ${esc(o.kurz)}"><img src="${esc(u.datei)}" alt="" loading="lazy"></div>` : logo(o, big); };
 function pageUhList(a) {
   const T = a === 'eth' ? 'ETH-Bereich' : 'UH', yrs = META.uh_jahre || [];
   const L = (META.uh || []).filter((o) => o.typ === T).sort((x, y) => y.snf_lead - x.snf_lead);
-  const oc = (o) => `<a class="orgcard" href="#/org/${short(o.id)}">${logo(o)}<div><b>${esc(o.name)}</b>
+  const oc = (o) => `<a class="orgcard" href="#/org/${short(o.id)}">${uhLogo(o)}<div><b>${esc(o.name)}</b>
     <div class="oc-r"><span data-tip="SNF-Projekte mit der Hochschule als Forschungsinstitution (Hauptinstitution), Start ab 2000"><b class="oc-n">${fmt(o.snf_lead)}</b> SNF-Projekte</span><div class="spk">${spark(o.snf_jahr)}<small>${yrs[0]}–${yrs.at(-1)}</small></div></div>
-    <div class="small muted">${fmt(META.uh_cordis?.[o.id] || 0)} EU-Projekte · ${fmt(META.uh_aramis?.[o.id] || 0)} ARAMIS-Projekte · ${esc(o.traeger)}</div></div></a>`;
+    ${uhBfsLine(o)}<div class="small muted">${fmt(META.uh_cordis?.[o.id] || 0)} EU-Projekte · ${fmt(META.uh_aramis?.[o.id] || 0)} ARAMIS-Projekte · ${esc(o.traeger)}</div></div></a>`;
   const V = META.typvergleich || {}, SL = { snf: 'SNF (Projekte mit Beteiligung)', cordis: 'EU-Programme (CORDIS)', aramis: 'ARAMIS (Bund, u. a. Innosuisse)' };
   main.innerHTML = band('<a href="#/">Start</a> › Hochschulen', 'Hochschulen', T === 'UH' ? 'Die kantonalen Universitäten' : 'Der ETH-Bereich',
     T === 'UH' ? 'Die zehn kantonalen Universitäten der Schweiz – mit ihren Forschungsprojekten bei SNF, EU und Bund seit 2000.' : 'ETH Zürich, EPFL und die vier Forschungsanstalten PSI, WSL, Empa und Eawag – mit ihren Forschungsprojekten bei SNF, EU und Bund seit 2000.')
     + `<div class="wrap page">${typeSwitch(a)}
-      <p class="note">Erste Stufe: Projekte aus SNF, EU-Programmen und ARAMIS. Studierende, Personal und Finanzen (BFS) folgen; die FH-Zahlen bleiben davon unberührt – nichts wird über die Hochschultypen hinweg addiert.</p>
+      <p class="note">Projekte aus SNF, EU-Programmen und ARAMIS; Studierende, Personal und Kosten vom BFS (nicht für die vier Forschungsanstalten). Die FH-Zahlen bleiben davon unberührt – nichts wird über die Hochschultypen hinweg addiert (ADR-016).</p>
       <div class="orgs">${L.map(oc).join('')}</div><p class="srcline">${UH_SRC}</p>
       <h2 class="h-sub">Fachhochschulen, Universitäten und ETH-Bereich im Vergleich</h2><div id="c-tv"></div></div>`;
   card($('#c-tv'), { title: 'Wie viele Projekte haben Beteiligte aus welchem Hochschultyp?', sub: 'Projekte mit Start ab 2000, je Quelle; ein Projekt mit mehreren Typen zählt bei jedem',
@@ -583,6 +586,43 @@ function pageUhList(a) {
     draw: (b) => { b.innerHTML = tableHtml(['Quelle', 'Fachhochschulen', 'Universitäten', 'ETH-Bereich', 'davon FH zusammen mit UH/ETH'],
       Object.entries(V).map(([k, v]) => [SL[k] || k, fmt(v.FH), fmt(v.UH), fmt(v['ETH-Bereich']), fmt(v['FH+UH/ETH'])]))
       + '<p class="small muted">«Fachhochschulen» = öffentliche und private FH ohne CSEM. SNF: Beteiligung als Hauptinstitution oder über Gesuchstellende und Partner (diese nach heutiger Zugehörigkeit).</p>'; } });
+}
+// BFS key figures of a university (SHIS-STUD, SHIS-PERS, HSFIN; build_app.uh_bfs) – own series, never added to FH figures (ADR-016)
+const UB = () => META.uh_bfs || {};
+const ubO = (o) => UB().org?.[o.id];
+const UB_SRC = () => { const p = UB().prov || {}; return `Quelle: <a href="https://www.bfs.admin.ch/bfs/de/home/statistiken/bildung-wissenschaft/personen-ausbildung/tertiaerstufe-hochschulen/universitaere.html" target="_blank" rel="noopener">BFS, Hochschulstatistik (SHIS)</a>${p.personal ? ` · abgerufen ${esc(p.personal.abruf)}` : ''}`; };
+function uhBfsLine(o) {
+  const b = ubO(o); if (!b) return '';
+  return `<div class="small">${fmt(b.stu.at(-1))} Studierende ${sy(UB().jahre_stu.at(-1))} · ${fmt(Math.round(b.vzae.at(-1)))} VZÄ Personal ${UB().jahre_pers.at(-1)}</div>`;
+}
+function uhBfsTiles(o) {
+  const b = ubO(o); if (!b) return '<p class="note small">Für die Forschungsanstalten des ETH-Bereichs führt das BFS keine Hochschulstatistik (Studierende, Personal, Kosten).</p>';
+  const ys = UB().jahre_stu, yp = UB().jahre_pers, yk = UB().jahre_kosten, n = ys.length - 1, i15 = ys.indexOf(2015);
+  const ch = i15 >= 0 && b.stu[i15] ? b.stu[n] / b.stu[i15] - 1 : null, pw = b.prof.at(-1) ? b.prof_w.at(-1) / b.prof.at(-1) : null;
+  return `<div class="tiles">
+    <div class="tile"><div class="v">${fmt(b.stu[n])}</div><div class="l">Studierende ${sy(ys[n])}</div><div class="d">${ch == null ? '' : `${ch >= 0 ? '+' : ''}${pct(ch, 0)} seit ${sy(2015)} · `}${pct(b.stu_w[n] / b.stu[n], 0)} Frauen</div></div>
+    <div class="tile"><div class="v">${fmt(Math.round(b.vzae.at(-1)))}</div><div class="l">Vollzeitäquivalente Personal ${yp.at(-1)}</div><div class="d">${fmt(b.pers.at(-1))} Personen</div></div>
+    <div class="tile"><div class="v">${pw == null ? '–' : pct(pw, 0)}</div><div class="l">Frauenanteil Professuren</div><div class="d">${fmt(b.prof_w.at(-1))} von ${fmt(b.prof.at(-1))} Personen, ${yp.at(-1)}</div></div>
+    <div class="tile"><div class="v">${fmt(Math.round(b.kosten.at(-1)))} Mio.</div><div class="l">CHF Vollkosten ${yk.at(-1)}</div><div class="d">Lehre, Forschung, Weiterbildung, Dienstleistungen</div></div></div>
+    <p class="srcline" style="border:0;margin:0 0 14px">${UB_SRC()} · <a href="#" id="ti-ub">ⓘ Methode</a></p>`;
+}
+function uhBfsCards(o) {
+  const b = ubO(o); if (!b) return;
+  const U = UB(), ys = U.jahre_stu, yp = U.jahre_pers, yk = U.jahre_kosten, src = UB_SRC(), S = ['bfs-shis-uh'];
+  $('#ti-ub')?.addEventListener('click', (e) => { e.preventDefault(); info([], S); });
+  const lab = ys.map(sy);
+  card($('#c-b1'), { title: `Wie haben sich die Studierenden der ${o.kurz} entwickelt?`, sub: 'Wintersemester, alle Studienstufen, seit 2000', src: S, srcline: src,
+    draw: (el) => line(el, lab, [{ label: 'Total', values: b.stu, color: 'var(--brand)', strong: true }, { label: 'Frauen', values: b.stu_w, color: 'var(--accent)' }, { label: 'Doktorat', values: b.stu_dok, color: 'var(--grey-mark)' }]),
+    table: () => tableHtml(['Studienjahr', 'Total', 'Frauen', 'Doktorat'], ys.map((y, i) => [sy(y), fmt(b.stu[i]), fmt(b.stu_w[i]), fmt(b.stu_dok[i])])) });
+  card($('#c-b2'), { title: 'Wie viel Personal arbeitet hier?', sub: 'Vollzeitäquivalente (VZÄ) und Personen, seit 2000', src: S, srcline: src,
+    draw: (el) => line(el, yp, [{ label: 'Personen', values: b.pers, color: 'var(--grey-mark)' }, { label: 'VZÄ', values: b.vzae, color: 'var(--brand)', strong: true }], { valueFmt: (v) => fmt(Math.round(v)) }),
+    table: () => tableHtml(['Jahr', 'VZÄ', 'Personen'], yp.map((y, i) => [y, fmt(Math.round(b.vzae[i])), fmt(b.pers[i])])) });
+  card($('#c-b3'), { title: 'Wer arbeitet hier?', sub: `Personal nach Kategorie, VZÄ ${yp.at(-1)}`, src: S, srcline: src,
+    draw: (el) => barsH(el, b.kat.map(([l, v, p]) => ({ id: l, label: l, value: v, extra: `${fmt(p)} Personen` })), { unit: 'VZÄ', valueFmt: (v) => fmt(Math.round(v)), labelW: 300 }),
+    table: () => tableHtml(['Kategorie', 'VZÄ', 'Personen'], b.kat.map(([l, v, p]) => [l, fmt(Math.round(v)), fmt(p)])) });
+  card($('#c-b4'), { title: 'Wofür werden die Mittel eingesetzt?', sub: `Vollkosten nach Leistung, Mio. CHF ${yk.at(-1)}`, src: S, srcline: src,
+    draw: (el) => barsH(el, [...b.lei].sort((x, y) => y[1] - x[1]).map(([l, v]) => ({ id: l, label: l, value: v })), { unit: 'Mio. CHF', valueFmt: (v) => fmt(Math.round(v)), labelW: 210 }),
+    table: () => tableHtml(['Leistung', 'Mio. CHF'], b.lei.map(([l, v]) => [l, fmt(Math.round(v))]).concat([['Total', fmt(Math.round(b.kosten.at(-1)))]])) });
 }
 function pageUh(o) {
   const yrs = META.uh_jahre || [], eth = o.typ === 'ETH-Bereich', k = eth ? 'eth' : 'uh';
@@ -594,8 +634,11 @@ function pageUh(o) {
       <div class="tile"><div class="v">${fmt(o.snf_chf / 1e6)} Mio.</div><div class="l">CHF vom SNF bewilligt</div><div class="d">Projekte als Hauptinstitution</div></div>
       <div class="tile"><div class="v">${fmt(nE)}</div><div class="l">EU-Projekte</div><div class="d">Forschungsrahmenprogramme FP5 – Horizon Europe</div></div>
       <div class="tile"><div class="v">${fmt(nA)}</div><div class="l">ARAMIS-Projekte</div><div class="d">Bund, u. a. Innosuisse</div></div></div>
-      <p class="note small">Erste Stufe (ADR-016): Projekte. Studierende, Personal und Finanzen (BFS), Fakultäten und Publikationen folgen. Zusammenfassungen stehen beim SNF bzw. in CORDIS (verlinkt).</p>
+      ${uhBfsTiles(o)}
+      <p class="note small">Fakultäten und Publikationen folgen. Zusammenfassungen der Projekte stehen beim SNF bzw. in CORDIS (verlinkt).</p>
+      <div class="grid2"><div id="c-b1"></div><div id="c-b2"></div></div><div class="grid2"><div id="c-b3"></div><div id="c-b4"></div></div>
       <div id="c-u1"></div><div id="c4"></div></div>`;
+  uhBfsCards(o);
   const W = 760, H = 180, mx = Math.max(...o.snf_jahr, 1), bw = (W - 40) / Math.max(yrs.length, 1);
   card($('#c-u1'), { title: `Wie viele SNF-Projekte leitet die ${o.kurz}?`, sub: 'Projekte mit der Hochschule als Forschungsinstitution, nach Startjahr', srcline: 'Quelle: <a href="https://data.snf.ch" target="_blank" rel="noopener">SNF-Datenportal</a>',
     draw: (b) => { b.innerHTML = `<svg viewBox="0 0 ${W} ${H + 22}" style="width:100%" role="img" aria-label="SNF-Projekte nach Startjahr">${o.snf_jahr.map((v, i) => { const h = (H - 10) * v / mx;
@@ -989,8 +1032,9 @@ async function betPop(btn) {
 document.addEventListener('click', (e) => { const b = e.target.closest('button.pb-t[data-pop]'); if (b) { e.stopPropagation(); betPop(b); return; } if (!e.target.closest('.bpop')) document.querySelector('.bpop')?.remove(); }, true);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelector('.bpop')?.remove(); });
 addEventListener('hashchange', () => document.querySelector('.bpop')?.remove());
-function betHtml(b) {
-  if (!b.length) return '<h3>Beteiligte laut ARAMIS</h3><p class="small muted">Noch nicht abgerufen (der Abruf aus ARAMIS läuft schrittweise).</p>';
+function betHtml(b, aid) {
+  // no participants: ARAMIS page not yet fetched or answered with an error page – the user can open it in ARAMIS directly
+  if (!b.length) return `<h3>Beteiligte laut ARAMIS</h3><p class="small muted">Noch nicht in unseren Daten: die Seite wurde noch nicht abgerufen oder ARAMIS war beim Abruf nicht erreichbar.${aid ? ` <a href="https://www.aramis.admin.ch/Beteiligte/?ProjectID=${+aid}" target="_blank" rel="noopener">Beteiligte in ARAMIS ansehen ↗</a>` : ''}</p>`;
   const m = new Map();
   b.forEach(([r, o, e, ort0, p, id, typ, kt]) => { const ort = ort0 && kt && !ort0.includes(` ${kt}`) ? `${ort0} ${kt}` : ort0; const k = `${o}|${e}|${ort}|${p}`; const role = ROLE[r] || r || 'Beteiligt';
     if (!m.has(k)) m.set(k, { o, e, ort, p, id, typ, roles: [] }); if (!m.get(k).roles.includes(role)) m.get(k).roles.push(role); });
@@ -1044,7 +1088,7 @@ async function openProject(o, p, li) {
       ${x && (x.k_org || x.k_name) ? `<div class="pkontakt2">${signetImg(o.id, 28)}<span><b>${esc(x.k_org || '–')}</b>${x.k_einheit ? ` · ${esc(x.k_einheit)}` : ''}${x.k_name ? `<br>${x.k_unit?.[9] ? `<a class="pk-person" href="#/personen/${esc(x.k_unit[9].split('/')[0])}/${encodeURIComponent(x.k_unit[9].split('/').slice(1).join('/'))}">${esc(x.k_name)}</a>` : esc(x.k_name)}` : ''}${kUnitHtml(x.k_unit)}</span><span class="pk-l2" data-tip="${x.k_name ? 'Kontaktperson und Organisation laut ARAMIS' : 'Organisation laut ARAMIS · seit 2024 nennt ARAMIS keine Kontaktperson mehr'}">Kontakt laut ARAMIS ⓘ</span></div>` : ''}
       <dl class="facts2">${F.map(([a, b, w]) => `<div class="${w || ''}"><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
       <h3>Zusammenfassung</h3>${x ? textHtml(x, p.titel, p.aid) : '<p class="muted">Lädt …</p>'}
-      ${x ? betHtml(x.bet || []) + linksHtml(x.links || []) : ''}
+      ${x ? betHtml(x.bet || [], p.aid) + linksHtml(x.links || []) : ''}
       ${pjPP([o.id], [p.nr])}<p class="srcline">${AR_SRC} · Stand ${esc(META.quellen.aramis?.stand || '')} · bewilligte Gesamtkosten des Projekts, nicht der Anteil der Hochschule</p>`;
   };
   render(null); d.hidden = false; $('#drawer-bg').hidden = false; $('.dclose', d).focus({ preventScroll: true, focusVisible: false }); d.scrollTop = 0;

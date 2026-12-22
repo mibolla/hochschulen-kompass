@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="154.554" height="63.424" viewBox="0 0 154.554 63.424">
+  <defs>
+    <clipPath id="clip-path">
+      <rect id="Rectangle_3" data-name="Rectangle 3" width="154.554" height="60.262" fill="#fff"/>
+    </clipPath>
+  </defs>
+  <g id="Group_8142" data-name="Group 8142" transform="translate(-62 -24.488)">
+    <rect id="Rectangle_1" data-name="Rectangle 1" width="2.69" height="8.384" transform="translate(113.949 24.488)" fill="#fff"/>
+    <g id="Group_1" data-name="Group 1" transform="translate(62 27.65)" clip-path="url(#clip-path)">
+      <path id="Path_1" data-name="Path 1" d="M11.687,34.347a11.007,11.007,0,0,0,9.644-5.419L18.744,27.47a7.913,7.913,0,0,1-7.057,3.994,8.389,8.389,0,0,1-8.749-8.621,8.4,8.4,0,0,1,8.749-8.651,7.878,7.878,0,0,1,7.057,4.025l2.587-1.49a11.057,11.057,0,0,0-9.644-5.387A11.334,11.334,0,0,0,0,22.842a11.353,11.353,0,0,0,11.687,11.5" transform="translate(0 -0.382)" fill="#fff"/>
+      <path id="Path_2" data-name="Path 2" d="M39.36,18.7a4.032,4.032,0,0,1-3.942,4.1h-5.9V14.628h5.9A4,4,0,0,1,39.36,18.7m2.934,0A6.84,6.84,0,0,0,35.418,11.9H26.586V33.818H29.52v-8.39h5.2l4.952,8.39h3.249l-5.2-8.765A6.838,6.838,0,0,0,42.293,18.7" transform="translate(-0.701 -0.401)" fill="#fff"/>
+      <path id="Path_3" data-name="Path 3" d="M50.971,31.063v-6.95h9.3V21.39h-9.3V14.659H61.065V11.905H48.038V33.818H61.223V31.063Z" transform="translate(-1.267 -0.401)" fill="#fff"/>
+      <path id="Path_4" data-name="Path 4" d="M78.685,26.179H70.767l3.943-10.8Zm5.929,7.639L76.381,11.9H73.07L64.838,33.818H67.96l1.8-4.915h9.936l1.8,4.915Z" transform="translate(-1.71 -0.401)" fill="#fff"/>
+      <path id="Path_5" data-name="Path 5" d="M100.579,11.9H84.651V14.66h6.5V33.818h2.9V14.66h6.529Z" transform="translate(-2.233 -0.401)" fill="#fff"/>
+      <rect id="Rectangle_2" data-name="Rectangle 2" width="2.934" height="21.913" transform="translate(102.494 11.504)" fill="#fff"/>
+      <path id="Path_6" data-name="Path 6" d="M133.033,22.857a8.621,8.621,0,0,1-17.243,0,8.621,8.621,0,1,1,17.243,0m2.954-.015a11.576,11.576,0,1,0-11.592,11.5,11.468,11.468,0,0,0,11.592-11.5" transform="translate(-2.976 -0.382)" fill="#fff"/>
+      <path id="Path_7" data-name="Path 7" d="M155.263,11.9V28.246L143.6,11.9h-2.43V33.818H144.1V17.446l11.748,16.372h2.431V11.9Z" transform="translate(-3.723 -0.401)" fill="#fff"/>
+      <path id="Path_8" data-name="Path 8" d="M53.293,61.579c-5.1,0-8.526-3.111-8.526-7.741V39.118H49.8V53.507c0,2.081,1.175,3.137,3.493,3.137s3.493-1.055,3.493-3.137V39.118H61.85v14.72c0,4.631-3.439,7.741-8.557,7.741" transform="translate(-1.181 -1.318)" fill="#fff"/>
+      <path id="Path_9" data-name="Path 9" d="M153.214,39.118V51l-8.246-11.881h-3.8V61.031h5.063V49.122l8.244,11.909h3.8V39.118Z" transform="translate(-3.723 -1.318)" fill="#fff"/>
+      <path id="Path_10" data-name="Path 10" d="M135.032,61.031h-3.8l-8.244-11.909V61.031h-5.063V39.118h3.8L129.97,51V39.118h5.063Z" transform="translate(-3.11 -1.318)" fill="#fff"/>
+      <path id="Path_11" data-name="Path 11" d="M105.892,52.49H101.31l2.291-6.775Zm8.355,8.541-7.759-21.913h-5.8L92.956,61.031h5.453l1.272-3.786h7.808l1.273,3.786Z" transform="translate(-2.452 -1.318)" fill="#fff"/>
+      <path id="Path_12" data-name="Path 12" d="M89.273,61.031H84.239V48.521l-5.273,8.633h-.981l-5.273-8.607V61.031H67.648V39.118h4.99l5.836,9.538,5.807-9.538h4.992Z" transform="translate(-1.784 -1.318)" fill="#fff"/>
+      <path id="Path_13" data-name="Path 13" d="M33.625,52.49H29.042l2.292-6.775Zm8.355,8.541-7.76-21.913h-5.8L20.688,61.031h5.454l1.272-3.786h7.809l1.272,3.786Z" transform="translate(-0.546 -1.318)" fill="#fff"/>
+      <path id="Path_14" data-name="Path 14" d="M13.713,54.222A1.945,1.945,0,0,1,11.7,56.276H7.33V52.2H11.7a1.953,1.953,0,0,1,2.012,2.025m-.819-8.474a1.791,1.791,0,0,1-1.828,1.875H7.33V43.873h3.736a1.771,1.771,0,0,1,1.828,1.875m3.355,3.877a5.625,5.625,0,0,0,1.708-4.147c0-3.626-2.962-6.359-6.891-6.359h-8.8V61.031H11.7c4.015,0,7.043-2.811,7.043-6.539a5.721,5.721,0,0,0-2.5-4.867" transform="translate(-0.06 -1.318)" fill="#fff"/>
+    </g>
+  </g>
+</svg>
