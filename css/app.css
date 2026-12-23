@@ -2156,3 +2156,16 @@ img.signet.uni.hell { background: #1b2a3a; border-radius: 4px; padding: 2px 4px;
 .pv-th-r:hover { background: #f8f3f9; } .pv-th-r span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pv-th-r i { height: 7px; border-radius: 4px; background: #f1ecf2; overflow: hidden; }
 .pv-th-r em { display: block; height: 100%; border-radius: 4px; background: #8a3f94; } .pv-th-r b { font-size: .76rem; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 .pkc-th { margin-top: 7px; } .pkc-th small { display: block; font-size: .68rem; color: #5b6771; margin-bottom: 3px; } .pkc-th .pkc-bar i, .pkc-th .pkc-lg i { background: #8a3f94; } .pkc-th .pkc-bar i.r { background: #ece7ed; }
+.fi-stf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 12px 0 4px; font-size: .9rem; }
+.fi-lg { max-width: 100%; max-height: 26px; object-fit: contain; vertical-align: middle; } .fi-lg.hell { background: #3a4a58; border-radius: 3px; padding: 2px; }
+.fi-stn { display: flex; align-items: center; gap: 10px; } .fi-stn s { flex: 0 0 64px; text-align: center; line-height: 0; text-decoration: none; }
+.fi-smx { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px 24px; align-items: start; }
+.fi-smx table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 2px; font-size: .82rem; } .fi-smx caption { text-align: left; font-weight: 700; padding: 0 0 6px 2px; font-size: .9rem; } .fi-smx caption small { font-weight: 400; color: var(--muted); }
+.fi-smx td, .fi-smx th { padding: 0; height: 28px; background: none; border: 0; text-align: center; } .fi-smx thead td { width: 58px; } .fi-smx thead th { height: 34px; font-size: .68rem; }
+.fi-smx button { width: 100%; height: 28px; border: 0; border-radius: 4px; background: none; color: var(--ink, #17232c); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; padding: 0 2px; } .fi-smx button:hover { outline: 1.5px solid #17232c; } .fi-smx button[aria-pressed="true"] { outline: 2px solid #17232c; }
+.fi-smx thead button { height: 34px; } .fi-smx .fi-lg { max-height: 30px; }
+@media (max-width: 640px) { .fi-smx { grid-template-columns: 1fr; } .fi-stn s { flex-basis: 40px; } .fi-stn { gap: 6px; } }
+.fi-stm { font: inherit; font-size: .82rem; padding: 3px 12px; border: 1px solid #b9c4cd; border-radius: 999px; background: #fff; color: #44525e; cursor: pointer; } .fi-stm:hover { border-color: #17232c; color: #17232c; }
+@media (max-width: 640px) { .fchk { display: block; overflow-x: auto; } }
+@media (max-width: 640px) { .body:has(> .fi-flow) { overflow-x: auto; } .fi-flow { overflow: visible; } }
+@media (max-width: 640px) { .fk-r > * { min-width: 0; } .fk-r { min-width: 0; overflow: hidden; } .fi-stb .fi-stn { text-align: left; font-size: .78rem; overflow-wrap: anywhere; hyphens: auto; } .fi-stb > div { grid-template-columns: 158px 1fr 30px; } }
