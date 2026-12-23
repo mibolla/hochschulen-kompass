@@ -2818,6 +2818,15 @@ async function pmMap(el, K, byId, PR, api) {
     return `<div class="tv-t">Projekte nach Startjahr <span class="pm-yn">am meisten ${top}: ${by[top]}</span></div><svg class="pm-yr" viewBox="0 0 ${W} ${H + 12}" width="${W}" height="${H + 12}" aria-hidden="true">
       ${Object.entries(by).map(([y, v]) => { const h = Math.max(2, H * v / mx); return `<rect x="${((y - Y0) * bw + 0.5).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${Math.max(1.5, bw - 1.5).toFixed(1)}" height="${h.toFixed(1)}" rx="1"${+y === +top ? ' class="mx"' : ''}/>`; }).join('')}
       <line x1="0" x2="${W}" y1="${H + 0.5}" y2="${H + 0.5}"/><text x="0" y="${H + 11}">${Y0}</text><text x="${W}" y="${H + 11}" text-anchor="end">${Y1}</text></svg>`; };
+  // who funds these projects: up to four funding bodies by number of projects, the rest as «weitere» (ARAMIS names one body per project)
+  const AGN = { INNOSUISSE: 'Innosuisse', 'EU FRP': 'EU-Rahmenprogramme', 'ASTRA SBT': 'ASTRA', 'ACW (ina)': 'Agroscope', MCH: 'MeteoSchweiz', SWISSTOPO: 'swisstopo' };
+  const AGC = { Innosuisse: '#3d7bbf', 'EU-Rahmenprogramme': '#8a5cc4', COST: '#b79bdc' }, AGB = ['#2f8a57', '#6fb58c', '#a9d3bb', '#1d5c39'];
+  const ags = (pj) => { const by = {}; pj.forEach((i) => { const g = PR[i][6]; const k = g ? AGN[g] || g : 'ohne Angabe'; by[k] = (by[k] || 0) + 1; });
+    const L = Object.entries(by).sort((a, b) => b[1] - a[1]); if (!L.length) return '';
+    const top = L.length > 5 ? L.slice(0, 4) : L, rest = L.slice(top.length).reduce((a, [, v]) => a + v, 0); let b = 0;
+    const S = top.map(([k, v]) => [k, v, AGC[k] || (k === 'ohne Angabe' ? '#d9dee3' : AGB[b++ % 4])]); if (rest) S.push([`${L.length - top.length} weitere`, rest, '#aab3bb']);
+    return `<div class="tv-t">Fördernde Stelle <span class="pm-yn">Projekte</span></div><span class="pkc-bar">${S.map(([, v, c]) => `<i style="flex:${v};background:${c}"></i>`).join('')}</span>
+      <span class="pkc-lg">${S.map(([k, v, c]) => `<span><i style="background:${c}"></i>${esc(k)} ${fmt(v)}</span>`).join('')}</span>`; };
   function clTip(c, where, key, cnt) {
     const ck = `${key}|${c.rk}`; if (TIPS.has(ck)) return TIPS.get(ck);
     const n = c.m.length, pj = new Set(); c.m.forEach((t) => (t.o.p || []).forEach((i) => { if (!st.okP || st.okP[i]) pj.add(i); }));
@@ -2829,6 +2838,7 @@ async function pmMap(el, K, byId, PR, api) {
       ${st.flt ? `<div class="pm-flt">${st.flt.map(([k, v]) => `<span><small>${esc(k)}</small> ${esc(v)}</span>`).join('')}</div>` : ''}
       <div class="pm-kpi"><div><b>${fmt(n)}</b><span>Partner</span></div><div><b>${fmt(pj.size)}</b><span>Projekte</span></div><div><b>${chf >= 1e6 ? `${fmt(chf / 1e6, 1)} Mio.` : `${fmt(Math.round(chf / 1e3))}'000`}</b><span>CHF bewilligt</span></div></div>
       ${yrs(pj)}
+      ${ags(pj)}
       <div class="tv-t">Art der Partner</div><span class="pkc-bar">${Object.keys(PA_K).filter((k) => cnt[k]).map((k) => `<i style="flex:${cnt[k]};background:${PA_K[k][1]}"></i>`).join('')}</span>
       <span class="pkc-lg">${Object.keys(PA_K).filter((k) => cnt[k]).map((k) => `<span><i style="background:${PA_K[k][1]}"></i>${esc(PA_K[k][0])} ${fmt(cnt[k])}</span>`).join('')}</span>
       <div class="tv-t">aktivste Partner · gemeinsame Projekte</div>${top.map((t) => `<div class="tv-fh ofb"><span class="tv-lg">${lg(t.o)}<small>${esc(t.o.n)}</small></span><div class="tv-fb"><i style="width:${(100 * t.n / tmx).toFixed(0)}%;background:${PA_K[paK(t.o)][1]}"></i></div><b>${fmt(t.n)}</b><em></em></div>`).join('')}
