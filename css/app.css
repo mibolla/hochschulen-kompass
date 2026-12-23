@@ -2050,3 +2050,8 @@ html .pv-ks .pv-k small { display: inline-flex; font-size: .68rem; color: var(--
 .pa-uni .pa-grid > #pa-map > .card { padding-left: 0; }
 .pa-uni .pa-grid > #pa-l { border-left: 1px solid var(--line); } .pa-uni .pa-grid > #pa-l > .card { padding-right: 0; }
 @media (max-width: 960px) { .pa-uni .pa-grid > #pa-l { border-left: 0; border-top: 1px solid var(--line); } .pa-uni .pa-grid > div > .card { padding: 8px 0 4px; } }
+/* side panel open and enough room: page view kept, moved left and narrowed so the panel hides nothing */
+body.sp-push #main .wrap:not(.wrap .wrap), body.sp-push .topbar-in, body.sp-push #gsel .gsel-in { max-width: min(var(--max), calc(100vw - var(--spw, 560px) - 28px)); margin-left: max(8px, calc((100vw - var(--spw, 560px) - min(var(--max), calc(100vw - var(--spw, 560px) - 28px))) / 2)); margin-right: 0; }
+#main .wrap, .topbar-in { transition: max-width .22s ease, margin-left .22s ease; }
+.pa-uni { container-type: inline-size; }
+@container (max-width: 900px) { .pa-uni .pa-grid { grid-template-columns: 1fr; } .pa-uni .pa-grid > #pa-l { border-left: 0; border-top: 1px solid var(--line); } .pa-uni .pa-grid > div > .card { padding: 8px 0 4px; } }

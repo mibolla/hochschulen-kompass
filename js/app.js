@@ -840,7 +840,7 @@ function spClose(L) {
 }
 function spLayout() {
   if (!SP.el) return;
-  const ps = spPanels(); SP.el.hidden = !ps.length; SP.el.dataset.n = ps.length; document.body.classList.toggle('sp-on', !!ps.length); if (!ps.length) return;
+  const ps = spPanels(); SP.el.hidden = !ps.length; SP.el.dataset.n = ps.length; document.body.classList.toggle('sp-on', !!ps.length); spPush(); if (!ps.length) return;
   if (!ps.some((p) => +p.dataset.l === SP.focus)) SP.focus = +ps.at(-1).dataset.l;
   ps.forEach((p) => { const f = +p.dataset.l === SP.focus; p.classList.toggle('cmp', !f); p.setAttribute('aria-expanded', f); });
   ps.forEach((p) => { const k = (p.querySelector('.dbody > .eyebrow')?.textContent || '').trim();
@@ -870,10 +870,12 @@ function spToc(d) {
 // width of the side-panel column: drag the grip on its left edge, or pick narrow / normal / wide in the top bar; kept per browser
 const SPW = [[6, 420, 'schmal'], [10, 560, 'normal'], [15, 780, 'breit']];
 const spW = () => +(getComputedStyle(document.documentElement).getPropertyValue('--spw') || '560').replace('px', '') || 560;
+// with a side panel open: if at least 720 px remain, the page moves left and narrows instead of lying under the panel
+function spPush() { document.body.classList.toggle('sp-push', document.body.classList.contains('sp-on') && innerWidth - spW() >= 720); }
 function spSetW(w, anim) {
   const max = Math.max(340, innerWidth - 320); w = Math.round(Math.min(max, Math.max(360, w)));
   SP.el?.classList.toggle('sp-anim', !!anim);
-  document.documentElement.style.setProperty('--spw', `${w}px`); try { localStorage.setItem('hk-spw', w); } catch { /* private mode */ }
+  document.documentElement.style.setProperty('--spw', `${w}px`); spPush(); try { localStorage.setItem('hk-spw', w); } catch { /* private mode */ }
   SP.el?.querySelectorAll('.sp-wd button').forEach((b) => b.classList.toggle('on', Math.abs(+b.dataset.w - w) < 30));
   SP.el?.querySelector('.sp-rs')?.setAttribute('aria-valuenow', w);
 }
