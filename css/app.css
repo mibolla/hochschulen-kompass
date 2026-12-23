@@ -2169,3 +2169,4 @@ img.signet.uni.hell { background: #1b2a3a; border-radius: 4px; padding: 2px 4px;
 @media (max-width: 640px) { .fchk { display: block; overflow-x: auto; } }
 @media (max-width: 640px) { .body:has(> .fi-flow) { overflow-x: auto; } .fi-flow { overflow: visible; } }
 @media (max-width: 640px) { .fk-r > * { min-width: 0; } .fk-r { min-width: 0; overflow: hidden; } .fi-stb .fi-stn { text-align: left; font-size: .78rem; overflow-wrap: anywhere; hyphens: auto; } .fi-stb > div { grid-template-columns: 158px 1fr 30px; } }
+@media (max-width: 640px) { .fk-r { grid-template-columns: 60px minmax(0, 1fr) 68px; gap: 4px 10px; overflow: visible; } .fk-r > :nth-child(4) { grid-column: 2 / -1; } }
