@@ -2009,3 +2009,10 @@ html .pv-ks .pv-k small { display: inline-flex; font-size: .68rem; color: var(--
 .pm-wrap > .pm-lvl { position: static; order: -2; align-self: flex-start; margin: 0 0 6px; border: 0; background: none; padding: 0; font-weight: 600; }
 .pm-wrap > .pm-zoom { position: static; order: -1; flex-direction: row; align-self: flex-end; margin: -28px 0 6px; }
 .pm-wrap > .pm-zoom button { width: 28px; height: 26px; }
+/* highlight of a partner from the list */
+.pm-cl.hl .pm-clbg { fill: #fff4ea; stroke: var(--accent); stroke-width: .09; }
+.pm-b.hl .pm-ring { stroke: var(--accent) !important; stroke-width: 4px; }
+.pm-hlp { fill: var(--accent); stroke: #fff; stroke-width: 2.5px; pointer-events: none; }
+.pm-hlt { text-anchor: middle; font-family: var(--fd); font-weight: 700; fill: #8a3c06; paint-order: stroke; stroke: #fff; stroke-linejoin: round; pointer-events: none; }
+.pa-list a:hover, .pa-list a.on { background: #fff4ea; border-radius: 6px; }
+.pa-list a.on { box-shadow: inset 3px 0 0 var(--accent); }
