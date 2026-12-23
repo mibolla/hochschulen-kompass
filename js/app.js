@@ -3846,10 +3846,17 @@ async function pageNachwuchs(sec, par) {
   NWI = null;
   try { NWD ??= await fetch('data/nachwuchs.json').then((r) => r.json()); } catch (e) { $('#nwroot').innerHTML = '<p class="note">Die Daten konnten nicht geladen werden.</p>'; return; }
   const root = $('#nwroot'); if (!root || !window.NW) return; // user navigated away meanwhile
-  root.style.setProperty('--nw-top', `${$('.topbar')?.offsetHeight || 64}px`);
+  { const g = document.getElementById('gsel'), set = () => root.style.setProperty('--nw-top', `${($('.topbar')?.offsetHeight || 64) + (g?.hidden ? 0 : g?.offsetHeight || 0)}px`); set(); if (g) new ResizeObserver(set).observe(g); }
   root.innerHTML = `<div class="nw-in">${NW.html}</div>`;
-  NWI = NW.mount(NWD, root); NWI.go(sec, par);
+  await gsTopics(); if (!root.isConnected) return;
+  NWI = NW.mount(NWD, root, { k: (k) => { nwHash(); gsSet({ rg: k === 'CH' ? '' : k }, { silent: true }); }, fh: (n) => { nwHash(); gsSet({ fh: n ? short(Object.keys(NW_FH).find((o) => NW_FH[o] === n) || '') : '' }, { silent: true }); } });
+  nwApply(); NWI.go(sec, par);
 }
+// global selection → page (M-12): region = canton, Thema = its BFS Fachbereich; a value in the address that no longer holds is dropped
+const NW_FHW = { ehsm: 'EHSM' };
+const nwFb = () => { const fb = gsTI?.nodes?.find((x) => x.id === GS.th)?.fb; return fb && fb !== 'nicht-zuteilbar' ? fb : ''; };
+const nwHash = () => { const m = location.hash.match(/^(#\/nachwuchs\/[^/]+)\/./); if (m) history.replaceState(null, '', m[1]); };
+function nwApply() { const ks = GS.rg ? [...gsKts()] : []; NWI?.apply({ k: !GS.rg ? 'CH' : ks.length === 1 ? ks[0] : GS.rg, fh: NW_FH[`org:${GS.fh}`] || '', fhw: NW_FHW[GS.fh] || '', fb: nwFb() }); }
 const NW_FH = { 'org:bfh': 'BFH', 'org:hesso': 'HES-SO', 'org:fhnw': 'FHNW', 'org:hslu': 'HSLU', 'org:supsi': 'SUPSI', 'org:ost': 'OST', 'org:zhaw': 'ZHAW', 'org:zhdk': 'ZHdK', 'org:hwz': 'HWZ', 'org:fhgr': 'FHGR', 'org:kalaidos': 'Kalaidos u. a.' };
 const NW_KTN = { Zürich: 'ZH', Bern: 'BE', Luzern: 'LU', Graubünden: 'GR', Tessin: 'TI', Aargau: 'AG', 'St. Gallen': 'SG', Wallis: 'VS', Waadt: 'VD', Freiburg: 'FR' };
 const nwIcon = () => NAV.find((n) => n.id === 'nachwuchs').ic;
@@ -3874,6 +3881,10 @@ const GS_PAGES = {
   themenkarte: { fh: true, th: true, rg: '-Die Themenkarte zählt die Aktivität der ganzen Schweiz; nach Region filtert sie nicht.' },
   angebote: { fh: true, th: true, rg: '+Ort des Angebots, ohne Ortsangabe Standorte der Hochschule' },
   projekte: { fh: true, th: '+Themen der Kompass-Ontologie (ADR-014)', rg: '+Standort des Departements, sonst Standorte der Hochschule' },
+  nachwuchs: { rg: '+Kanton oder Region; Pipeline-Bild, erste Weiche und FH-Szenarien gibt es nur für die ganze Schweiz',
+    fh: () => (!GS.fh ? true : NW_FH[`org:${GS.fh}`] ? '+FH-Szenarien und Ströme; Maturitäten und Lehre sind nicht nach Hochschule verfügbar' : NW_FHW[GS.fh] ? '+nur in den Strömen hervorgehoben; eigene BFS-Szenarien gibt es nicht' : '-Das BFS weist diese Hochschule weder in den Szenarien noch nach Wohnkanton einzeln aus.'),
+    th: () => { if (!GS.th) return true; const n = gsTI?.nodes?.find((x) => x.id === GS.th), fb = nwFb();
+      return fb ? `+über den Fachbereich «${fbLabel(fb)}»: Pipeline je Fachbereich und FH-Szenarien` : n?.e === 'F' ? '-Ein Themenfeld umfasst mehrere Fachbereiche. Ein einzelnes Thema gilt über seinen Fachbereich.' : '-Diesem Thema ist kein Fachbereich der BFS-Statistik zugeordnet.'; } },
   partner: { fh: true, th: '+Partner mit mindestens einem Projekt im Thema', rg: '+Sitz des Partners (UID-Register)' },
 };
 let gsOn = null, gsTI = null; // page callback on change; topic index
@@ -3907,7 +3918,7 @@ async function gsBar() {
   const page = document.documentElement.dataset.page || 'start', A = GS_PAGES[page] || null, any = GS.fh || GS.th || GS.rg;
   el.hidden = !A && !any; document.documentElement.classList.toggle('gs-on', !el.hidden); if (el.hidden) return;
   if (GS.th || A?.th) await gsTopics();
-  const ok = (k) => (A ? A[k] : `-${GS_NA}`), FHS = (META?.orgs || []).filter((o) => !o.bis && o.signet && !/andere|zfh|fho/.test(o.id));
+  const ok = (k) => (A ? (typeof A[k] === 'function' ? A[k]() : A[k]) : `-${GS_NA}`), FHS = (META?.orgs || []).filter((o) => !o.bis && o.signet && !/andere|zfh|fho/.test(o.id));
   const chip = (k, cls, lab, val, logo, pick) => { const a = ok(k), na = typeof a === 'string' && a.startsWith('-'), hint = typeof a === 'string' ? a.slice(1) : '';
     if (!val) return `<label class="tk-chip off gs-pick${na ? ' na' : ''}"${na && hint ? ` data-tip="${esc(hint)}"` : ''}>${pick}</label>`;
     return `<span class="tk-chip ${cls}${na ? ' na' : ''}"${hint ? ` data-tip="${esc((na ? 'Gilt hier nicht: ' : 'Hier: ') + hint)}"` : ''}>${logo || ''}<small>${lab}</small><b>${esc(val)}</b>${na ? '<em class="gs-na">gilt hier nicht</em>' : ''}<button type="button" data-x="${k}" aria-label="${lab} abwählen">×</button></span>`; };
@@ -3930,6 +3941,7 @@ document.addEventListener('click', (e) => { const b = e.target.closest?.('#gsel 
 // default reaction: re-render the page, keep the scroll position
 let gsKeepY = null;
 const gsTk = (patch) => { if ('th' in patch) location.hash = GS.th ? `#/themenkarte/${GS.th}` : '#/themenkarte'; if ('fh' in patch) TK?._fhSet?.(GS.fh); if ('rg' in patch) gsBar(); };
+const gsNw = () => { nwHash(); nwApply(); };
 const gsRerender = () => { gsKeepY = scrollY; route(); };
 
 function route() {
@@ -3938,7 +3950,7 @@ function route() {
   document.querySelectorAll('.pnav .pn').forEach((x) => x.classList.toggle('on', x.dataset.id === cur));
   { const nv = $('#pnav'), on = nv?.querySelector('.pn.on'); if (nv && nv.scrollWidth > nv.clientWidth + 2) nv.scrollLeft = on ? on.offsetLeft - nv.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2 : 0; }
   document.documentElement.dataset.page = cur || 'start';
-  tip.hidden = true; gsOn = p === 'themenkarte' ? gsTk : GS_PAGES[p] ? gsRerender : null; gsBar();
+  tip.hidden = true; gsOn = p === 'themenkarte' ? gsTk : p === 'nachwuchs' ? gsNw : GS_PAGES[p] ? gsRerender : null; gsBar();
   if (p === 'themenkarte' && !a && GS.th && !main.querySelector('#tk-root')) { location.replace(`#/themenkarte/${GS.th}`); return; }
   if (p === 'nachwuchs' && NWI && main.querySelector('#nwroot .nw-in')) { NWI.go(a, b2); return; } // section jump inside the loaded page
   if (p === 'themenkarte' && main.querySelector('#tk-root')) { pageThemenkarte(a); return; } // keep the graph, swap the radar
