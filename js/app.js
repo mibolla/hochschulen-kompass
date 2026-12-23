@@ -2513,7 +2513,7 @@ async function pagePartner(id) {
       <div class="pa-f"><span class="pa-fl">Fachbereich</span><select id="pa-fb"><option value="">alle</option>${(K?.fachbereiche || []).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></div>
       <div class="pa-f"><span class="pa-fl">Zeitraum</span><span class="seg" id="pa-per" role="group" aria-label="Zeitraum">${(K?.perioden || [['', 'alle Jahre', 0]]).map(([k, l]) => `<button type="button" data-per="${k}">${esc(l.replace('letzte ', ''))}</button>`).join('')}</span></div>
       <label class="search sm pa-q"><input id="pa-q" type="search" placeholder="Partner suchen …" aria-label="Partner suchen: Name oder UID"></label>
-      <button type="button" class="pa-reset" id="pa-reset" hidden>× Filter zurücksetzen</button></div>
+      <button type="button" class="tk-reset" id="pa-reset" hidden title="Hochschule, Fachbereich, Zeitraum, Art und Suche zurücksetzen">${RESET_IC}<span>Zurücksetzen</span></button></div>
     <div class="pa-kl" id="pa-kl" role="group" aria-label="Art der Partner"></div>
     <div class="pa-grid"><div id="pa-map"></div><div id="pa-l"></div></div>`;
   const map = await pmMap($('#pa-map'), K, byId, PR, { pick: (h) => { F.hs = F.hs === h ? `g:${HSG[h]}` : h; sync(); draw(); }, flt: () => ({ fh: F.hs.startsWith('g:') ? null : F.hs, fb: F.fb, fbl: FBL[F.fb], y0: F.per ? PERY[F.per] : 0 }) });
@@ -2728,6 +2728,9 @@ function paDrawer(o, PR, from, flt, showAll = false, lvl = 0) {
 // zoom; each group sits at the centre of its region and shows the number of partners, a ring the share of each class (K-PAR-02).
 // Deep zoom: single partners with their logo around their municipality. Hochschulen (FH, universities, ETH domain): logo plates
 // on the frame of the map, outside Switzerland in the full view, with a line to their seat – a click selects one.
+// reset button of a selection bar: circular arrow, «Zurücksetzen», number of active choices; the tooltip names what is cleared
+const RESET_IC = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const tkReset = (n, what) => `<button type="button" class="tk-reset" data-x="all" title="${esc(what)}" aria-label="${esc(what)}">${RESET_IC}<span>Zurücksetzen</span>${n > 1 ? `<i>${n}</i>` : ''}</button>`;
 const PA_K = { F: ['Firmen (UID)', '#257de0', 'Firmen und Organisationen mit Eintrag im UID-Register'],
   H: ['Hochschulen / Forschung', '#f47230', 'Universitäten, ETH-Bereich, Universitätsspitäler und weitere Forschungsinstitute'],
   A: ['Ämter', '#00b894', 'Bund, Kantone, Gemeinden, Zweckverbände und ihre Verwaltungen'],
@@ -3671,7 +3674,7 @@ async function gsBar() {
     ${chip('th', 't', tl, GS.th && tv, '', pTh)}
     ${chip('rg', 'r', GS.rg.startsWith('R:') ? 'Region' : 'Kanton', GS.rg && gsRgLab(), '', pRg)}
     ${!A && any ? `<span class="gs-note">${GS_NA_S}</span>` : ''}
-    ${any ? '<button type="button" class="tk-reset" data-x="all">Alles zurücksetzen</button>' : ''}</div>`;
+    ${any ? tkReset([GS.fh, GS.th, GS.rg].filter(Boolean).length, 'Hochschule, Thema und Region abwählen') : ''}</div>`;
 }
 document.addEventListener('change', (e) => { const s = e.target.closest?.('#gsel select'); if (s) gsSet({ [s.dataset.k]: s.value }); });
 document.addEventListener('click', (e) => { const b = e.target.closest?.('#gsel [data-x]'); if (!b) return; const x = b.dataset.x;
@@ -4071,7 +4074,7 @@ function tkState() {
   el.innerHTML = `<span class="tks-lab">Auswahl</span>
     ${n ? `<span class="tk-chip t"><small>${n.e === 'F' ? 'Themenfeld' : 'Thema'}</small><b>${esc(n.l)}</b><button type="button" data-x="t" aria-label="Thema abwählen" title="Thema abwählen">×</button></span>` : '<span class="tk-chip off">kein Thema – Klick auf einen Punkt der Karte</span>'}
     ${f ? `<span class="tk-chip h">${signetImg(`org:${f}`, 16) || ''}<small>Hochschule im Profil</small><b>${esc(fk)}</b><button type="button" data-x="f" aria-label="Hochschule abwählen" title="Hochschule abwählen">×</button></span>` : '<span class="tk-chip off">keine Hochschule im Profil</span>'}
-    ${n || f ? '<button type="button" class="tk-reset" data-x="all">Alles zurücksetzen</button>' : ''}`;
+    ${n || f ? tkReset([n, f].filter(Boolean).length, 'Thema und Hochschule abwählen') : ''}`;
   el.onclick = (e) => { const b = e.target.closest('[data-x]'); if (!b) return; const x = b.dataset.x;
     if (x === 'f' || x === 'all') TK._fhSet?.('');
     if ((x === 't' || x === 'all') && location.hash !== '#/themenkarte') location.hash = '#/themenkarte'; };
