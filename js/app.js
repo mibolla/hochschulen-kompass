@@ -2745,7 +2745,7 @@ async function pmMap(el, K, byId, PR, api) {
   card(el, { title: 'Wo sitzen die Partner?', sub: '<span class="pm-sub"></span>', kz: ['K-PAR-01', 'K-PAR-02'], src: ['aramis', 'uid-register'],
     srcline: `${AR_SRC} · Sitz: <a href="https://www.uid.admin.ch" target="_blank" rel="noopener">UID-Register (BFS)</a>, sonst Ort laut ARAMIS · Regionen: Grossregionen (BFS), Kantone, Bezirke und Gemeinden laut <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a> swissBOUNDARIES3D (Stand 2024) · Hochschulen am Hauptsitz · Logos von den Websites der Organisationen · ${fmt(K.stand.ohne_ort + (K.stand.ohne_ort_aramis || 0))} Partner ohne Ort fehlen`,
     draw: (b) => {
-      b.innerHTML = `<div class="pm-wrap"><div class="pm-lvl" aria-live="polite"></div><div class="pm-zoom"><button type="button" data-z="2" aria-label="hineinzoomen">+</button><button type="button" data-z="0.5" aria-label="herauszoomen">−</button><button type="button" data-z="0" aria-label="ganze Schweiz">⤢</button></div>
+      b.innerHTML = `<div class="pm-wrap"><div class="pm-lvl" aria-live="polite"></div><div class="pm-zoom"><button type="button" data-z="1.5" aria-label="hineinzoomen">+</button><button type="button" data-z="0.667" aria-label="herauszoomen">−</button><button type="button" data-z="0" aria-label="ganze Schweiz">⤢</button></div>
         <svg class="pm" viewBox="${VB.join(' ')}" role="img" aria-label="Karte der Partner der Hochschulen, nach Regionen zusammengefasst"><defs><clipPath id="pmclip"><circle r=".9"/></clipPath></defs>
         ${g.kantone.map((c) => `<path d="${c.d}" class="pm-kt"/>`).join('')}${g.seen.map((c) => `<path d="${c.d}" class="pm-lake"/>`).join('')}
         ${g.land.map((c) => `<path d="${c.d}" class="pm-land"/>`).join('')}<g class="pm-dl"></g><g class="pm-lay"></g><g class="pm-hsl"></g></svg>
@@ -2753,7 +2753,8 @@ async function pmMap(el, K, byId, PR, api) {
       svg = $('svg.pm', b); lay = $('.pm-lay', svg); hsl = $('.pm-hsl', svg);
       const pt = (e) => { const r = svg.getBoundingClientRect(); return [VB[0] + (e.clientX - r.left) / r.width * VB[2], VB[1] + (e.clientY - r.top) / r.height * VB[3]]; };
       $('.pm-zoom', b).onclick = (e) => { const z = e.target.closest('button'); if (z) zoomTo(+z.dataset.z ? fit(VB[0] + VB[2] / 2, VB[1] + VB[3] / 2, VB[2] / +z.dataset.z) : [...B0]); };
-      svg.addEventListener('wheel', (e) => { e.preventDefault(); const [x, y] = pt(e), w = clampW(VB[2] * (e.deltaY < 0 ? 0.8 : 1.25));
+      // gradual wheel zoom: proportional to the wheel/trackpad distance (a trackpad fires many small events), at most ±12 % per event
+      svg.addEventListener('wheel', (e) => { e.preventDefault(); const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY, [x, y] = pt(e), w = clampW(VB[2] * Math.min(1.12, Math.max(0.89, Math.exp(dy * 0.0012))));
         VB = clampVB([x - (x - VB[0]) * w / VB[2], y - (y - VB[1]) * w / VB[2], w, w * K.h / K.w]); paint(); }, { passive: false });
       let drag = null;
       svg.addEventListener('pointerdown', (e) => { if (e.button) return; drag = { x: e.clientX, y: e.clientY, vb: [...VB], m: false }; });
@@ -2775,7 +2776,7 @@ async function pmMap(el, K, byId, PR, api) {
   const clampVB = ([x, y, w, h]) => [Math.min(Math.max(x, B0[0]), B0[0] + B0[2] - w), Math.min(Math.max(y, B0[1]), B0[1] + B0[3] - h), w, h];
   const fit = (cx, cy, w) => { w = clampW(w); const h = w * K.h / K.w; return clampVB([cx - w / 2, cy - h / 2, w, h]); };
   function zoomTo(T) { // smooth viewBox animation; the region level changes on the way
-    const S = [...VB], t0 = performance.now(), D = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500; cancelAnimationFrame(anim);
+    const S = [...VB], t0 = performance.now(), D = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 750; cancelAnimationFrame(anim);
     const step = (t) => { const k = D ? Math.min(1, (t - t0) / D) : 1, e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
       VB = S.map((v, i) => v + (T[i] - v) * e); render(); if (k < 1) anim = requestAnimationFrame(step); };
     anim = requestAnimationFrame(step); }
