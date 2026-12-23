@@ -2462,7 +2462,7 @@ async function pagePartner(id) {
   const fhs = (ids) => ids.map((x) => (orgById(x) ? `<a href="#/org/${short(x)}" title="${esc(orgById(x).kurz)}">${signetImg(x, 18) || esc(orgById(x).kurz)}</a>` : '')).join('');
   const fhsPlain = (ids) => ids.map((x) => (orgById(x) ? `<span title="${esc(orgById(x).kurz)}">${signetImg(x, 18) || esc(orgById(x).kurz)}</span>` : '')).join(''); // inside a row link: no nested links
   const st = PART.stand;
-  main.innerHTML = band('<a href="#/">Start</a> › Partner', 'Partner', 'Mit wem forschen die Fachhochschulen?',
+  main.innerHTML = band('<a href="#/">Start</a> › Partner', 'Partner', 'Mit wem forschen die Hochschulen?',
     `Firmen, Hochschulen, Ämter und weitere Organisationen in Forschungsprojekten der Fachhochschulen, Universitäten und des ETH-Bereichs, laut ARAMIS. Firmen sind über ihre UID (UID-Register) eindeutig bestimmt. Beteiligte für ${fmt(st.projekte_mit_beteiligten)} von ${fmt(st.hs_projekte || st.fh_projekte)} Projekten.`)
     + `<div class="wrap page"><div id="pa-main"></div></div>`;
   const el = $('#pa-main');
@@ -2505,6 +2505,7 @@ async function pagePartner(id) {
   const grpOf = (h) => (h.startsWith('g:') ? h.slice(2) : HSG[h]);
   const hsOf = (g) => Object.keys(HSG).filter((h) => (g === 'ALL' || HSG[h] === g) && orgById(h)).sort((a, b) => (orgById(a).kurz > orgById(b).kurz ? 1 : -1));
   const hsName = (h) => ({ 'g:FH': 'Fachhochschulen', 'g:UH': 'Universitäten', 'g:ETH': 'ETH-Bereich', 'g:ALL': 'Hochschulen' })[h] || orgById(h)?.kurz || h;
+  const hsTitel = (h) => ({ 'g:FH': 'Partner der Fachhochschulen', 'g:UH': 'Partner der Universitäten', 'g:ETH': 'Partner des ETH-Bereichs', 'g:ALL': 'Partner aller Hochschulen' })[h] || `Partner von ${orgById(h)?.kurz || h}`;
   const hostOk = (h) => (F.hs === 'g:ALL' ? !!HSG[h] : F.hs.startsWith('g:') ? HSG[h] === F.hs.slice(2) : h === F.hs);
   el.innerHTML = miss + `<div class="pa-bar">
       <div class="pa-f"><span class="pa-fl">Hochschule</span><span class="seg" id="pa-g" role="group" aria-label="Hochschultyp">${['FH', 'UH', 'ETH', 'ALL'].map((g) => `<button type="button" data-g="${g}">${{ FH: 'Fachhochschulen', UH: 'Universitäten', ETH: 'ETH-Bereich', ALL: 'alle' }[g]}</button>`).join('')}</span>
@@ -2525,7 +2526,7 @@ async function pagePartner(id) {
   const sync = () => { // controls show the state; the global FH choice follows a chosen FH
     const g = grpOf(F.hs);
     $('#pa-g').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.g === g));
-    $('#pa-hs').innerHTML = `<option value="g:${g}">alle ${esc(hsName(`g:${g}`))}</option>${hsOf(g).map((h) => `<option value="${h}"${h === F.hs ? ' selected' : ''}>${esc(orgById(h).kurz)}</option>`).join('')}`;
+    $('#pa-hs').innerHTML = `<option value="g:${g}">${g === 'ETH' ? 'ganzer ETH-Bereich' : `alle ${esc(hsName(`g:${g}`))}`}</option>${hsOf(g).map((h) => `<option value="${h}"${h === F.hs ? ' selected' : ''}>${esc(orgById(h).kurz)}</option>`).join('')}`;
     $('#pa-fb').value = F.fb; $('#pa-per').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.per === F.per));
     $('#pa-reset').hidden = F.hs === 'g:FH' && !F.fb && !F.per && !F.q && !F.k;
     gsSet({ fh: HSG[F.hs] === 'FH' ? short(F.hs) : '' }, { silent: true });
@@ -2540,15 +2541,15 @@ async function pagePartner(id) {
     const cnt = { F: 0, H: 0, A: 0, O: 0 }; base.forEach(([o]) => { cnt[paK(o)]++; });
     const L = (F.k ? base.filter(([o]) => paK(o) === F.k) : base).sort((a, b) => b[1] - a[1]);
     // classification panel: one tile per class, also the legend of the map colours; click = only this class
-    $('#pa-kl').innerHTML = `<button type="button" class="pa-kt all" data-k="" aria-pressed="${!F.k}"><b>${fmt(base.length)}</b><span>alle Partner</span></button>${Object.entries(PA_K).map(([k, [l, c, d]]) =>
-      `<button type="button" class="pa-kt" data-k="${k}" aria-pressed="${F.k === k}" style="--c:${c}" title="${esc(d)}"><i></i><b>${fmt(cnt[k])}</b><span>${esc(l)}</span><u><s style="width:${base.length ? (100 * cnt[k] / base.length).toFixed(1) : 0}%"></s></u></button>`).join('')}`;
+    $('#pa-kl').innerHTML = `<button type="button" class="pa-kt all" data-k="" aria-pressed="${!F.k}"><b>${fmt(base.length)}</b> alle Partner</button>${Object.entries(PA_K).map(([k, [l, c, d]]) =>
+      `<button type="button" class="pa-kt" data-k="${k}" aria-pressed="${F.k === k}" style="--c:${c}" title="${esc(d)}"><svg viewBox="0 0 24 24" aria-hidden="true">${PA_ICON[k]}</svg><b>${fmt(cnt[k])}</b> ${esc(l)}</button>`).join('')}`;
     const ctx = [F.fb ? FBL[F.fb] : '', F.per ? `Projekte ab ${PERY[F.per]}` : ''].filter(Boolean).join(' · ');
-    map?.update(L.map(([o, n]) => ({ o, n })), { hostOk, sel: F.hs.startsWith('g:') ? null : F.hs, txt: `${fmt(L.length)} Partner der ${esc(hsName(F.hs))}${ctx ? ` · ${esc(ctx)}` : ''}` });
+    map?.update(L.map(([o, n]) => ({ o, n })), { hostOk, sel: F.hs.startsWith('g:') ? null : F.hs, txt: `${fmt(L.length)} ${esc(hsTitel(F.hs))}${ctx ? ` · ${esc(ctx)}` : ''}` });
     // co-operating Hochschulen of a chosen one: other FH, universities, ETH domain in the same projects
     const co = {}; if (!F.hs.startsWith('g:')) PR.forEach((q, i) => { if (okP[i]) q[3].forEach((h) => { if (h !== F.hs && orgById(h)) co[h] = (co[h] || 0) + 1; }); });
     const coL = Object.entries(co).sort((a, b) => b[1] - a[1]).slice(0, 12);
     $('#pa-l').innerHTML = ''; // card() appends: clear the previous list first
-    card($('#pa-l'), { title: `Partner der ${hsName(F.hs)}`, sub: `${fmt(L.length)}${F.k ? ` ${esc(PA_K[F.k][0])}` : ' Organisationen'} · nach gemeinsamen Projekten${ctx ? ` · ${esc(ctx)}` : ''}`, src: ['aramis', 'uid-register'],
+    card($('#pa-l'), { title: hsTitel(F.hs), sub: `${fmt(L.length)}${F.k ? ` ${esc(PA_K[F.k][0])}` : ' Organisationen'} · nach gemeinsamen Projekten${ctx ? ` · ${esc(ctx)}` : ''}`, src: ['aramis', 'uid-register'],
       srcline: `${AR_SRC} · Firmen: <a href="https://www.uid.admin.ch" target="_blank" rel="noopener">UID-Register (BFS)</a> · Einzelunternehmen erscheinen nicht namentlich`,
       draw: (b) => { b.innerHTML = `${coL.length ? `<div class="pa-co"><span class="small muted">mit Hochschulen</span>${coL.map(([h, n]) => `<button type="button" data-h="${h}" title="${esc(orgById(h).kurz)}: ${n} gemeinsame Projekte">${signetImg(h, 30) || esc(orgById(h).kurz)}<b>${n}</b></button>`).join('')}</div>` : ''}
         <ul class="pa-list pa-scroll">${L.slice(0, 200).map(([o, n]) => `<li><a href="#/partner/${encodeURIComponent(o.id)}">${logo(o, 22)}<span><b>${esc(o.n)}</b><br><span class="small muted"><i class="pa-dot" style="background:${PA_K[paK(o)][1]}"></i>${esc(PA_K[paK(o)][0])}${o.ort ? ` · ${esc(o.ort)}` : ''}</span></span><b class="pa-n">${n}</b></a></li>`).join('')}
@@ -2595,7 +2596,7 @@ function pdWith(o, ps, fh) {
   const ini = (x) => esc((x.n || '?').replace(/^[^A-Za-zÀ-ÿ]+/, '').slice(0, 2));
   const lg = (x) => (x.logo ? `<img class="pa-logo${x.logo_hell ? ' dark' : ''}" src="${esc(x.logo)}" alt="">` : `<span class="pa-ini">${ini(x)}</span>`);
   const TY = { Firma: 'Firma', 'Hochschule/Forschung': 'Hochschule', Andere: 'Organisation' }, N0 = 10;
-  return `<h3 class="an-h3">Fachhochschulen <span class="sp-n">${fl.length}</span></h3>
+  return `<h3 class="an-h3">Hochschulen <span class="sp-n">${fl.length}</span></h3>
     <div class="pd-fhg">${fl.map(([f, n]) => `<a class="pd-fc${fh === f ? ' on' : ''}" href="#/org/${short(f)}" title="${esc(orgById(f)?.kurz || f)}: ${n} ${n === 1 ? 'Projekt' : 'Projekte'}"><span>${signetImg(f, 18) || esc(orgById(f)?.kurz || f)}</span><b>${n}</b><i style="width:${(100 * n / mx).toFixed(0)}%"></i></a>`).join('')}</div>
     ${co.length ? `<h3 class="an-h3">Weitere Partner <span class="sp-n">${fmt(co.length)}</span></h3><ul class="pd-co pd-cog">${co.map(([x, n], i) => `<li${i >= N0 ? ' hidden' : ''}><a href="#/partner/${encodeURIComponent(x.id)}" title="${esc(x.n)} · ${esc(TY[x.t] || '')}${x.ort ? ` · ${esc(x.ort)}` : ''} · ${n} gemeinsame${n === 1 ? 's Projekt' : ' Projekte'}">${lg(x)}<span>${esc(x.n.replace(/&amp;/g, '&'))}</span><b>${n}</b></a></li>`).join('')}</ul>
       ${co.length > N0 ? `<button type="button" class="sp-more" data-more="pd-cog">alle ${fmt(co.length)} zeigen ▾</button>` : ''}` : ''}`;
@@ -2698,7 +2699,7 @@ function paDrawer(o, PR, from, flt, showAll = false, lvl = 0) {
     <div class="pd-h">${head}<h2 id="drawer-h">${esc(o.n)}</h2></div>
     <p class="pd-reg">${esc([o.rf, uidF ? `UID ${uidF}` : ''].filter(Boolean).join(' · '))}${o.uid ? ` · <a href="https://www.zefix.ch/de/search/entity/list?name=${uidF}&amp;searchType=exact" target="_blank" rel="noopener" title="Eintrag im Handelsregister (Zefix)">Handelsregister ↗</a> · <a href="https://www.uid.admin.ch/Detail.aspx?uid_id=${esc(o.uid)}" target="_blank" rel="noopener" title="Eintrag im UID-Register (BFS)">UID ↗</a>` : ''}${o.web ? ` · <a href="${esc(o.web)}" target="_blank" rel="noopener" title="Website (${esc(o.web_q || '')})">${esc(o.web.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))} ↗</a>` : ''}</p>
     ${active ? `<p class="pd-flt">${showAll || !sel.length ? `Alle ${fmt(all.length)} Projekte · <button type="button" data-all="0">nur ${fmt(sel.length)} ${fdesc}</button>` : `${fmt(sel.length)} von ${fmt(all.length)} Projekten ${fdesc} · <button type="button" data-all="1">alle zeigen</button>`}</p>` : ''}
-    <div class="pd-k sp-keep"><span><b>${fmt(ps.length)}</b>${ps.length === 1 ? 'Projekt' : 'Projekte'} mit FH</span><span><b>${fmt(nfh)}</b>${nfh === 1 ? 'Fachhochschule' : 'Fachhochschulen'}</span>${sum ? `<span><b>${chfR(sum).replace('CHF ', '')}</b>CHF bewilligt</span>` : ''}<a class="pd-prof" href="#/partner/${encodeURIComponent(o.id)}">${o.t === 'Firma' ? 'Firmenprofil' : 'Profil'} →</a></div>
+    <div class="pd-k sp-keep"><span><b>${fmt(ps.length)}</b>${ps.length === 1 ? 'Projekt' : 'Projekte'} mit Hochschulen</span><span><b>${fmt(nfh)}</b>${nfh === 1 ? 'Hochschule' : 'Hochschulen'}</span>${sum ? `<span><b>${chfR(sum).replace('CHF ', '')}</b>CHF bewilligt</span>` : ''}<a class="pd-prof" href="#/partner/${encodeURIComponent(o.id)}">${o.t === 'Firma' ? 'Firmenprofil' : 'Profil'} →</a></div>
     <h3 class="an-h3">Überblick</h3>
     <div class="pd-ov">${pdYears(all, active ? hit : null, fdesc)}
       ${gl.length ? `<div class="pd-gg"><div class="pd-lb">Geldgeber</div><span class="pkc-bar">${gl.map(([g, v], i) => `<i style="flex:${v};background:${GC[i]}" title="${esc(g)}: ${v}"></i>`).join('')}</span><span class="pkc-lg">${gl.map(([g, v], i) => `<span><i style="background:${GC[i]}"></i>${esc(g)} ${v}</span>`).join('')}</span></div>` : ''}</div>
@@ -2719,44 +2720,40 @@ function paDrawer(o, PR, from, flt, showAll = false, lvl = 0) {
   d.hidden = false; $('#drawer-bg').hidden = false; if (!showAll) { $('.dclose', d).focus({ preventScroll: true, focusVisible: false }); d.scrollTop = 0; }
 }
 
-// Partnerkarte (UC-PA-01, K-PAR-01): partners at their seat, grouped per zoom level into counted circles (pmCluster); a ring
-// shows the share of each class. Zooming in splits the groups step by step down to single partners with their logo.
-// Base layer: the Hochschulen (FH, universities, ETH domain) as logo plates at their main seat – a click selects one.
+// Partnerkarte (UC-PA-01, K-PAR-01): partners grouped by official region – Grossregion, Kanton, Bezirk, Gemeinde – depending on the
+// zoom; each group sits at the centre of its region and shows the number of partners, a ring the share of each class (K-PAR-02).
+// Deep zoom: single partners with their logo around their municipality. Hochschulen (FH, universities, ETH domain): logo plates
+// on the frame of the map, outside Switzerland in the full view, with a line to their seat – a click selects one.
 const PA_K = { F: ['Firmen (UID)', '#257de0', 'Firmen und Organisationen mit Eintrag im UID-Register'],
   H: ['Hochschulen / Forschung', '#f47230', 'Universitäten, ETH-Bereich, Universitätsspitäler und weitere Forschungsinstitute'],
   A: ['Ämter', '#00b894', 'Bund, Kantone, Gemeinden, Zweckverbände und ihre Verwaltungen'],
   O: ['Andere', '#9aa5ad', 'Verbände, Vereine, Stiftungen und Firmen ohne Treffer im UID-Register'] };
+const PA_ICON = { F: '<path d="M3 21V10l5 3v-3l5 3v-3l5 3V4h3v17z"/>', H: '<path d="M1.5 9 12 4l10.5 5L12 14z"/><path d="M6 11.5v4.5c3.5 2.5 8.5 2.5 12 0v-4.5"/>',
+  A: '<path d="M3 20.5h18M4.5 9.5h15M12 3.5l8.5 4.5h-17z"/><path d="M6.5 10v8M10.5 10v8M13.5 10v8M17.5 10v8"/>', O: '<circle cx="7" cy="9" r="3"/><circle cx="17" cy="9" r="3"/><path d="M2 20c.5-3.5 2.5-5.5 5-5.5s4.5 2 5 5.5M12 20c.5-3.5 2.5-5.5 5-5.5s4.5 2 5 5.5"/>' };
 const paK = (o) => o.k || (o.t === 'Firma' ? 'F' : o.t === 'Hochschule/Forschung' ? 'H' : 'O');
-// greedy clustering in screen distance: biggest partners first, each joins the nearest group seed within rad (map units)
-function pmCluster(items, rad) {
-  const cell = rad, grid = new Map(), C = [];
-  for (const it of items) {
-    const gx = Math.floor(it.x / cell), gy = Math.floor(it.y / cell); let best = null, bd = rad * rad;
-    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const c of grid.get(`${gx + dx},${gy + dy}`) || []) {
-      const d = (c.x - it.x) ** 2 + (c.y - it.y) ** 2; if (d <= bd) { bd = d; best = c; } }
-    if (best) best.m.push(it); else { const c = { x: it.x, y: it.y, m: [it] }; C.push(c); const k = `${gx},${gy}`; (grid.get(k) || grid.set(k, []).get(k)).push(c); }
-  }
-  return C;
-}
 async function pmMap(el, K, byId, PR, api) {
   const g = K ? await loadGeo() : null;
-  if (!K || !g) return null;
-  const SEAT = new Map(K.p.map(([id, x, y]) => [id, [x, y]]));
+  if (!K || !g || !K.reg) return null;
+  const SEAT = new Map(K.p.map(([id, x, y, , gm, bz, kt]) => [id, { x, y, gm, bz, kt }]));
+  const GR_OF = {}; Object.entries(K.reg.gr).forEach(([k, v]) => v[3].forEach((kt) => { GR_OF[kt] = k; }));
   const HS = (K.hs || []).filter(([h]) => orgById(h));
-  const hsLogo = (h) => { const o = orgById(h); const u = META?.uni_logos?.[short(h)]; return o?.signet?.datei || u?.datei || ''; };
-  let VB = [0, 0, K.w, K.h], items = [], st = { sel: null, hostOk: () => true, txt: '' }, svg, lay, hsl, raf = 0, anim = 0;
+  const hsLogo = (h) => { const o = orgById(h), u = META?.uni_logos?.[short(h)]; return o?.signet ? { src: o.signet.datei, dark: false } : u ? { src: u.datei, dark: !!u.hell } : null; };
+  const B0 = [-150, -105, 1300, 1300 * K.h / K.w]; // full view with a frame around Switzerland for the plates
+  let VB = [...B0], items = [], st = { sel: null, hostOk: () => true, txt: '' }, svg, lay, hsl, raf = 0, anim = 0;
+  const LV = [['gr', 'Grossregion'], ['kt', 'Kanton'], ['bz', 'Bezirk'], ['gm', 'Gemeinde']];
+  const level = () => (VB[2] > B0[2] * 0.62 ? 0 : VB[2] > B0[2] * 0.3 ? 1 : VB[2] > B0[2] * 0.12 ? 2 : VB[2] > B0[2] * 0.045 ? 3 : 4);
   card(el, { title: 'Wo sitzen die Partner?', sub: '<span class="pm-sub"></span>', kz: ['K-PAR-01', 'K-PAR-02'], src: ['aramis', 'uid-register'],
-    srcline: `${AR_SRC} · Sitz: <a href="https://www.uid.admin.ch" target="_blank" rel="noopener">UID-Register (BFS)</a>, sonst Ort laut ARAMIS · Koordinaten: Schwerpunkt der Sitzgemeinde (<a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a> swissBOUNDARIES3D) · Hochschulen am Hauptsitz · Logos von den Websites der Organisationen · ${fmt(K.stand.ohne_ort + (K.stand.ohne_ort_aramis || 0))} Partner ohne Ort fehlen`,
+    srcline: `${AR_SRC} · Sitz: <a href="https://www.uid.admin.ch" target="_blank" rel="noopener">UID-Register (BFS)</a>, sonst Ort laut ARAMIS · Regionen: Grossregionen (BFS), Kantone, Bezirke und Gemeinden laut <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a> swissBOUNDARIES3D (Stand 2024) · Hochschulen am Hauptsitz · Logos von den Websites der Organisationen · ${fmt(K.stand.ohne_ort + (K.stand.ohne_ort_aramis || 0))} Partner ohne Ort fehlen`,
     draw: (b) => {
-      b.innerHTML = `<div class="pm-wrap"><div class="pm-zoom"><button type="button" data-z="2" aria-label="hineinzoomen">+</button><button type="button" data-z="0.5" aria-label="herauszoomen">−</button><button type="button" data-z="0" aria-label="ganze Schweiz">⤢</button></div>
-        <svg class="pm" viewBox="${VB.join(' ')}" role="img" aria-label="Karte der Partner der Hochschulen, nach Gegend zusammengefasst"><defs><clipPath id="pmclip"><circle r=".9"/></clipPath></defs>
+      b.innerHTML = `<div class="pm-wrap"><div class="pm-lvl" aria-live="polite"></div><div class="pm-zoom"><button type="button" data-z="2" aria-label="hineinzoomen">+</button><button type="button" data-z="0.5" aria-label="herauszoomen">−</button><button type="button" data-z="0" aria-label="ganze Schweiz">⤢</button></div>
+        <svg class="pm" viewBox="${VB.join(' ')}" role="img" aria-label="Karte der Partner der Hochschulen, nach Regionen zusammengefasst"><defs><clipPath id="pmclip"><circle r=".9"/></clipPath></defs>
         ${g.kantone.map((c) => `<path d="${c.d}" class="pm-kt"/>`).join('')}${g.seen.map((c) => `<path d="${c.d}" class="pm-lake"/>`).join('')}
         ${g.land.map((c) => `<path d="${c.d}" class="pm-land"/>`).join('')}<g class="pm-dl"></g><g class="pm-lay"></g><g class="pm-hsl"></g></svg>
-        <p class="pm-hint">Zahl = Partner in der Gegend · Ring = Anteil je Art · Klick oder Zoom teilt die Gruppen auf · Schild = Hochschule, Klick wählt sie</p></div>`;
+        <p class="pm-hint">Kreis = Anzahl Partner in der Region (Grossregion → Kanton → Bezirk → Gemeinde, je nach Zoom) · Ring = Anteil je Art · Klick auf einen Kreis zoomt hinein · Schild am Rand = Hochschule mit Linie zum Sitz, Klick wählt sie</p></div>`;
       svg = $('svg.pm', b); lay = $('.pm-lay', svg); hsl = $('.pm-hsl', svg);
       const pt = (e) => { const r = svg.getBoundingClientRect(); return [VB[0] + (e.clientX - r.left) / r.width * VB[2], VB[1] + (e.clientY - r.top) / r.height * VB[3]]; };
-      $('.pm-zoom', b).onclick = (e) => { const z = e.target.closest('button'); if (z) zoomTo(+z.dataset.z ? fit(VB[0] + VB[2] / 2, VB[1] + VB[3] / 2, VB[2] / +z.dataset.z) : [0, 0, K.w, K.h]); };
-      svg.addEventListener('wheel', (e) => { e.preventDefault(); const [x, y] = pt(e), f = e.deltaY < 0 ? 0.8 : 1.25, w = clampW(VB[2] * f);
+      $('.pm-zoom', b).onclick = (e) => { const z = e.target.closest('button'); if (z) zoomTo(+z.dataset.z ? fit(VB[0] + VB[2] / 2, VB[1] + VB[3] / 2, VB[2] / +z.dataset.z) : [...B0]); };
+      svg.addEventListener('wheel', (e) => { e.preventDefault(); const [x, y] = pt(e), w = clampW(VB[2] * (e.deltaY < 0 ? 0.8 : 1.25));
         VB = clampVB([x - (x - VB[0]) * w / VB[2], y - (y - VB[1]) * w / VB[2], w, w * K.h / K.w]); paint(); }, { passive: false });
       let drag = null;
       svg.addEventListener('pointerdown', (e) => { if (e.button) return; drag = { x: e.clientX, y: e.clientY, vb: [...VB], m: false }; });
@@ -2766,65 +2763,84 @@ async function pmMap(el, K, byId, PR, api) {
       addEventListener('pointerup', () => { if (drag?.m) svg.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); }, { capture: true, once: true }); drag = null; });
       svg.addEventListener('click', (e) => {
         const h = e.target.closest('.pm-hs, .pm-hsd'); if (h) { api.pick(h.dataset.h); return; }
-        const c = e.target.closest('.pm-cl'); if (c) { const m = lay._C[+c.dataset.c].m; const xs = m.map((t) => t.x), ys = m.map((t) => t.y);
-          const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-          zoomTo(fit((x0 + x1) / 2, (y0 + y1) / 2, Math.max((x1 - x0) * 1.8, (y1 - y0) * 1.8 * K.w / K.h, VB[2] / 3))); return; }
+        const c = e.target.closest('.pm-cl'); if (c) { const m = lay._C[+c.dataset.c].m, xs = m.map((t) => t.x), ys = m.map((t) => t.y);
+          const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), lv = level();
+          // into the region: at least one level deeper, at most so far that its partners fill the view
+          const nextW = [B0[2] * 0.5, B0[2] * 0.22, B0[2] * 0.09, B0[2] * 0.035][lv] || VB[2] / 2;
+          zoomTo(fit((x0 + x1) / 2, (y0 + y1) / 2, Math.min(nextW, Math.max((x1 - x0) * 1.6, (y1 - y0) * 1.6 * K.w / K.h, B0[2] * 0.03)))); return; }
         const a = e.target.closest('.pm-b'); if (a) { e.preventDefault(); const o = byId[a.dataset.id]; if (o) paDrawer(o, PR, a, api.flt()); } });
       new ResizeObserver(() => paint()).observe(svg);
     } });
-  const clampW = (w) => Math.min(K.w, Math.max(K.w / 60, w));
-  const clampVB = ([x, y, w, h]) => [Math.min(Math.max(x, -K.w * 0.05), K.w * 1.05 - w), Math.min(Math.max(y, -K.h * 0.05), K.h * 1.05 - h), w, h];
+  const clampW = (w) => Math.min(B0[2], Math.max(B0[2] / 70, w));
+  const clampVB = ([x, y, w, h]) => [Math.min(Math.max(x, B0[0]), B0[0] + B0[2] - w), Math.min(Math.max(y, B0[1]), B0[1] + B0[3] - h), w, h];
   const fit = (cx, cy, w) => { w = clampW(w); const h = w * K.h / K.w; return clampVB([cx - w / 2, cy - h / 2, w, h]); };
-  function zoomTo(T) { // smooth viewBox animation, the groups split while zooming
-    const S = [...VB], t0 = performance.now(), D = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 450; cancelAnimationFrame(anim);
+  function zoomTo(T) { // smooth viewBox animation; the region level changes on the way
+    const S = [...VB], t0 = performance.now(), D = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500; cancelAnimationFrame(anim);
     const step = (t) => { const k = D ? Math.min(1, (t - t0) / D) : 1, e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
       VB = S.map((v, i) => v + (T[i] - v) * e); render(); if (k < 1) anim = requestAnimationFrame(step); };
     anim = requestAnimationFrame(step); }
   function paint() { cancelAnimationFrame(raf); raf = requestAnimationFrame(render); }
+  const tipOf = (o, n) => `<b>${esc(o.n)}</b><br>${esc(PA_K[paK(o)][0])}${o.ort ? ` · ${esc(o.ort)}` : ''}<br>${n} gemeinsame${n === 1 ? 's Projekt' : ' Projekte'} · Klick zeigt sie`;
+  function bubble(t, x, y, r) { const o = t.o, col = PA_K[paK(o)][1];
+    return `<g class="pm-b" data-id="${esc(o.id)}" transform="translate(${x.toFixed(2)},${y.toFixed(2)}) scale(${r.toFixed(3)})" data-tip="${esc(tipOf(o, t.n))}" tabindex="0">${o.logo
+      ? `<circle class="pm-bg${o.logo_hell ? ' dark' : ''}" r="1"/><image href="${esc(o.logo)}" ${pmBox(o.logo_ar)} preserveAspectRatio="xMidYMid meet" clip-path="url(#pmclip)"/>`
+      : `<circle class="pm-c" r="1" style="fill:${col}"/><text class="pm-t" y=".3">${esc((o.n || '?').replace(/^[^A-Za-zÀ-ÿ]+/, '').slice(0, 2))}</text>`}<circle class="pm-ring" r="1" style="stroke:${col}" vector-effect="non-scaling-stroke"/></g>`; }
   function render() {
     if (!svg) return;
     svg.setAttribute('viewBox', VB.map((v) => v.toFixed(2)).join(' '));
-    const s = (svg.getBoundingClientRect().width || 700) / VB[2], u = (px) => px / s; // px → map units
-    const deep = VB[2] <= K.w / 7; // zoomed in far: a group at one single seat opens into its partners
-    const C = pmCluster(items, u(64)); // seeds lie > 64 px apart, circles stay ≤ 28 px: groups never overlap
+    const R = svg.getBoundingClientRect(), s = (R.width || 700) / VB[2], u = (px) => px / s, lv = level();
     const inV = (x, y, r) => x + r > VB[0] && x - r < VB[0] + VB[2] && y + r > VB[1] && y - r < VB[1] + VB[3];
+    // groups: one per region of the current level, at the region's centre
+    const C = [], byR = new Map(), key = LV[Math.min(lv, 3)][0];
+    for (const t of items) { const rk = key === 'gr' ? GR_OF[t.kt] : t[key]; let c = byR.get(rk);
+      if (!c) { const ce = K.reg[key][rk] || [t.x, t.y, '']; c = { x: ce[0], y: ce[1], name: ce[2], rk, m: [] }; byR.set(rk, c); C.push(c); } c.m.push(t); }
     let out = '';
-    C.forEach((c, ci) => {
-      const one = c.m.every((t) => t.x === c.x && t.y === c.y);
-      if (c.m.length <= 4 || (deep && one && c.m.length <= 120)) { // single partners: logo circles packed around the seat
-        const rmx = Math.min(20, 7 + 2 * Math.sqrt(c.m[0].n)), d = u(rmx * 1.9);
-        c.m.forEach((t, k) => { const rr = d * Math.sqrt(k) * 0.62, an = k * 2.399963, x = c.x + rr * Math.cos(an), y = c.y + rr * Math.sin(an), r = u(Math.min(20, 7 + 2 * Math.sqrt(t.n)));
-          if (!inV(x, y, r)) return; const o = t.o, col = PA_K[paK(o)][1];
-          const tip = `<b>${esc(o.n)}</b><br>${esc(PA_K[paK(o)][0])}${o.ort ? ` · ${esc(o.ort)}` : ''}<br>${t.n} gemeinsame${t.n === 1 ? 's Projekt' : ' Projekte'} · Klick zeigt sie`;
-          out += `<g class="pm-b" data-id="${esc(o.id)}" transform="translate(${x.toFixed(2)},${y.toFixed(2)}) scale(${r.toFixed(3)})" data-tip="${esc(tip)}" tabindex="0">${o.logo
-            ? `<circle class="pm-bg${o.logo_hell ? ' dark' : ''}" r="1"/><image href="${esc(o.logo)}" ${pmBox(o.logo_ar)} preserveAspectRatio="xMidYMid meet" clip-path="url(#pmclip)"/>`
-            : `<circle class="pm-c" r="1" style="fill:${col}"/><text class="pm-t" y=".3">${esc((o.n || '?').replace(/^[^A-Za-zÀ-ÿ]+/, '').slice(0, 2))}</text>`}<circle class="pm-ring" r="1" style="stroke:${col}" vector-effect="non-scaling-stroke"/></g>`; });
-        return; }
-      const n = c.m.length, rpx = Math.min(28, 10 + 2.6 * Math.sqrt(n)), r = u(rpx); if (!inV(c.x, c.y, r)) return;
-      const cnt = { F: 0, H: 0, A: 0, O: 0 }; c.m.forEach((t) => { cnt[paK(t.o)]++; });
+    const singles = [], groups = [];
+    C.forEach((c, ci) => { if (lv >= 4 || (lv === 3 && c.m.length <= 3)) singles.push(c); else if (inV(c.x, c.y, u(40))) groups.push([c, ci]); });
+    // keep group circles apart (neighbouring small cantons, districts): push overlapping ones, a few rounds in screen space
+    const G = groups.map(([c, ci]) => ({ c, ci, x: c.x, y: c.y, r: u(Math.min(30, 11 + 2.6 * Math.sqrt(c.m.length))) }));
+    for (let it = 0; it < 40; it++) { let mv = 0; for (let i = 0; i < G.length; i++) for (let j = i + 1; j < G.length; j++) { const a = G[i], b = G[j];
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1e-6, m = a.r + b.r + u(3) - d; if (m > 0) { mv++; const ux = dx / d, uy = dy / d; a.x -= ux * m / 2; a.y -= uy * m / 2; b.x += ux * m / 2; b.y += uy * m / 2; } } if (!mv) break; }
+    G.forEach(({ c, ci, x, y, r }) => { const n = c.m.length, cnt = { F: 0, H: 0, A: 0, O: 0 }; c.m.forEach((t) => { cnt[paK(t.o)]++; });
       let acc = 0; const segs = Object.keys(PA_K).filter((k) => cnt[k]).map((k) => { const p = 100 * cnt[k] / n, sg = `<circle r=".84" pathLength="100" stroke="${PA_K[k][1]}" stroke-dasharray="${p.toFixed(2)} ${(100 - p).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}" class="pm-seg"/>`; acc += p; return sg; }).join('');
-      const top = c.m.slice(0, 3).map((t) => esc(t.o.n)).join(', '), place = c.m[0].o.ort || '';
-      const tip = `<b>${fmt(n)} Partner</b>${place ? ` um ${esc(place)}` : ''}<br>${Object.keys(PA_K).filter((k) => cnt[k]).map((k) => `${fmt(cnt[k])} ${esc(PA_K[k][0])}`).join(' · ')}<br><span class="muted">grösste: ${top}</span><br>Klick zoomt hinein`;
+      const where = key === 'gr' ? c.name : key === 'kt' ? `Kanton ${c.name}` : key === 'bz' ? `Bezirk mit ${c.name}` : `Gemeinde ${c.name}`;
+      const tip = `<b>${esc(where)}: ${fmt(n)} Partner</b><br>${Object.keys(PA_K).filter((k) => cnt[k]).map((k) => `${fmt(cnt[k])} ${esc(PA_K[k][0])}`).join(' · ')}<br><span class="muted">grösste: ${c.m.slice(0, 3).map((t) => esc(t.o.n)).join(', ')}</span><br>Klick zoomt in die Region`;
       const fs = n >= 1000 ? 0.46 : n >= 100 ? 0.56 : 0.66;
-      out += `<g class="pm-cl" data-c="${ci}" transform="translate(${c.x.toFixed(2)},${c.y.toFixed(2)}) scale(${r.toFixed(3)})" data-tip="${esc(tip)}" tabindex="0"><circle r="1" class="pm-clbg"/><g transform="rotate(-90)">${segs}</g><text class="pm-cn" y="${(fs * 0.36).toFixed(2)}" style="font-size:${fs}px">${fmt(n)}</text></g>`;
-    });
+      out += `<g class="pm-cl" data-c="${ci}" transform="translate(${x.toFixed(2)},${y.toFixed(2)}) scale(${r.toFixed(3)})" data-tip="${esc(tip)}" tabindex="0"><circle r="1" class="pm-clbg"/><g transform="rotate(-90)">${segs}</g><text class="pm-cn" y="${(fs * 0.36).toFixed(2)}" style="font-size:${fs}px">${fmt(n)}</text></g>`; });
+    // single partners: logo circles packed around the centre of their municipality
+    singles.forEach((c) => { const rmx = Math.min(20, 7 + 2 * Math.sqrt(c.m[0].n)), d = u(rmx * 1.9) * 0.62;
+      c.m.forEach((t, k) => { const rr = d * Math.sqrt(k), an = k * 2.399963, x = c.x + rr * Math.cos(an), y = c.y + rr * Math.sin(an), r = u(Math.min(20, 7 + 2 * Math.sqrt(t.n)));
+        if (inV(x, y, r)) out += bubble(t, x, y, r); }); });
     lay.innerHTML = out; lay._C = C;
-    // base layer: Hochschulen as logo plates at a fixed screen size, pushed apart where they share a town, a pin marks the seat
-    // overview: plates only for the Hochschulen in the selection, the others as a small marker; zoomed in: all plates
-    const near = VB[2] <= K.w / 2.2, W = u(48), H = u(22), Hp = HS.filter(([h]) => near || st.hostOk(h) || st.sel === h).map(([h, x, y]) => ({ h, x, y, X: x, Y: y - u(36) })); // plate above its seat, on a pin
-    const dots = HS.filter(([h]) => !Hp.some((q) => q.h === h)).map(([h, x, y]) => `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${u(3.5).toFixed(3)}" class="pm-hsd" data-h="${h}" data-tip="${esc(`<b>${esc(orgById(h).kurz)}</b><br>Klick zeigt die Partner dieser Hochschule`)}"/>`).join('');
-    for (let it = 0; it < 80; it++) { let mv = 0; for (let i = 0; i < Hp.length; i++) for (let j = i + 1; j < Hp.length; j++) { const a = Hp[i], b = Hp[j];
-      const ox = W + u(4) - Math.abs(a.X - b.X), oy = H + u(4) - Math.abs(a.Y - b.Y); if (ox > 0 && oy > 0) { mv++;
-        if (ox / W < oy / H) { const sx = Math.sign(b.X - a.X || 1) * ox / 2; a.X -= sx; b.X += sx; } else { const sy = Math.sign(b.Y - a.Y || 1) * oy / 2; a.Y -= sy; b.Y += sy; } } } if (!mv) break; }
-    $('.pm-dl', svg).innerHTML = dots; // markers of the Hochschulen outside the selection lie under the groups
-    hsl.innerHTML = Hp.map(({ h, x, y, X, Y }) => { const sel = st.sel === h, dim = !st.hostOk(h), lg = hsLogo(h), o = orgById(h);
-      return `<g class="pm-hs${sel ? ' sel' : ''}${dim ? ' dim' : ''}" data-h="${h}" data-tip="${esc(`<b>${esc(o.kurz)}</b><br>${sel ? 'gewählt – Klick hebt die Wahl auf' : 'Klick zeigt die Partner dieser Hochschule'}`)}" tabindex="0">
-        <line x1="${x.toFixed(2)}" y1="${y.toFixed(2)}" x2="${X.toFixed(2)}" y2="${Y.toFixed(2)}" class="pm-pin"/><circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${u(2.5).toFixed(3)}" class="pm-seat"/>
-        <rect x="${(X - W / 2).toFixed(2)}" y="${(Y - H / 2).toFixed(2)}" width="${W.toFixed(2)}" height="${H.toFixed(2)}" rx="${u(5).toFixed(2)}" class="pm-plate" vector-effect="non-scaling-stroke"/>
-        ${lg ? `<image href="${esc(lg)}" x="${(X - W / 2 + u(5)).toFixed(2)}" y="${(Y - H / 2 + u(4)).toFixed(2)}" width="${(W - u(10)).toFixed(2)}" height="${(H - u(8)).toFixed(2)}" preserveAspectRatio="xMidYMid meet"/>` : `<text x="${X.toFixed(2)}" y="${(Y + u(4)).toFixed(2)}" class="pm-ht" style="font-size:${u(11).toFixed(2)}px">${esc(o.kurz)}</text>`}</g>`; }).join('');
+    const lvl = el.querySelector('.pm-lvl'); if (lvl) lvl.textContent = lv >= 4 ? 'einzelne Partner' : `gruppiert nach ${LV[lv][1]}${lv === 3 ? ' (bis 3 Partner einzeln)' : ''}`;
+    // Hochschulen: plates on the frame of the view, each with a line to its seat; in the full view the frame lies outside Switzerland
+    const W = 62, H = 26, vw = R.width || 700, vh = R.height || 450, mx = W / 2 + 6, my = H / 2 + 6;
+    const near = VB[2] <= B0[2] / 2.4;
+    const show = HS.filter(([h, x, y]) => (near || st.hostOk(h) || st.sel === h) && inV(x, y, 0));
+    const per = 2 * (vw - 2 * mx) + 2 * (vh - 2 * my), cx = vw / 2, cy = vh / 2;
+    const toT = (px, py) => { // ray from the centre through the seat → point on the inner frame → position along the frame
+      const dx = px - cx || 1e-6, dy = py - cy || 1e-6, k = Math.min(Math.abs((vw / 2 - mx) / dx), Math.abs((vh / 2 - my) / dy)), X = cx + dx * k, Y = cy + dy * k;
+      const L = vw - 2 * mx, Hh = vh - 2 * my;
+      if (Math.abs(Y - my) < 0.5) return X - mx; if (Math.abs(X - (vw - mx)) < 0.5) return L + (Y - my); if (Math.abs(Y - (vh - my)) < 0.5) return L + Hh + (vw - mx - X); return 2 * L + Hh + (vh - my - Y); };
+    const fromT = (t) => { const L = vw - 2 * mx, Hh = vh - 2 * my; t = ((t % per) + per) % per;
+      if (t < L) return [mx + t, my, 0]; if (t < L + Hh) return [vw - mx, my + t - L, 1]; if (t < 2 * L + Hh) return [vw - mx - (t - L - Hh), vh - my, 0]; return [mx, vh - my - (t - 2 * L - Hh), 1]; };
+    const Pl = show.map(([h, x, y]) => ({ h, x, y, t: toT((x - VB[0]) * s, (y - VB[1]) * s) })).sort((a, b) => a.t - b.t);
+    for (let it = 0; it < 120 && Pl.length > 1; it++) { let mv = 0; // spread along the frame: plates on top/bottom need their width, on the sides their height
+      for (let i = 0; i < Pl.length; i++) { const a = Pl[i], b = Pl[(i + 1) % Pl.length], bt = b.t + (i + 1 === Pl.length ? per : 0);
+        const gap = (fromT(a.t)[2] && fromT(b.t)[2] ? H : W) + 6, m = gap - (bt - a.t); if (m > 0) { mv++; a.t -= m / 2; b.t += m / 2; } } if (!mv) break; }
+    hsl.innerHTML = Pl.map(({ h, x, y, t }) => { const [px, py] = fromT(t), X = VB[0] + u(px), Y = VB[1] + u(py), sel = st.sel === h, dim = !st.hostOk(h), lg = hsLogo(h), o = orgById(h);
+      // line from the plate edge towards the seat
+      const dx = x - X, dy = y - Y, k = Math.min(Math.abs(u(W / 2) / (dx || 1e-6)), Math.abs(u(H / 2) / (dy || 1e-6)), 1), ex = X + dx * k, ey = Y + dy * k;
+      return `<g class="pm-hs${sel ? ' sel' : ''}${dim ? ' dim' : ''}" data-h="${h}" data-tip="${esc(`<b>${esc(o.kurz)}</b> · ${esc(o.name || '')}<br>${sel ? 'gewählt – Klick hebt die Wahl auf' : 'Klick zeigt die Partner dieser Hochschule'}`)}" tabindex="0">
+        <line x1="${ex.toFixed(2)}" y1="${ey.toFixed(2)}" x2="${x.toFixed(2)}" y2="${y.toFixed(2)}" class="pm-pin pm-pin-c"/><line x1="${ex.toFixed(2)}" y1="${ey.toFixed(2)}" x2="${x.toFixed(2)}" y2="${y.toFixed(2)}" class="pm-pin"/>
+        <circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${u(4.5).toFixed(3)}" class="pm-seat" vector-effect="non-scaling-stroke"/>
+        <rect x="${(X - u(W / 2)).toFixed(2)}" y="${(Y - u(H / 2)).toFixed(2)}" width="${u(W).toFixed(2)}" height="${u(H).toFixed(2)}" rx="${u(5).toFixed(2)}" class="pm-plate${lg?.dark ? ' dark' : ''}" vector-effect="non-scaling-stroke"/>
+        ${lg ? `<image href="${esc(lg.src)}" x="${(X - u(W / 2 - 5)).toFixed(2)}" y="${(Y - u(H / 2 - 4)).toFixed(2)}" width="${u(W - 10).toFixed(2)}" height="${u(H - 8).toFixed(2)}" preserveAspectRatio="xMidYMid meet"/>`
+          : `<text x="${X.toFixed(2)}" y="${(Y + u(4)).toFixed(2)}" class="pm-ht" style="font-size:${u(11).toFixed(2)}px;stroke-width:${u(3).toFixed(2)}px">${esc(o.kurz)}</text>`}</g>`; }).join('');
+    $('.pm-dl', svg).innerHTML = HS.filter(([h, x, y]) => !Pl.some((q) => q.h === h) && inV(x, y, 0)).map(([h, x, y]) => `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${u(4).toFixed(3)}" class="pm-hsd" data-h="${h}" data-tip="${esc(`<b>${esc(orgById(h).kurz)}</b><br>Klick zeigt die Partner dieser Hochschule`)}"/>`).join('');
     const sb = el.querySelector('.pm-sub'); if (sb) sb.innerHTML = st.txt;
   }
-  return { update(list, s) { st = s; items = list.map((t) => { const p = SEAT.get(t.o.id); return p ? { o: t.o, n: t.n, x: p[0], y: p[1] } : null; }).filter(Boolean).sort((a, b) => b.n - a.n); paint(); } };
+  return { update(list, s) { st = s; items = list.map((t) => { const p = SEAT.get(t.o.id); return p ? { o: t.o, n: t.n, ...p } : null; }).filter(Boolean).sort((a, b) => b.n - a.n); paint(); } };
 }
 
 // «Schweiz in EU-Programmen» (UC-FO-01): CORDIS, all Swiss participations as context, FH highlighted; independent of the filters above
