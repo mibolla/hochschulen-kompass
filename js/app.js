@@ -2530,7 +2530,8 @@ async function pagePartner(id) {
   const HSG = PART.hs || {};
   const K = await fetch('data/partner_karte.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const PERY = Object.fromEntries((K?.perioden || []).map(([k, , y]) => [k, y])), FBL = Object.fromEntries((K?.fachbereiche || []).map(([k, l]) => [k, l]));
-  const F = { hs: GS.fh && HSG[`org:${GS.fh}`] ? `org:${GS.fh}` : 'g:FH', fb: '', per: '', q: '', k: '', reg: null };
+  const OE = await fetch('data/partner_oeffentlich.json').then((r) => (r.ok ? r.json() : null)).catch(() => null); // Bund, Kantone, Gemeinden laut FH-Webseiten (K-PAR-05)
+  const F = { hs: GS.fh && HSG[`org:${GS.fh}`] ? `org:${GS.fh}` : 'g:FH', fb: '', per: '', q: '', k: '', reg: null, src: '' };
   // region filter from a click on a map group: Grossregion, Kanton, Bezirk or Gemeinde of the partner's seat
   const SEATS = new Map((K?.p || []).map(([id, , , , gm, bz, kt]) => [id, { gm: String(gm), bz: String(bz), kt: String(kt) }]));
   const GRK = {}; Object.entries(K?.reg?.gr || {}).forEach(([k, v]) => v[3].forEach((n) => { GRK[n] = k; }));
@@ -2553,6 +2554,7 @@ async function pagePartner(id) {
       <div class="pa-f"><span class="pa-fl">Zeitraum</span><span class="seg" id="pa-per" role="group" aria-label="Zeitraum">${(K?.perioden || [['', 'alle Jahre', 0]]).map(([k, l]) => `<button type="button" data-per="${k}">${esc(l.replace('letzte ', ''))}</button>`).join('')}</span></div>
       <label class="search sm pa-q"><input id="pa-q" type="search" placeholder="Partner suchen …" aria-label="Partner suchen: Name oder UID"></label>
       <div class="pa-act" id="pa-act"></div></div>
+    ${OE ? `<div class="pa-src"><span class="pa-fl">Quelle</span><span class="seg" id="pa-src" role="group" aria-label="Quelle der Partner"><button type="button" data-s="">Projektpartner (ARAMIS)</button><button type="button" data-s="oe">Bund, Kantone, Gemeinden (FH-Webseiten)</button></span></div>` : ''}
     <div class="pa-kl" id="pa-kl" role="group" aria-label="Art der Partner"></div>
     <div class="pa-grid"><div id="pa-map"></div><div id="pa-l"></div></div></section>`;
   const map = await pmMap($('#pa-map'), K, byId, PR, { region: (r) => { F.reg = r; sync(); draw(); }, pick: (h) => { F.hs = F.hs === h ? `g:${HSG[h]}` : h; sync(); draw(); }, flt: () => ({ fh: F.hs.startsWith('g:') ? null : F.hs, fb: F.fb, fbl: FBL[F.fb], y0: F.per ? PERY[F.per] : 0 }) });
@@ -2572,7 +2574,28 @@ async function pagePartner(id) {
 
     gsSet({ fh: HSG[F.hs] === 'FH' ? short(F.hs) : '' }, { silent: true });
   };
+  // second source: public funders and clients named on the project pages of the FH, never mixed with the ARAMIS partners (K-PAR-05)
+  const drawOe = () => {
+    const y0 = F.per ? PERY[F.per] : 0, q = F.q.toLowerCase().trim(), ks = F.po ? gsKts() : null, by = new Map();
+    OE.projekte.forEach((p) => { if (!hostOk(p[1]) || (y0 && +p[2] < y0)) return; p[4].forEach((i) => { const g = OE.geber[i];
+      if ((q && !g[1].toLowerCase().includes(q)) || (ks && !ks.has(g[4]))) return; if (!by.has(i)) by.set(i, []); by.get(i).push(p); }); });
+    const L = [...by].map(([i, ps]) => ({ i, g: OE.geber[i], ps })).sort((a, b) => b.ps.length - a.ps.length || (a.g[1] > b.g[1] ? 1 : -1));
+    const places = new Map(); L.forEach((x) => { const k = x.g[3]; if (!places.has(k)) places.set(k, []); places.get(k).push(x); });
+    const nP = new Set(L.flatMap((x) => x.ps)).size, who = hsTitel(F.hs).replace(/^Partner (der |des |von )?/, '');
+    $('#pa-act').innerHTML = `<span class="pa-fl">Hochschule, Zeitraum und Suche gelten auch hier; Fachbereich, Art und Region nicht.</span>`;
+    $('#pa-kl').innerHTML = Object.entries(OE_K).map(([k, [l, c]]) => `<span class="pa-kt st" style="--c:${c}"><i style="background:${c}"></i><b>${fmt(new Set(L.filter((x) => x.g[2] === k).flatMap((x) => x.ps)).size)}</b> Projekte mit ${esc(l)}</span>`).join('');
+    map?.update([], { hostOk, okP: new Uint8Array(PR.length), flt: [], stat: null, inReg: null, sel: F.hs.startsWith('g:') ? null : F.hs, txt: `${fmt(L.length)} öffentliche Stellen in ${fmt(nP)} Projekten · ${esc(who)}`,
+      oe: [...places].map(([k, xs]) => ({ name: OE.orte[k][0], x: OE.orte[k][1], y: OE.orte[k][2], xs, n: new Set(xs.flatMap((x) => x.ps)).size })), pickOe: (o, from) => oeDrawer(o.name, o.xs, from) });
+    $('#pa-l').innerHTML = '';
+    card($('#pa-l'), { title: `Bund, Kantone, Gemeinden · ${who}`, sub: `${fmt(L.length)} Stellen in ${fmt(nP)} Projekten · nach Projekten`, kz: ['K-PAR-05'],
+      srcline: `Quelle: Projektseiten der Fachhochschulen, Abruf ${dat(OE.stand.abruf)} · ohne ${fmt(OE.stand.auch_aramis)} Projekte, die schon in ARAMIS stehen`,
+      draw: (b) => { b.innerHTML = `<ul class="pa-list pa-scroll">${L.map((x, j) => `<li><a href="#/partner" data-oe="${j}"><i class="oe-sq" style="background:${OE_K[x.g[2]][1]}"></i><span><b>${esc(x.g[1])}</b><br><span class="small muted">${esc(OE_K[x.g[2]][2])}</span></span><b class="pa-n">${fmt(x.ps.length)}</b></a></li>`).join('') || '<li class="small muted pa-more">Für diese Auswahl nennt keine Projektseite eine öffentliche Stelle. Die Quelle deckt nur Fachhochschulen ab.</li>'}</ul>`;
+        b.querySelectorAll('[data-oe]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); e.stopPropagation(); const x = L[+a.dataset.oe]; oeDrawer(x.g[1], [x], a); })); },
+      table: () => tableHtml(['Stelle', 'Ebene', 'Ort', 'Projekte'], L.map((x) => [x.g[1], OE_K[x.g[2]][2], OE.orte[x.g[3]][0], x.ps.length])) });
+  };
   const draw = () => {
+    if (OE) $('#pa-src').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.s === F.src));
+    $('.pa-uni', el).classList.toggle('oe', !!F.src); if (F.src) { drawOe(); return; }
     okP = new Uint8Array(PR.length);
     const y0 = F.per ? PERY[F.per] : 0;
     const okB = (q) => (!F.fb || pmFB(q[7]) === F.fb) && (!y0 || +q[4] >= y0) && (!F.pq || F.pq(q));
@@ -2625,6 +2648,7 @@ async function pagePartner(id) {
   $('#pa-hs').onchange = (e) => { F.hs = e.target.value; sync(); draw(); };
   $('#pa-fb').onchange = (e) => { F.fb = e.target.value; sync(); draw(); };
   $('#pa-per').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; F.per = b.dataset.per; sync(); draw(); };
+  if (OE) $('#pa-src').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; F.src = b.dataset.s; sync(); draw(); };
   $('#pa-kl').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; F.k = F.k === b.dataset.k ? '' : b.dataset.k; sync(); draw(); };
   $('#pa-act').onclick = (e) => { const b = e.target.closest('[data-x]'); if (!b) return; e.stopPropagation(); const x = b.dataset.x;
     if (x === 'pall') Object.assign(F, { hs: 'g:FH', fb: '', per: '', q: '', k: '', reg: null }); else if (x === 'hs') F.hs = 'g:FH'; else F[x] = x === 'reg' ? null : '';
@@ -2793,6 +2817,22 @@ const PA_K = { F: ['Firmen (UID)', '#257de0', 'Firmen und Organisationen mit Ein
   H: ['Hochschulen / Forschung', '#f47230', 'Universitäten, ETH-Bereich, Universitätsspitäler und weitere Forschungsinstitute'],
   A: ['Ämter', '#00b894', 'Bund, Kantone, Gemeinden, Zweckverbände und ihre Verwaltungen'],
   O: ['Andere', '#9aa5ad', 'Verbände, Vereine, Stiftungen und Firmen ohne Treffer im UID-Register'] };
+const OE_K = { Bund: ['Bund', '#c0392b', 'Bund'], Kanton: ['Kantonen', '#00806a', 'Kanton'], Gemeinde: ['Gemeinden', '#5b6fb5', 'Stadt oder Gemeinde'] };
+// projects of one public office or of all offices at one place, as named on the FH project pages (K-PAR-05)
+function oeDrawer(name, xs, from) {
+  const d = drawer(), body = $('.dbody', d); document.querySelector('div.pkc[role=tooltip]')?.setAttribute('hidden', ''); d._from = from;
+  const ps = [...new Set(xs.flatMap((x) => x.ps))].sort((a, b) => (+b[2] || 0) - (+a[2] || 0)), fh = {}; ps.forEach((p) => { fh[p[1]] = (fh[p[1]] || 0) + 1; });
+  let N = 40;
+  const paint = () => { body.innerHTML = `<p class="eyebrow sp-kind">Öffentliche Stellen laut Projektseiten der FH</p><h2 id="drawer-h">${esc(name)}</h2>
+    <div class="pd-k sp-keep"><span><b>${fmt(ps.length)}</b>${ps.length === 1 ? 'Projekt' : 'Projekte'}</span><span><b>${fmt(Object.keys(fh).length)}</b>FH</span></div>
+    ${xs.length > 1 ? `<h3 class="an-h3">Stellen <span class="sp-n">${xs.length}</span></h3><ul class="oe-g">${xs.map((x) => `<li><i class="oe-sq" style="background:${OE_K[x.g[2]][1]}"></i>${esc(x.g[1])}<b>${fmt(x.ps.length)}</b></li>`).join('')}</ul>` : ''}
+    <h3 class="an-h3">Fachhochschulen</h3><div class="pd-fhg">${Object.entries(fh).sort((a, b) => b[1] - a[1]).map(([f, n]) => `<a class="pd-fc" href="#/org/${short(f)}" title="${esc(orgById(f)?.kurz || f)}: ${n}"><span>${signetImg(f, 18) || esc(orgById(f)?.kurz || f)}</span><b>${fmt(n)}</b></a>`).join('')}</div>
+    <h3 class="an-h3">Projekte</h3><ul class="oe-p">${ps.slice(0, N).map((p, i) => `<li><button type="button" data-i="${i}"><small>${p[2] || '–'} · ${esc(orgById(p[1])?.kurz || '')}</small>${esc(p[0])}</button></li>`).join('')}</ul>
+    ${ps.length > N ? `<button type="button" class="btn sm oe-m">Weitere zeigen (${fmt(ps.length - N)})</button>` : ''}
+    <p class="note">Die FH nennen diese Stellen als Geld- oder Auftraggeber. Beträge stehen auf den Projektseiten nicht.</p>`; };
+  paint(); d.hidden = false; $('#drawer-bg').hidden = false; d.scrollTop = 0;
+  body.onclick = (e) => { if (e.target.closest('.oe-m')) { N += 200; paint(); return; } const b = e.target.closest('.oe-p button'); if (b) { const p = ps[+b.dataset.i]; openFhProject(orgById(p[1]), p[3], b); } };
+}
 const PA_ICON = { F: '<path d="M3 21V10l5 3v-3l5 3v-3l5 3V4h3v17z"/>', H: '<path d="M1.5 9 12 4l10.5 5L12 14z"/><path d="M6 11.5v4.5c3.5 2.5 8.5 2.5 12 0v-4.5"/>',
   A: '<path d="M3 20.5h18M4.5 9.5h15M12 3.5l8.5 4.5h-17z"/><path d="M6.5 10v8M10.5 10v8M13.5 10v8M17.5 10v8"/>', O: '<circle cx="7" cy="9" r="3"/><circle cx="17" cy="9" r="3"/><path d="M2 20c.5-3.5 2.5-5.5 5-5.5s4.5 2 5 5.5M12 20c.5-3.5 2.5-5.5 5-5.5s4.5 2 5 5.5"/>' };
 const paK = (o) => o.k || (o.t === 'Firma' ? 'F' : o.t === 'Hochschule/Forschung' ? 'H' : 'O');
@@ -2816,8 +2856,8 @@ async function pmMap(el, K, byId, PR, api) {
   let VB = [...B0], items = [], st = { sel: null, hostOk: () => true, txt: '' }, svg, lay, hsl, raf = 0, anim = 0, hov = null, pin = null;
   const LV = [['gr', 'Grossregion'], ['kt', 'Kanton'], ['bz', 'Bezirk'], ['gm', 'Gemeinde']];
   const level = () => (VB[2] > B0[2] * 0.62 ? 0 : VB[2] > B0[2] * 0.3 ? 1 : VB[2] > B0[2] * 0.12 ? 2 : VB[2] > B0[2] * 0.045 ? 3 : 4);
-  card(el, { title: 'Wo sitzen die Partner?', sub: '<span class="pm-sub"></span>', kz: ['K-PAR-01', 'K-PAR-02'], src: ['aramis', 'uid-register'],
-    srcline: `${AR_SRC} · Sitz: <a href="https://www.uid.admin.ch" target="_blank" rel="noopener">UID-Register (BFS)</a>, sonst Ort laut ARAMIS · Regionen: Grossregionen (BFS), Kantone, Bezirke und Gemeinden laut <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a> swissBOUNDARIES3D (Stand 2024) · Hochschulen am Hauptsitz · Logos von den Websites der Organisationen · ${fmt(K.stand.ohne_ort + (K.stand.ohne_ort_aramis || 0))} Partner ohne Ort fehlen`,
+  card(el, { title: 'Wo sitzen die Partner?', sub: '<span class="pm-sub"></span>', kz: ['K-PAR-01', 'K-PAR-02', 'K-PAR-05'], src: ['aramis', 'uid-register'],
+    srcline: `${AR_SRC} · Sitz: <a href="https://www.uid.admin.ch" target="_blank" rel="noopener">UID-Register (BFS)</a>, sonst Ort laut ARAMIS · Regionen: Grossregionen (BFS), Kantone, Bezirke und Gemeinden laut <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a> swissBOUNDARIES3D (Stand 2024) · Hochschulen am Hauptsitz · Logos von den Websites der Organisationen · ${fmt(K.stand.ohne_ort + (K.stand.ohne_ort_aramis || 0))} Partner ohne Ort fehlen · Bund, Kantone, Gemeinden: Projektseiten der FH, am Ort der Verwaltung`,
     draw: (b) => {
       b.innerHTML = `<div class="pm-wrap"><div class="pm-lvl" aria-live="polite"></div><div class="pm-zoom"><button type="button" data-z="1.5" aria-label="hineinzoomen">+</button><button type="button" data-z="0.667" aria-label="herauszoomen">−</button><button type="button" data-z="0" aria-label="ganze Schweiz">⤢</button></div>
         <svg class="pm" viewBox="${VB.join(' ')}" role="img" aria-label="Karte der Partner der Hochschulen, nach Regionen zusammengefasst"><defs><clipPath id="pmclip"><circle r=".9"/></clipPath></defs>
@@ -2844,6 +2884,7 @@ async function pmMap(el, K, byId, PR, api) {
           // into the region: at least one level deeper, at most so far that its partners fill the view
           const nextW = [B0[2] * 0.5, B0[2] * 0.22, B0[2] * 0.09, B0[2] * 0.035][lv] || VB[2] / 2;
           zoomTo(fit((x0 + x1) / 2, (y0 + y1) / 2, Math.min(nextW, Math.max((x1 - x0) * 1.6, (y1 - y0) * 1.6 * K.w / K.h, B0[2] * 0.03)))); return; }
+        const oe = e.target.closest('.pm-oe'); if (oe) { st.pickOe?.(st.oe[+oe.dataset.o], oe); return; }
         const a = e.target.closest('.pm-b'); if (a) { e.preventDefault(); const o = byId[a.dataset.id]; if (o) { pin = o.id; mark(); paDrawer(o, PR, a, api.flt()); } } });
       new ResizeObserver(() => paint()).observe(svg);
     } });
@@ -2943,8 +2984,13 @@ async function pmMap(el, K, byId, PR, api) {
         for (let k = 0; k < 4000; k++) { const rr = u(1.5) * Math.sqrt(k) * 2.2, an = k * 2.399963; x = c.x + rr * Math.cos(an); y = c.y + rr * Math.sin(an);
           if (placed.every((q) => Math.hypot(q[0] - x, q[1] - y) >= q[2] + r + u(2))) break; }
         placed.push([x, y, r]); if (inV(x, y, r)) out += bubble(t, x, y, r); }); });
+    // public offices (second source): one square per place, area = projects; drawn from big to small
+    if (st.oe) { let lab = ''; const mx = Math.max(1, ...st.oe.map((o) => o.n)); st.oe.map((o, i) => [o, i]).sort((a, b) => b[0].n - a[0].n).forEach(([o, i]) => {
+      const a = u(zk * (7 + 33 * Math.sqrt(o.n / mx))), by = {}; o.xs.forEach((x) => { by[x.g[2]] = (by[x.g[2]] || 0) + x.ps.length; }); const col = OE_K[Object.entries(by).sort((p, q) => q[1] - p[1])[0][0]][1];
+      const tip = `<b>${esc(o.name)}</b><br>${fmt(o.n)} ${o.n === 1 ? 'Projekt' : 'Projekte'}<br>${o.xs.slice(0, 6).map((x) => `${esc(x.g[1])}: ${fmt(x.ps.length)}`).join('<br>')}${o.xs.length > 6 ? `<br>und ${o.xs.length - 6} weitere Stellen` : ''}`;
+      if (inV(o.x, o.y, a)) out += `<g class="pm-oe" data-o="${i}" data-tip="${esc(tip)}" tabindex="0"><rect x="${(o.x - a / 2).toFixed(2)}" y="${(o.y - a / 2).toFixed(2)}" width="${a.toFixed(2)}" height="${a.toFixed(2)}" rx="${(a * 0.14).toFixed(2)}" style="fill:${col}" vector-effect="non-scaling-stroke"/></g>`; if (a * s > 28 && inV(o.x, o.y, a)) lab += `<text class="pm-oet" x="${o.x}" y="${(o.y - a / 2 + u(12)).toFixed(2)}" style="font-size:${u(11).toFixed(2)}px">${fmt(o.n)}</text>`; }); out += lab; }
     lay.innerHTML = out; lay._C = C; lay._gOf = gOf; mark();
-    const lvl = el.querySelector('.pm-lvl'); if (lvl) lvl.textContent = lv >= 4 ? 'einzelne Partner' : `gruppiert nach ${LV[lv][1]}${lv === 3 ? ' (bis 3 Partner einzeln)' : ''}`;
+    const lvl = el.querySelector('.pm-lvl'); if (lvl) lvl.textContent = st.oe ? 'Quadrat = Ort der Verwaltung, Fläche = Projekte' : lv >= 4 ? 'einzelne Partner' : `gruppiert nach ${LV[lv][1]}${lv === 3 ? ' (bis 3 Partner einzeln)' : ''}`;
     // Hochschulen: plates on the frame of the view, each with a line to its seat; in the full view the frame lies outside Switzerland
     const W = 62, H = 26, vw = R.width || 700, vh = R.height || 450, mx = W / 2 + 10, my = H / 2 + 8; // room for the larger selected plate
     const near = VB[2] <= B0[2] / 2.4;

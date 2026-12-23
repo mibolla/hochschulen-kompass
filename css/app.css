@@ -2073,3 +2073,10 @@ img.signet.uni.hell { background: #1b2a3a; border-radius: 4px; padding: 2px 4px;
 /* region hover: coat of arms and name on one line */
 .pm-rh { display: flex; align-items: center; gap: 7px; line-height: 1.2; } .pm-rh img.wap { height: 18px; width: auto; } .pm-rh svg { width: 17px; height: 17px; flex: none; fill: none; stroke: var(--brand); stroke-width: 1.8; } .pm-rh b { font-size: .95rem; } .pm-rh span { font-size: .74rem; color: var(--muted); }
 .pm-tt .pm-flt { margin-top: 6px; } .pm-tt .pm-kpi { margin-top: 7px; }
+
+/* Partnerkarte, zweite Quelle: Bund, Kantone, Gemeinden laut FH-Webseiten (K-PAR-05) */
+.pa-src { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 0 0 10px; } .pa-src .seg { font-size: .8rem; flex-wrap: wrap; }
+.pa-uni.oe .pm-hint { display: none; } .pa-kt.st { cursor: default; } .pa-kt.st i, .oe-sq { display: inline-block; width: 11px; height: 11px; border-radius: 2px; flex: none; }
+.pm-oe { cursor: pointer; } .pm-oe rect { fill-opacity: .82; stroke: #fff; stroke-width: 1.2px; } .pm-oe:hover rect, .pm-oe:focus rect { fill-opacity: 1; stroke: var(--ink); } .pm-oet { fill: #fff; font-weight: 700; text-anchor: middle; pointer-events: none; }
+.oe-g, .oe-p { list-style: none; margin: 0; padding: 0; } .oe-g li { display: flex; gap: 8px; align-items: center; padding: 3px 0; font-size: .86rem; } .oe-g li b { margin-left: auto; }
+.oe-p button { display: block; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--line); background: none; padding: 7px 4px; font: inherit; font-size: .88rem; color: var(--ink); cursor: pointer; } .oe-p button:hover { background: #fff8f2; } .oe-p small { display: block; color: var(--muted); }
