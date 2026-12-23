@@ -2035,3 +2035,18 @@ html .pv-ks .pv-k small { display: inline-flex; font-size: .68rem; color: var(--
 .pm-yr { display: block; } .pm-yr rect { fill: #9db4ca; } .pm-yr rect.mx { fill: #1f5fa8; } .pm-yr line { stroke: #cfd8e0; } .pm-yr text { font-size: 9px; fill: var(--muted); }
 .pm-yn { text-transform: none; letter-spacing: 0; font-weight: 400; margin-left: 6px; }
 .pm-wap { width: 24px; height: 28px; object-fit: contain; flex: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.15)); }
+/* partner page: one line of active filters for map and list */
+.pa-act { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 8px; margin-top: 2px; border-top: 1px dashed var(--line); }
+.pa-act .pa-fl { margin-right: 4px; }
+.pa-ch { background: #eef3f9; } .pa-ch.r { background: #e9f6ef; border-color: #9fd3b6; }
+.pa-ch .wap { margin-right: 2px; }
+.pm-cl.out, .pm-b.out { opacity: .28; } .pm-cl.out:hover, .pm-b.out:hover { opacity: .7; }
+/* one unified card: filter bar, class pills, map and list share one frame; map and list separated by a thin line */
+.pa-uni { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--sh); padding: 14px 18px 8px; margin-bottom: 18px; }
+.pa-uni .pa-bar { border: 0; border-radius: 0; background: none; padding: 0 0 10px; margin: 0 0 10px; border-bottom: 1px solid var(--line); }
+.pa-uni .pa-kl { margin-bottom: 10px; }
+.pa-uni .pa-grid { gap: 0; }
+.pa-uni .pa-grid > div > .card { border: 0; box-shadow: none; border-radius: 0; background: none; padding: 8px 16px 4px; }
+.pa-uni .pa-grid > #pa-map > .card { padding-left: 0; }
+.pa-uni .pa-grid > #pa-l { border-left: 1px solid var(--line); } .pa-uni .pa-grid > #pa-l > .card { padding-right: 0; }
+@media (max-width: 960px) { .pa-uni .pa-grid > #pa-l { border-left: 0; border-top: 1px solid var(--line); } .pa-uni .pa-grid > div > .card { padding: 8px 0 4px; } }

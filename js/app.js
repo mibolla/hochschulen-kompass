@@ -2496,7 +2496,12 @@ async function pagePartner(id) {
   const HSG = PART.hs || {};
   const K = await fetch('data/partner_karte.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const PERY = Object.fromEntries((K?.perioden || []).map(([k, , y]) => [k, y])), FBL = Object.fromEntries((K?.fachbereiche || []).map(([k, l]) => [k, l]));
-  const F = { hs: GS.fh && HSG[`org:${GS.fh}`] ? `org:${GS.fh}` : 'g:FH', fb: '', per: '', q: '', k: '' };
+  const F = { hs: GS.fh && HSG[`org:${GS.fh}`] ? `org:${GS.fh}` : 'g:FH', fb: '', per: '', q: '', k: '', reg: null };
+  // region filter from a click on a map group: Grossregion, Kanton, Bezirk or Gemeinde of the partner's seat
+  const SEATS = new Map((K?.p || []).map(([id, , , , gm, bz, kt]) => [id, { gm: String(gm), bz: String(bz), kt: String(kt) }]));
+  const GRK = {}; Object.entries(K?.reg?.gr || {}).forEach(([k, v]) => v[3].forEach((n) => { GRK[n] = k; }));
+  const inReg = (id) => { const r = F.reg, p = SEATS.get(id); if (!r) return true; if (!p) return false; return r.key === 'gr' ? GRK[p.kt] === r.rk : p[r.key] === r.rk; };
+  const regLab = (r) => (r.key === 'gr' ? r.name : r.key === 'kt' ? `Kanton ${KTL[r.ka] || r.name}` : r.key === 'bz' ? `Bezirk ${r.name}${r.ka ? ` ${r.ka}` : ''}` : `${r.name}${r.ka ? ` ${r.ka}` : ''}`);
   // global selection: Thema via the projects (projekte_themen.json), Region via the partner's seat
   { const ks = gsKts(); if (ks) await loadGeo();
     const PT = GS.th ? await (PRJT ??= fetch('data/projekte_themen.json').then((r) => r.json())) : null, ti = PT ? PT.ids.indexOf(GS.th) : -1;
@@ -2507,16 +2512,16 @@ async function pagePartner(id) {
   const hsName = (h) => ({ 'g:FH': 'Fachhochschulen', 'g:UH': 'Universitäten', 'g:ETH': 'ETH-Bereich', 'g:ALL': 'Hochschulen' })[h] || orgById(h)?.kurz || h;
   const hsTitel = (h) => ({ 'g:FH': 'Partner der Fachhochschulen', 'g:UH': 'Partner der Universitäten', 'g:ETH': 'Partner des ETH-Bereichs', 'g:ALL': 'Partner aller Hochschulen' })[h] || `Partner von ${orgById(h)?.kurz || h}`;
   const hostOk = (h) => (F.hs === 'g:ALL' ? !!HSG[h] : F.hs.startsWith('g:') ? HSG[h] === F.hs.slice(2) : h === F.hs);
-  el.innerHTML = miss + `<div class="pa-bar">
+  el.innerHTML = miss + `<section class="pa-uni" aria-label="Partner: Filter, Karte und Liste"><div class="pa-bar">
       <div class="pa-f"><span class="pa-fl">Hochschule</span><span class="seg" id="pa-g" role="group" aria-label="Hochschultyp">${['FH', 'UH', 'ETH', 'ALL'].map((g) => `<button type="button" data-g="${g}">${{ FH: 'Fachhochschulen', UH: 'Universitäten', ETH: 'ETH-Bereich', ALL: 'alle' }[g]}</button>`).join('')}</span>
         <select id="pa-hs" aria-label="einzelne Hochschule"></select></div>
       <div class="pa-f"><span class="pa-fl">Fachbereich</span><select id="pa-fb"><option value="">alle</option>${(K?.fachbereiche || []).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></div>
       <div class="pa-f"><span class="pa-fl">Zeitraum</span><span class="seg" id="pa-per" role="group" aria-label="Zeitraum">${(K?.perioden || [['', 'alle Jahre', 0]]).map(([k, l]) => `<button type="button" data-per="${k}">${esc(l.replace('letzte ', ''))}</button>`).join('')}</span></div>
       <label class="search sm pa-q"><input id="pa-q" type="search" placeholder="Partner suchen …" aria-label="Partner suchen: Name oder UID"></label>
-      <button type="button" class="tk-reset" id="pa-reset" hidden title="Hochschule, Fachbereich, Zeitraum, Art und Suche zurücksetzen">${RESET_IC}<span>Zurücksetzen</span></button></div>
+      <div class="pa-act" id="pa-act"></div></div>
     <div class="pa-kl" id="pa-kl" role="group" aria-label="Art der Partner"></div>
-    <div class="pa-grid"><div id="pa-map"></div><div id="pa-l"></div></div>`;
-  const map = await pmMap($('#pa-map'), K, byId, PR, { pick: (h) => { F.hs = F.hs === h ? `g:${HSG[h]}` : h; sync(); draw(); }, flt: () => ({ fh: F.hs.startsWith('g:') ? null : F.hs, fb: F.fb, fbl: FBL[F.fb], y0: F.per ? PERY[F.per] : 0 }) });
+    <div class="pa-grid"><div id="pa-map"></div><div id="pa-l"></div></div></section>`;
+  const map = await pmMap($('#pa-map'), K, byId, PR, { region: (r) => { F.reg = r; sync(); draw(); }, pick: (h) => { F.hs = F.hs === h ? `g:${HSG[h]}` : h; sync(); draw(); }, flt: () => ({ fh: F.hs.startsWith('g:') ? null : F.hs, fb: F.fb, fbl: FBL[F.fb], y0: F.per ? PERY[F.per] : 0 }) });
   let okP = new Uint8Array(PR.length);
   // a Hochschule among the participants (org:hs:ethz) is the twin of the selectable one (org:ethz): its own projects are not partnerships
   const TW = Object.fromEntries(O.filter((o) => o.id.startsWith('org:hs:') && HSG[o.id.replace('org:hs:', 'org:')]).map((o) => [o.id, o.id.replace('org:hs:', 'org:')]));
@@ -2528,7 +2533,7 @@ async function pagePartner(id) {
     $('#pa-g').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.g === g));
     $('#pa-hs').innerHTML = `<option value="g:${g}">${g === 'ETH' ? 'ganzer ETH-Bereich' : `alle ${esc(hsName(`g:${g}`))}`}</option>${hsOf(g).map((h) => `<option value="${h}"${h === F.hs ? ' selected' : ''}>${esc(orgById(h).kurz)}</option>`).join('')}`;
     $('#pa-fb').value = F.fb; $('#pa-per').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.per === F.per));
-    $('#pa-reset').hidden = F.hs === 'g:FH' && !F.fb && !F.per && !F.q && !F.k;
+
     gsSet({ fh: HSG[F.hs] === 'FH' ? short(F.hs) : '' }, { silent: true });
   };
   const draw = () => {
@@ -2538,20 +2543,26 @@ async function pagePartner(id) {
     const qs = F.q.toLowerCase().replace(/[-.\s]/g, '');
     const base = O.filter((o) => (!F.po || F.po(o)) && (!qs || (o.n || '').toLowerCase().replace(/[-.\s]/g, '').includes(qs) || (o.uid || '').toLowerCase().includes(qs)))
       .map((o) => [o, nOf(o)]).filter(([, n]) => n);
-    const cnt = { F: 0, H: 0, A: 0, O: 0 }; base.forEach(([o]) => { cnt[paK(o)]++; });
-    const L = (F.k ? base.filter(([o]) => paK(o) === F.k) : base).sort((a, b) => b[1] - a[1]);
+    const cnt = { F: 0, H: 0, A: 0, O: 0 }; base.forEach(([o]) => { if (inReg(o.id)) cnt[paK(o)]++; }); const nAll = base.filter(([o]) => inReg(o.id)).length;
+    const L = (F.k ? base.filter(([o]) => paK(o) === F.k) : base).filter(([o]) => inReg(o.id)).sort((a, b) => b[1] - a[1]);
     // classification panel: one tile per class, also the legend of the map colours; click = only this class
-    $('#pa-kl').innerHTML = `<button type="button" class="pa-kt all" data-k="" aria-pressed="${!F.k}"><b>${fmt(base.length)}</b> alle Partner</button>${Object.entries(PA_K).map(([k, [l, c, d]]) =>
+    $('#pa-kl').innerHTML = `<button type="button" class="pa-kt all" data-k="" aria-pressed="${!F.k}"><b>${fmt(nAll)}</b> alle Partner</button>${Object.entries(PA_K).map(([k, [l, c, d]]) =>
       `<button type="button" class="pa-kt" data-k="${k}" aria-pressed="${F.k === k}" style="--c:${c}" title="${esc(d)}"><svg viewBox="0 0 24 24" aria-hidden="true">${PA_ICON[k]}</svg><b>${fmt(cnt[k])}</b> ${esc(l)}</button>`).join('')}`;
     const ctx = [F.fb ? FBL[F.fb] : '', F.per ? `Projekte ab ${PERY[F.per]}` : ''].filter(Boolean).join(' · ');
     const flt = [['Hochschule', hsTitel(F.hs).replace(/^Partner (der |des |von )?/, '')], ['Fachbereich', F.fb ? FBL[F.fb] : 'alle'], ['Zeitraum', F.per ? `ab ${PERY[F.per]}` : 'alle Jahre'],
-      ...(F.k ? [['Art', PA_K[F.k][0]]] : []), ...(F.q ? [['Suche', `«${F.q}»`]] : [])];
-    map?.update(L.map(([o, n]) => ({ o, n })), { hostOk, okP, flt, sel: F.hs.startsWith('g:') ? null : F.hs, txt: `${fmt(L.length)} ${esc(hsTitel(F.hs))}${ctx ? ` · ${esc(ctx)}` : ''}` });
+      ...(F.k ? [['Art', PA_K[F.k][0]]] : []), ...(F.reg ? [['Region', regLab(F.reg)]] : []), ...(F.q ? [['Suche', `«${F.q}»`]] : [])];
+    // one line of active filters for both cards; each chip removes its filter, the region chip carries the coat of arms
+    const act = [[!F.hs.startsWith('g:') || F.hs !== 'g:FH', 'hs', 'Hochschule', hsTitel(F.hs).replace(/^Partner (der |des |von )?/, ''), F.hs.startsWith('g:') ? '' : signetImg(F.hs, 14)],
+      [F.fb, 'fb', 'Fachbereich', FBL[F.fb]], [F.per, 'per', 'Zeitraum', F.per && `ab ${PERY[F.per]}`], [F.k, 'k', 'Art', F.k && PA_K[F.k][0], F.k ? `<i class="pac-k" style="background:${PA_K[F.k][1]}"></i>` : ''],
+      [F.reg, 'reg', 'Region', F.reg && regLab(F.reg), F.reg?.ka ? `<img class="wap" src="img/wappen/${F.reg.ka}.svg" alt="" height="15">` : ''], [F.q, 'q', 'Suche', `«${F.q}»`]].filter((a) => a[0]);
+    $('#pa-act').innerHTML = act.length ? `<span class="pa-fl">Aktiv · gilt für Karte und Liste</span>${act.map(([, k, l, v, ic]) => `<span class="tk-chip pa-ch${k === 'reg' ? ' r' : ''}">${ic || ''}<small>${l}</small><b>${esc(v)}</b><button type="button" data-x="${k}" aria-label="${l} entfernen" title="${l} entfernen">×</button></span>`).join('')}${act.length > 1 ? tkReset(act.length, 'alle Filter der Partnerseite entfernen').replace('data-x="all"', 'data-x="pall"') : ''}`
+      : '<span class="pa-fl">Keine weiteren Filter · Klick auf einen Kreis der Karte filtert nach Region</span>';
+    map?.update((F.k ? base.filter(([o]) => paK(o) === F.k) : base).map(([o, n]) => ({ o, n })), { hostOk, okP, flt, inReg: F.reg ? inReg : null, sel: F.hs.startsWith('g:') ? null : F.hs, txt: `${fmt(L.length)} ${esc(hsTitel(F.hs))}${F.reg ? ` · <b>${esc(regLab(F.reg))}</b> (übrige Regionen blass)` : ''}${ctx ? ` · ${esc(ctx)}` : ''}` });
     // co-operating Hochschulen of a chosen one: other FH, universities, ETH domain in the same projects
     const co = {}; if (!F.hs.startsWith('g:')) PR.forEach((q, i) => { if (okP[i]) q[3].forEach((h) => { if (h !== F.hs && orgById(h)) co[h] = (co[h] || 0) + 1; }); });
     const coL = Object.entries(co).sort((a, b) => b[1] - a[1]).slice(0, 12);
     $('#pa-l').innerHTML = ''; // card() appends: clear the previous list first
-    card($('#pa-l'), { title: hsTitel(F.hs), sub: `${fmt(L.length)}${F.k ? ` ${esc(PA_K[F.k][0])}` : ' Organisationen'} · nach gemeinsamen Projekten${ctx ? ` · ${esc(ctx)}` : ''}`, src: ['aramis', 'uid-register'],
+    card($('#pa-l'), { title: `${hsTitel(F.hs)}${F.reg ? ` · ${regLab(F.reg)}` : ''}`, sub: `${fmt(L.length)}${F.k ? ` ${esc(PA_K[F.k][0])}` : ' Organisationen'} · nach gemeinsamen Projekten${ctx ? ` · ${esc(ctx)}` : ''}`, src: ['aramis', 'uid-register'],
       srcline: `${AR_SRC} · Firmen: <a href="https://www.uid.admin.ch" target="_blank" rel="noopener">UID-Register (BFS)</a> · Einzelunternehmen erscheinen nicht namentlich`,
       draw: (b) => { b.innerHTML = `${coL.length ? `<div class="pa-co"><span class="small muted">mit Hochschulen</span>${coL.map(([h, n]) => `<button type="button" data-h="${h}" title="${esc(orgById(h).kurz)}: ${n} gemeinsame Projekte">${signetImg(h, 30) || esc(orgById(h).kurz)}<b>${n}</b></button>`).join('')}</div>` : ''}
         <ul class="pa-list pa-scroll">${L.slice(0, 200).map(([o, n]) => `<li><a href="#/partner/${encodeURIComponent(o.id)}">${logo(o, 22)}<span><b>${esc(o.n)}</b><br><span class="small muted"><i class="pa-dot" style="background:${PA_K[paK(o)][1]}"></i>${esc(PA_K[paK(o)][0])}${o.ort ? ` · ${esc(o.ort)}` : ''}</span></span><b class="pa-n">${n}</b></a></li>`).join('')}
@@ -2573,7 +2584,9 @@ async function pagePartner(id) {
   $('#pa-fb').onchange = (e) => { F.fb = e.target.value; sync(); draw(); };
   $('#pa-per').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; F.per = b.dataset.per; sync(); draw(); };
   $('#pa-kl').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; F.k = F.k === b.dataset.k ? '' : b.dataset.k; sync(); draw(); };
-  $('#pa-reset').onclick = () => { Object.assign(F, { hs: 'g:FH', fb: '', per: '', q: '', k: '' }); $('#pa-q').value = ''; sync(); draw(); };
+  $('#pa-act').onclick = (e) => { const b = e.target.closest('[data-x]'); if (!b) return; e.stopPropagation(); const x = b.dataset.x;
+    if (x === 'pall') Object.assign(F, { hs: 'g:FH', fb: '', per: '', q: '', k: '', reg: null }); else if (x === 'hs') F.hs = 'g:FH'; else F[x] = x === 'reg' ? null : '';
+    if (x === 'q' || x === 'pall') $('#pa-q').value = ''; sync(); draw(); };
   sync(); draw();
 }
 
@@ -2758,7 +2771,7 @@ async function pmMap(el, K, byId, PR, api) {
         <svg class="pm" viewBox="${VB.join(' ')}" role="img" aria-label="Karte der Partner der Hochschulen, nach Regionen zusammengefasst"><defs><clipPath id="pmclip"><circle r=".9"/></clipPath></defs>
         ${g.kantone.map((c) => `<path d="${c.d}" class="pm-kt"/>`).join('')}${g.seen.map((c) => `<path d="${c.d}" class="pm-lake"/>`).join('')}
         ${g.land.map((c) => `<path d="${c.d}" class="pm-land"/>`).join('')}<g class="pm-dl"></g><g class="pm-lay"></g><g class="pm-hll"></g><g class="pm-hsl"></g></svg>
-        <p class="pm-hint">Kreis = Anzahl Partner in der Region (Grossregion → Kanton → Bezirk → Gemeinde, je nach Zoom) · Ring = Anteil je Art · Klick auf einen Kreis zoomt hinein · Schild am Rand = Hochschule mit Linie zum Sitz, Klick wählt sie</p></div>`;
+        <p class="pm-hint">Kreis = Anzahl Partner in der Region (Grossregion → Kanton → Bezirk → Gemeinde, je nach Zoom) · Ring = Anteil je Art · Klick auf einen Kreis filtert die Liste auf die Region und zoomt hinein · Schild am Rand = Hochschule mit Linie zum Sitz, Klick wählt sie</p></div>`;
       svg = $('svg.pm', b); lay = $('.pm-lay', svg); hsl = $('.pm-hsl', svg);
       const pt = (e) => { const r = svg.getBoundingClientRect(); return [VB[0] + (e.clientX - r.left) / r.width * VB[2], VB[1] + (e.clientY - r.top) / r.height * VB[3]]; };
       $('.pm-zoom', b).onclick = (e) => { const z = e.target.closest('button'); if (z) zoomTo(+z.dataset.z ? fit(VB[0] + VB[2] / 2, VB[1] + VB[3] / 2, VB[2] / +z.dataset.z) : [...B0]); };
@@ -2773,7 +2786,7 @@ async function pmMap(el, K, byId, PR, api) {
       addEventListener('pointerup', () => { if (drag?.m) svg.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); }, { capture: true, once: true }); drag = null; });
       svg.addEventListener('click', (e) => {
         const h = e.target.closest('.pm-hs, .pm-hsd'); if (h) { api.pick(h.dataset.h); return; }
-        const c = e.target.closest('.pm-cl'); if (c) { const m = lay._C[+c.dataset.c].m, xs = m.map((t) => t.x), ys = m.map((t) => t.y);
+        const c = e.target.closest('.pm-cl'); if (c) { const cc = lay._C[+c.dataset.c], lk = LV[Math.min(level(), 3)][0]; api.region?.({ key: lk, rk: String(cc.rk), name: cc.name, ka: lk === 'gr' ? '' : K.reg.kt[cc.m[0].kt]?.[2] || '' }); const m = cc.m, xs = m.map((t) => t.x), ys = m.map((t) => t.y);
           const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), lv = level();
           // into the region: at least one level deeper, at most so far that its partners fill the view
           const nextW = [B0[2] * 0.5, B0[2] * 0.22, B0[2] * 0.09, B0[2] * 0.035][lv] || VB[2] / 2;
@@ -2791,7 +2804,7 @@ async function pmMap(el, K, byId, PR, api) {
     anim = requestAnimationFrame(step); }
   function paint() { cancelAnimationFrame(raf); raf = requestAnimationFrame(render); }
   function bubble(t, x, y, r) { const o = t.o, col = PA_K[paK(o)][1];
-    return `<g class="pm-b" data-id="${esc(o.id)}" data-pa="${esc(o.id)}" data-pan="${t.n}" transform="translate(${x.toFixed(2)},${y.toFixed(2)}) scale(${r.toFixed(3)})" tabindex="0" aria-label="${esc(o.n)}">${o.logo
+    return `<g class="pm-b${st.inReg && !st.inReg(o.id) ? ' out' : ''}" data-id="${esc(o.id)}" data-pa="${esc(o.id)}" data-pan="${t.n}" transform="translate(${x.toFixed(2)},${y.toFixed(2)}) scale(${r.toFixed(3)})" tabindex="0" aria-label="${esc(o.n)}">${o.logo
       ? `<circle class="pm-bg${o.logo_hell ? ' dark' : ''}" r="1"/><image href="${esc(o.logo)}" ${pmBox(o.logo_ar)} preserveAspectRatio="xMidYMid meet" clip-path="url(#pmclip)"/>`
       : `<circle class="pm-c" r="1" style="fill:${col}"/><text class="pm-t" y=".3">${esc((o.n || '?').replace(/^[^A-Za-zÀ-ÿ]+/, '').slice(0, 2))}</text>`}<circle class="pm-ring" r="1" style="stroke:${col}" vector-effect="non-scaling-stroke"/></g>`; }
   // hover of a group: partners, distinct projects and CHF volume in the selection, share per class, the five most active partners
@@ -2817,7 +2830,7 @@ async function pmMap(el, K, byId, PR, api) {
       <div class="tv-t">Art der Partner</div><span class="pkc-bar">${Object.keys(PA_K).filter((k) => cnt[k]).map((k) => `<i style="flex:${cnt[k]};background:${PA_K[k][1]}"></i>`).join('')}</span>
       <span class="pkc-lg">${Object.keys(PA_K).filter((k) => cnt[k]).map((k) => `<span><i style="background:${PA_K[k][1]}"></i>${esc(PA_K[k][0])} ${fmt(cnt[k])}</span>`).join('')}</span>
       <div class="tv-t">aktivste Partner · gemeinsame Projekte</div>${top.map((t) => `<div class="tv-fh ofb"><span class="tv-lg">${lg(t.o)}<small>${esc(t.o.n)}</small></span><div class="tv-fb"><i style="width:${(100 * t.n / tmx).toFixed(0)}%;background:${PA_K[paK(t.o)][1]}"></i></div><b>${fmt(t.n)}</b><em></em></div>`).join('')}
-      ${n > 5 ? `<div class="tv-more">und ${fmt(n - 5)} weitere</div>` : ''}<div class="pkc-f"><span class="pkc-go">Klick: in die Region zoomen →</span></div></div>`;
+      ${n > 5 ? `<div class="tv-more">und ${fmt(n - 5)} weitere</div>` : ''}<div class="pkc-f"><span class="pkc-go">Klick: Liste auf diese Region filtern und hineinzoomen →</span></div></div>`;
     TIPS.set(ck, html); return html;
   }
   function render() {
@@ -2845,7 +2858,8 @@ async function pmMap(el, K, byId, PR, api) {
       const where = key === 'gr' ? c.name : key === 'kt' ? `Kanton ${c.name}` : key === 'bz' ? `Bezirk mit ${c.name}` : `Gemeinde ${c.name}`;
       const tip = clTip(c, where, key, cnt);
       const fs = n >= 1000 ? 0.46 : n >= 100 ? 0.56 : 0.66;
-      out += `<g class="pm-cl" data-c="${ci}" transform="translate(${x.toFixed(2)},${y.toFixed(2)}) scale(${r.toFixed(3)})" data-tip="${esc(tip)}" tabindex="0"><circle r="1" class="pm-clbg"/><g transform="rotate(-90)">${segs}</g><text class="pm-cn" y="${(fs * 0.36).toFixed(2)}" style="font-size:${fs}px">${fmt(n)}</text></g>`; });
+      const outR = st.inReg && !c.m.some((t) => st.inReg(t.o.id));
+      out += `<g class="pm-cl${outR ? ' out' : ''}" data-c="${ci}" transform="translate(${x.toFixed(2)},${y.toFixed(2)}) scale(${r.toFixed(3)})" data-tip="${esc(tip)}" tabindex="0"><circle r="1" class="pm-clbg"/><g transform="rotate(-90)">${segs}</g><text class="pm-cn" y="${(fs * 0.36).toFixed(2)}" style="font-size:${fs}px">${fmt(n)}</text></g>`; });
     // single partners: logo circles packed around the centre of their municipality
     const rs = (n) => zk * Math.min(24, 10 + 2.2 * Math.sqrt(n)); // single partners: logo circle, larger when zoomed in
     // packed around the municipality centre: biggest first, each at the first point of a fine spiral where it touches no other
