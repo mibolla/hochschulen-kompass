@@ -2016,3 +2016,12 @@ html .pv-ks .pv-k small { display: inline-flex; font-size: .68rem; color: var(--
 .pm-hlt { text-anchor: middle; font-family: var(--fd); font-weight: 700; fill: #8a3c06; paint-order: stroke; stroke: #fff; stroke-linejoin: round; pointer-events: none; }
 .pa-list a:hover, .pa-list a.on { background: #fff4ea; border-radius: 6px; }
 .pa-list a.on { box-shadow: inset 3px 0 0 var(--accent); }
+.pac-k { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+.pac-sel { color: var(--accent); font-weight: 700; }
+.pm-b:hover .pm-ring, .pm-b:focus .pm-ring { stroke-width: 3.5px; }
+.pm-tt { width: 330px; }
+.pm-kpi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 2px; }
+.pm-kpi div { background: #f4f6f8; border-radius: 8px; padding: 6px 8px; } .pm-kpi b { display: block; font: 700 1.05rem var(--fd); color: var(--ink); } .pm-kpi span { font-size: .68rem; color: var(--muted); }
+.pm-tt .pkc-bar { display: flex; height: 10px; gap: 2px; border-radius: 4px; overflow: hidden; } .pm-tt .pkc-bar i { display: block; }
+.pm-tt .pkc-lg { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: .7rem; margin-top: 4px; } .pm-tt .pkc-lg i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
+.pm-tt .tv-fh.ofb { grid-template-columns: 170px 1fr 34px 0; } .pm-tt .pkc-f { margin-top: 8px; font-size: .72rem; color: var(--brand); }

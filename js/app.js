@@ -2544,7 +2544,7 @@ async function pagePartner(id) {
     $('#pa-kl').innerHTML = `<button type="button" class="pa-kt all" data-k="" aria-pressed="${!F.k}"><b>${fmt(base.length)}</b> alle Partner</button>${Object.entries(PA_K).map(([k, [l, c, d]]) =>
       `<button type="button" class="pa-kt" data-k="${k}" aria-pressed="${F.k === k}" style="--c:${c}" title="${esc(d)}"><svg viewBox="0 0 24 24" aria-hidden="true">${PA_ICON[k]}</svg><b>${fmt(cnt[k])}</b> ${esc(l)}</button>`).join('')}`;
     const ctx = [F.fb ? FBL[F.fb] : '', F.per ? `Projekte ab ${PERY[F.per]}` : ''].filter(Boolean).join(' · ');
-    map?.update(L.map(([o, n]) => ({ o, n })), { hostOk, sel: F.hs.startsWith('g:') ? null : F.hs, txt: `${fmt(L.length)} ${esc(hsTitel(F.hs))}${ctx ? ` · ${esc(ctx)}` : ''}` });
+    map?.update(L.map(([o, n]) => ({ o, n })), { hostOk, okP, sel: F.hs.startsWith('g:') ? null : F.hs, txt: `${fmt(L.length)} ${esc(hsTitel(F.hs))}${ctx ? ` · ${esc(ctx)}` : ''}` });
     // co-operating Hochschulen of a chosen one: other FH, universities, ETH domain in the same projects
     const co = {}; if (!F.hs.startsWith('g:')) PR.forEach((q, i) => { if (okP[i]) q[3].forEach((h) => { if (h !== F.hs && orgById(h)) co[h] = (co[h] || 0) + 1; }); });
     const coL = Object.entries(co).sort((a, b) => b[1] - a[1]).slice(0, 12);
@@ -2785,11 +2785,27 @@ async function pmMap(el, K, byId, PR, api) {
       VB = S.map((v, i) => v + (T[i] - v) * e); render(); if (k < 1) anim = requestAnimationFrame(step); };
     anim = requestAnimationFrame(step); }
   function paint() { cancelAnimationFrame(raf); raf = requestAnimationFrame(render); }
-  const tipOf = (o, n) => `<b>${esc(o.n)}</b><br>${esc(PA_K[paK(o)][0])}${o.ort ? ` · ${esc(o.ort)}` : ''}<br>${n} gemeinsame${n === 1 ? 's Projekt' : ' Projekte'} · Klick zeigt sie`;
   function bubble(t, x, y, r) { const o = t.o, col = PA_K[paK(o)][1];
-    return `<g class="pm-b" data-id="${esc(o.id)}" transform="translate(${x.toFixed(2)},${y.toFixed(2)}) scale(${r.toFixed(3)})" data-tip="${esc(tipOf(o, t.n))}" tabindex="0">${o.logo
+    return `<g class="pm-b" data-id="${esc(o.id)}" data-pa="${esc(o.id)}" data-pan="${t.n}" transform="translate(${x.toFixed(2)},${y.toFixed(2)}) scale(${r.toFixed(3)})" tabindex="0" aria-label="${esc(o.n)}">${o.logo
       ? `<circle class="pm-bg${o.logo_hell ? ' dark' : ''}" r="1"/><image href="${esc(o.logo)}" ${pmBox(o.logo_ar)} preserveAspectRatio="xMidYMid meet" clip-path="url(#pmclip)"/>`
       : `<circle class="pm-c" r="1" style="fill:${col}"/><text class="pm-t" y=".3">${esc((o.n || '?').replace(/^[^A-Za-zÀ-ÿ]+/, '').slice(0, 2))}</text>`}<circle class="pm-ring" r="1" style="stroke:${col}" vector-effect="non-scaling-stroke"/></g>`; }
+  // hover of a group: partners, distinct projects and CHF volume in the selection, share per class, the five most active partners
+  let TIPS = new Map();
+  function clTip(c, where, key, cnt) {
+    const ck = `${key}|${c.rk}`; if (TIPS.has(ck)) return TIPS.get(ck);
+    const n = c.m.length, pj = new Set(); c.m.forEach((t) => (t.o.p || []).forEach((i) => { if (!st.okP || st.okP[i]) pj.add(i); }));
+    let chf = 0; pj.forEach((i) => { chf += +PR[i][5] || 0; });
+    const lvl = { gr: 'Grossregion', kt: 'Kanton', bz: 'Bezirk', gm: 'Gemeinde' }[key];
+    const top = c.m.slice(0, 5), tmx = top[0]?.n || 1;
+    const lg = (o) => (o.logo ? `<img class="pac-logo${o.logo_hell ? ' dark' : ''}" src="${esc(o.logo)}" alt="" style="width:34px;height:18px;object-fit:contain">` : `<i class="pac-k" style="background:${PA_K[paK(o)][1]};margin:0 13px"></i>`);
+    const html = `<div class="ttv pm-tt"><div class="tv-h"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.8"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><div><b>${esc(where)}</b><span>${lvl} · in der aktuellen Auswahl</span></div></div>
+      <div class="pm-kpi"><div><b>${fmt(n)}</b><span>Partner</span></div><div><b>${fmt(pj.size)}</b><span>Projekte</span></div><div><b>${chf >= 1e6 ? `${fmt(chf / 1e6, 1)} Mio.` : `${fmt(Math.round(chf / 1e3))}'000`}</b><span>CHF bewilligt</span></div></div>
+      <div class="tv-t">Art der Partner</div><span class="pkc-bar">${Object.keys(PA_K).filter((k) => cnt[k]).map((k) => `<i style="flex:${cnt[k]};background:${PA_K[k][1]}"></i>`).join('')}</span>
+      <span class="pkc-lg">${Object.keys(PA_K).filter((k) => cnt[k]).map((k) => `<span><i style="background:${PA_K[k][1]}"></i>${esc(PA_K[k][0])} ${fmt(cnt[k])}</span>`).join('')}</span>
+      <div class="tv-t">aktivste Partner · gemeinsame Projekte</div>${top.map((t) => `<div class="tv-fh ofb"><span class="tv-lg">${lg(t.o)}<small>${esc(t.o.n)}</small></span><div class="tv-fb"><i style="width:${(100 * t.n / tmx).toFixed(0)}%;background:${PA_K[paK(t.o)][1]}"></i></div><b>${fmt(t.n)}</b><em></em></div>`).join('')}
+      ${n > 5 ? `<div class="tv-more">und ${fmt(n - 5)} weitere</div>` : ''}<div class="pkc-f"><span class="pkc-go">Klick: in die Region zoomen →</span></div></div>`;
+    TIPS.set(ck, html); return html;
+  }
   function render() {
     if (!svg) return;
     svg.setAttribute('viewBox', VB.map((v) => v.toFixed(2)).join(' '));
@@ -2813,7 +2829,7 @@ async function pmMap(el, K, byId, PR, api) {
     G.forEach(({ c, ci, x, y, r }) => { const n = c.m.length, cnt = { F: 0, H: 0, A: 0, O: 0 }; c.m.forEach((t) => { cnt[paK(t.o)]++; });
       let acc = 0; const segs = Object.keys(PA_K).filter((k) => cnt[k]).map((k) => { const p = 100 * cnt[k] / n, sg = `<circle r=".84" pathLength="100" stroke="${PA_K[k][1]}" stroke-dasharray="${p.toFixed(2)} ${(100 - p).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}" class="pm-seg"/>`; acc += p; return sg; }).join('');
       const where = key === 'gr' ? c.name : key === 'kt' ? `Kanton ${c.name}` : key === 'bz' ? `Bezirk mit ${c.name}` : `Gemeinde ${c.name}`;
-      const tip = `<b>${esc(where)}: ${fmt(n)} Partner</b><br>${Object.keys(PA_K).filter((k) => cnt[k]).map((k) => `${fmt(cnt[k])} ${esc(PA_K[k][0])}`).join(' · ')}<br><span class="muted">grösste: ${c.m.slice(0, 3).map((t) => esc(t.o.n)).join(', ')}</span><br>Klick zoomt in die Region`;
+      const tip = clTip(c, where, key, cnt);
       const fs = n >= 1000 ? 0.46 : n >= 100 ? 0.56 : 0.66;
       out += `<g class="pm-cl" data-c="${ci}" transform="translate(${x.toFixed(2)},${y.toFixed(2)}) scale(${r.toFixed(3)})" data-tip="${esc(tip)}" tabindex="0"><circle r="1" class="pm-clbg"/><g transform="rotate(-90)">${segs}</g><text class="pm-cn" y="${(fs * 0.36).toFixed(2)}" style="font-size:${fs}px">${fmt(n)}</text></g>`; });
     // single partners: logo circles packed around the centre of their municipality
@@ -2867,7 +2883,7 @@ async function pmMap(el, K, byId, PR, api) {
       <text x="${t.x}" y="${(t.y - u(11)).toFixed(2)}" class="pm-hlt" style="font-size:${u(12).toFixed(2)}px;stroke-width:${u(3.5).toFixed(2)}px">${esc(t.o.n.length > 40 ? `${t.o.n.slice(0, 38)}…` : t.o.n)}</text>`;
   }
   return { hover(id) { hov = id; mark(); }, pin(id) { pin = id; mark(); },
-    update(list, s) { st = s; items = list.map((t) => { const p = SEAT.get(t.o.id); return p ? { o: t.o, n: t.n, ...p } : null; }).filter(Boolean).sort((a, b) => b.n - a.n); paint(); } };
+    update(list, s) { st = s; TIPS = new Map(); items = list.map((t) => { const p = SEAT.get(t.o.id); return p ? { o: t.o, n: t.n, ...p } : null; }).filter(Boolean).sort((a, b) => b.n - a.n); paint(); } };
 }
 
 // «Schweiz in EU-Programmen» (UC-FO-01): CORDIS, all Swiss participations as context, FH highlighted; independent of the filters above
@@ -3729,11 +3745,13 @@ function pkCard(f, k, d) {
 {
   let timer = null, hideT = null, cur = null;
   const box = document.createElement('div'); box.className = 'pkc'; box.hidden = true; box.setAttribute('role', 'tooltip'); document.body.append(box);
-  const target = (el) => { const t = el?.closest?.('a[href^="#/personen/"], [data-pn], a[href^="#/partner/org"], [data-prj], a[href^="#/org/"], a[href^="#/themenkarte/"], a[href^="#/thema/"]');
+  const target = (el) => { const t = el?.closest?.('a[href^="#/personen/"], [data-pn], [data-pa], a[href^="#/partner/org"], [data-prj], a[href^="#/org/"], a[href^="#/themenkarte/"], a[href^="#/thema/"]');
     // elements that bring their own hover (data-tip), the top navigation and big tiles keep theirs
     if (!t || (t.matches('a[href^="#/org/"], a[href^="#/themenkarte/"], a[href^="#/thema/"]') && (t.closest('[data-tip], .topbar, .tk-n, .theme.t2, .tkp-pick, .hover-zone, .tk-tip, #tip') || t.querySelector('[data-tip]')))) return null; return t; };
   const resolve = async (t) => {
     if (t.dataset.prj != null) return PART?.projekte?.[+t.dataset.prj] ? ['projekt', +t.dataset.prj] : null;
+    if (t.dataset.pa) { PART ??= await fetch('data/partner.json').then((r) => r.json()).catch(() => ({ orgs: [], projekte: [] }));
+      PART._by ??= Object.fromEntries(PART.orgs.map((o) => [o.id, o])); const o = PART._by[t.dataset.pa]; return o ? ['partner', o, +t.dataset.pan || 0] : null; }
     const h = t.getAttribute('href');
     if (h && h.startsWith('#/org/')) { const o = orgById(`org:${h.slice(6).split(/[/?]/)[0]}`); const c = o && orgTip(o); return c ? ['html', `<div class="ttv">${c.replace(/^<div class="ttv">/, '')}`] : null; }
     if (h && h.startsWith('#/themenkarte/')) { const html = await hvTopic(decodeURIComponent(h.slice(14).split(/[/?]/)[0])); return html ? ['html', html] : null; }
@@ -3748,9 +3766,9 @@ function pkCard(f, k, d) {
     box.style.left = `${x}px`; box.style.top = `${y}px`; };
   const show = async (t) => { const res = await resolve(t); if (cur !== t) return;
     if (!res) { t.classList.add('pk-none'); return; }
-    t.classList.add('pk-hit'); if (!t.matches('a') && res[0] !== 'projekt' && res[0] !== 'html') { t.tabIndex = 0; t.setAttribute('role', 'link'); t.dataset.go = `#/personen/${res[0]}/${encodeURIComponent(res[1])}`; }
+    t.classList.add('pk-hit'); if (!t.matches('a') && res[0] !== 'projekt' && res[0] !== 'html' && res[0] !== 'partner') { t.tabIndex = 0; t.setAttribute('role', 'link'); t.dataset.go = `#/personen/${res[0]}/${encodeURIComponent(res[1])}`; }
     box.classList.toggle('pkc-w', res[0] === 'html');
-    box.innerHTML = res[0] === 'html' ? res[1] : res[0] === 'partner' ? paCard(res[1]) : res[0] === 'projekt' ? prCard(res[1]) : pkCard(...res); box.hidden = false; box.classList.remove('in'); place(t); requestAnimationFrame(() => box.classList.add('in')); };
+    box.innerHTML = res[0] === 'html' ? res[1] : res[0] === 'partner' ? paCard(res[1], res[2]) : res[0] === 'projekt' ? prCard(res[1]) : pkCard(...res); box.hidden = false; box.classList.remove('in'); place(t); requestAnimationFrame(() => box.classList.add('in')); };
   const hide = () => { clearTimeout(timer); cur = null; box.hidden = true; box.classList.remove('in'); };
   document.addEventListener('mouseover', (e) => {
     if (e.target.closest?.('.pkc')) { clearTimeout(hideT); return; }
@@ -3825,7 +3843,7 @@ function prCard(qi) {
 }
 
 // partner hover card (UC-KO-01): logo, type, place, register, projects per year, FH, roles, funders
-function paCard(o) {
+function paCard(o, nSel) {
   const P = (o.p || []).map((i) => PART.projekte[i]).filter(Boolean); // [nr, aid, titel, fhs, jahr, chf, geldgeber, bereich]
   const n = P.length, chf = P.reduce((a, q) => a + (+q[5] || 0), 0), ys = P.map((q) => +q[4]).filter(Boolean);
   const Y1 = new Date().getFullYear(), Y0 = Math.min(2000, ...ys), W = 196, H = 34, by = {}; ys.forEach((y) => { by[y] = (by[y] || 0) + 1; });
@@ -3836,15 +3854,15 @@ function paCard(o) {
   const gg = {}; P.forEach((q) => { const g = q[6] || 'unbekannt'; gg[g] = (gg[g] || 0) + 1; });
   const GC = ['#3d7bbf', '#d07a35', '#8a5cc4', '#2f8a57', '#7d8790'], gl = Object.entries(gg).sort((a, b) => b[1] - a[1]).slice(0, 5);
   const ini = (o.n || '?').replace(/^[^A-Za-zÀ-ÿ]+/, '').slice(0, 2);
-  const typ = o.t === 'Firma' ? 'Firma' : o.t === 'Hochschule/Forschung' ? 'Hochschule / Forschung' : 'Organisation';
+  const kl = PA_K[paK(o)], typ = `<i class="pac-k" style="background:${kl[1]}"></i>${esc(kl[0])}`;
   const reg = o.uid ? `<span class="pkc-ok">${pkIc('ok')}UID ${esc(o.uid.replace(/^CHE(\d{3})(\d{3})(\d{3})$/, 'CHE-$1.$2.$3'))}</span>` : '';
-  return `<div class="pkc-h">${o.logo ? `<img class="pac-logo${o.logo_hell ? ' dark' : ''}" src="${esc(o.logo)}" alt="">` : `<span class="pkc-av pac-av">${esc(ini)}</span>`}<div class="pkc-nm"><b>${esc(o.n)}</b><span>${esc([typ, o.rf].filter(Boolean).join(' · '))}</span></div></div>
+  return `<div class="pkc-h">${o.logo ? `<img class="pac-logo${o.logo_hell ? ' dark' : ''}" src="${esc(o.logo)}" alt="">` : `<span class="pkc-av pac-av">${esc(ini)}</span>`}<div class="pkc-nm"><b>${esc(o.n)}</b><span>${typ}${o.rf ? ` · ${esc(o.rf)}` : ''}</span></div></div>
     <div class="pac-tags">${o.ort ? `<span>${pkIc('pin')}${esc(o.ort)}${o.kt ? ` ${esc(o.kt)}` : ''}${o.land && o.land !== 'CH' ? ` · ${esc(o.land)}` : ''}</span>` : ''}${reg}${o.us && o.us !== 'aktiv' ? `<span class="pac-warn">${esc(o.us)}</span>` : ''}${o.ma ? `<span>${fmt(o.ma)} Mitarbeitende${o.ma_j ? ` (${o.ma_j})` : ''}</span>` : ''}</div>
-    ${n ? `<div class="pkc-act"><div class="pkc-n"><b>${fmt(n)}</b><span>${n === 1 ? 'Projekt' : 'Projekte'} mit FH</span>${chf ? `<span class="pac-chf">${chf >= 1e6 ? `${fmt(chf / 1e6, 1)} Mio.` : `${fmt(Math.round(chf / 1e3))}'000`} CHF</span>` : ''}</div><div class="pkc-sp"><svg viewBox="0 0 ${W} ${H + 1}" width="${W}" height="${H + 1}" role="img" aria-label="Projekte je Startjahr"><line x1="0" x2="${W}" y1="${H + 0.5}" y2="${H + 0.5}" class="pkc-base"/>${bars}</svg><span class="pkc-ax"><i>${Y0}</i><i>${Y1}</i></span></div></div>
-    <div class="puc-t">mit welchen Fachhochschulen</div>${fhs.map(([f, v]) => `<div class="puc-b pac-fh"><span>${signetImg(f, 18) || ''}${esc(orgById(f)?.kurz || f)}</span><i><em style="width:${(100 * v / fmx).toFixed(0)}%"></em></i><b>${v}</b></div>`).join('')}
+    ${n ? `<div class="pkc-act"><div class="pkc-n"><b>${fmt(n)}</b><span>${n === 1 ? 'Projekt' : 'Projekte'} mit Hochschulen${nSel && nSel !== n ? ` · <b class="pac-sel">${fmt(nSel)}</b> in der Auswahl` : ''}</span>${chf ? `<span class="pac-chf">${chf >= 1e6 ? `${fmt(chf / 1e6, 1)} Mio.` : `${fmt(Math.round(chf / 1e3))}'000`} CHF</span>` : ''}</div><div class="pkc-sp"><svg viewBox="0 0 ${W} ${H + 1}" width="${W}" height="${H + 1}" role="img" aria-label="Projekte je Startjahr"><line x1="0" x2="${W}" y1="${H + 0.5}" y2="${H + 0.5}" class="pkc-base"/>${bars}</svg><span class="pkc-ax"><i>${Y0}</i><i>${Y1}</i></span></div></div>
+    <div class="puc-t">mit welchen Hochschulen</div>${fhs.map(([f, v]) => `<div class="puc-b pac-fh"><span>${signetImg(f, 18) || ''}${esc(orgById(f)?.kurz || f)}</span><i><em style="width:${(100 * v / fmx).toFixed(0)}%"></em></i><b>${v}</b></div>`).join('')}
     <div class="puc-t">Geldgeber der Projekte</div><span class="pkc-bar">${gl.map(([g, v], i) => `<i style="flex:${v};background:${GC[i]}"></i>`).join('')}</span><span class="pkc-lg">${gl.map(([g, v], i) => `<span><i style="background:${GC[i]}"></i>${esc(g)} ${v}</span>`).join('')}</span>
     ${o.rn ? `<div class="pac-roles">${Object.entries(o.rn).sort((a, b) => b[1] - a[1]).map(([r, v]) => `<span>${esc(r)} <b>${v}</b></span>`).join('')}</div>` : ''}` : '<p class="pkc-none">Keine Projekte verknüpft.</p>'}
-    <div class="pkc-f">${o.web ? `<span>${esc(o.web.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</span>` : ''}<span class="pkc-go">Klick: Partnerseite →</span></div>`;
+    <div class="pkc-f">${o.web ? `<span>${esc(o.web.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</span>` : ''}<span class="pkc-go">${nSel ? 'Klick: Projekte in der Seitenkarte →' : 'Klick: Partnerseite →'}</span></div>`;
 }
 
 // ---------- Themen: ontology graph + topic radar (UC-FO-01, UC-FO-02; ADR-014; K-THM-01..04)
