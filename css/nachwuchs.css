@@ -15,7 +15,7 @@
 .nw nav.toc a:hover { color: var(--brand); }
 .nw .ksel { margin-left: auto; display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .nw select, .nw input[type=search] { font: inherit; font-size: .86rem; padding: 5px 8px; border: 1px solid #cfd7de; border-radius: 8px; background: #fff; color: var(--ink); }
-.nw section { padding: 28px 0 6px; scroll-margin-top: 50px; }
+.nw section { padding: 0; scroll-margin-top: 50px; }
 .nw h2 { font-size: 1.42rem; margin: 0 0 4px; }
 .nw .sub { color: var(--muted); margin: 0 0 14px; max-width: 860px; }
 .nw .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px 12px; margin-bottom: var(--gap); position: relative; }
@@ -151,9 +151,9 @@
 .nw .sm .h span { color: var(--muted); font-weight: 500; }
 .nw { font: inherit; background: transparent; }
 .nw .wrap { padding-left: 0; padding-right: 0; max-width: none; }
-.nw nav.toc { top: var(--nw-top, 64px); margin: 0 0 4px; border-radius: 0 0 12px 12px; }
+.nw nav.toc { top: var(--nw-top, 64px); margin: 0 0 var(--gap-sec); border-radius: 0 0 12px 12px; }
 .nw section { scroll-margin-top: 120px; }
-.nw .tiles { margin-top: 18px; }
+.nw .tiles { margin-top: 0; }
 .nw .card .src { background: none; border: 0; border-top: 1px solid #eef1f4; border-radius: 0; padding: 7px 0 0; margin: 10px 0 0; box-shadow: none; }
 
 .nw .grid2 > .card, .nw .grid3 > .card, .nw .g2-1 > .card, .nw .grid2 > div > .card:last-child, .nw .g2-1 > div > .card:last-child { margin-bottom: 0; } .nw .grid2, .nw .grid3, .nw .g2-1 { margin-bottom: var(--gap); }

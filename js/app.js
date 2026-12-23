@@ -3279,6 +3279,8 @@ const NAV = [
   { id: 'finanzierung', href: '#/finanzierung', l: 'Finanzierung', c: '#0f5e57', ic: PI('<ellipse cx="9" cy="7" rx="5.5" ry="2.5"/><path d="M3.5 7v4c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5V7"/><path d="M9.5 15.4c.9 1.3 3.1 2.1 5.5 2.1 3 0 5.5-1.1 5.5-2.5v-4c0-1.2-1.8-2.2-4.3-2.4"/><path d="M3.5 11v4c0 1.4 2.5 2.5 5.5 2.5"/>'), d: 'Wer die Fachhochschulen bezahlt – und wofür das Geld eingesetzt wird.' },
   { id: 'organisation', href: '#/organisation', l: 'Organisation', c: '#8a63c7', ic: PI('<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>'), d: 'Wie die Hochschulen aufgebaut sind: Departemente, Schulen, Standorte.' },
 ];
+// header order: who · teaching · research · steering; Start is the logo
+const NAVG = [['hochschulen', 'organisation', 'personen'], ['themen', 'angebote', 'nachwuchs'], ['themenkarte', 'projekte', 'partner'], ['finanzierung', 'strategien']];
 function navPop(n) {
   // small visual per section, computed from the loaded data
   const y = lastYear(), i = yi(y), bar = (v, mx, c) => `<i style="width:${(100 * v / mx).toFixed(1)}%;background:${c}"></i>`;
@@ -3653,7 +3655,7 @@ function wireHub() {
   setTimeout(() => { on(HX[0][0]); k = 1; start(); }, still ? 0 : 2000);
 }
 function buildNav() {
-  $('#pnav').innerHTML = NAV.map((n) => `<a class="pn" href="${n.href}" data-id="${n.id}" style="--c:${n.c}" aria-label="${esc(n.l)}"><span class="pn-ic">${n.ic}</span><span class="pn-t">${esc(n.l)}</span><span class="pn-pop">${navPop(n)}</span></a>`).join('');
+  $('#pnav').innerHTML = NAVG.map((g) => g.map((id) => NAV.find((n) => n.id === id)).map((n, i) => `<a class="pn${i ? '' : ' pn-g'}" href="${n.href}" data-id="${n.id}" style="--c:${n.c}" aria-label="${esc(n.l)}"><span class="pn-ic">${n.ic}</span><span class="pn-t">${esc(n.l)}</span><span class="pn-pop">${navPop(n)}</span></a>`).join('')).join('');
 }
 
 // ---------- origin of students by canton of residence before studies (K-STU-06, BFS T 15.2.4.2.2)
@@ -3852,6 +3854,7 @@ function route() {
   const [, p, a, b2] = (location.hash || '#/').replace(/^#\//, '/').split('/');
   const cur = p === 'org' ? 'hochschulen' : p === 'thema' ? 'themen' : p || '';
   document.querySelectorAll('.pnav .pn').forEach((x) => x.classList.toggle('on', x.dataset.id === cur));
+  { const nv = $('#pnav'), on = nv?.querySelector('.pn.on'); if (nv && nv.scrollWidth > nv.clientWidth + 2) nv.scrollLeft = on ? on.offsetLeft - nv.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2 : 0; }
   document.documentElement.dataset.page = cur || 'start';
   tip.hidden = true; gsOn = p === 'themenkarte' ? gsTk : GS_PAGES[p] ? gsRerender : null; gsBar();
   if (p === 'themenkarte' && !a && GS.th && !main.querySelector('#tk-root')) { location.replace(`#/themenkarte/${GS.th}`); return; }
