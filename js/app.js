@@ -4148,7 +4148,7 @@ function svgZoom(svg, vb0, wrap, maxZoom = 10) {
 function tkGraph(b, N, byId) {
   const F = N.filter((n) => n.e === 'F'), T = N.filter((n) => n.e === 'T');
   const kids = Object.fromEntries(F.map((f) => [f.id, T.filter((t) => t.f === f.id).sort((a, c) => c.n - a.n)]));
-  const tot = F.reduce((a, f) => a + Math.max(2, kids[f.id].length) + 1.2, 0), R1 = 185, R2 = 300, pos = {};
+  const tot = F.reduce((a, f) => a + Math.max(2, kids[f.id].length) + 1.2, 0), R1 = 185, R2 = 272, pos = {};
   let a0 = -Math.PI / 2;
   F.forEach((f) => { const span = 2 * Math.PI * (Math.max(2, kids[f.id].length) + 1.2) / tot, k = kids[f.id];
     const mid = a0 + span / 2; pos[f.id] = [R1 * Math.cos(mid), R1 * Math.sin(mid), mid];
@@ -4159,14 +4159,14 @@ function tkGraph(b, N, byId) {
   const fLines = (l) => { const L = []; l.split(/\s+/).forEach((s) => { if (L.length && (L.at(-1) + ' ' + s).length <= 14) L[L.length - 1] += ` ${s}`; else L.push(s); }); return L.slice(0, 3); };
   const cx2 = document.createElement('canvas').getContext('2d');
   cx2.font = `600 11.5px ${getComputedStyle(document.body).getPropertyValue('--fd') || getComputedStyle(document.body).fontFamily}`;
-  const dim = Object.fromEntries(F.map((f) => { const L = fLines(f.l); return [f.id, [Math.max(...L.map((x) => cx2.measureText(x).width)) + 10, L.length * 13 + 8]]; }));
+  const dim = Object.fromEntries(F.map((f) => { const L = fLines(f.l); return [f.id, [Math.max(...L.map((x) => cx2.measureText(x).width)) + 20, L.length * 13 + 8]]; }));
   for (let it = 0; it < 400; it++) { let hit = false;
     for (let i = 0; i < F.length; i++) for (let j = i + 1; j < F.length; j++) {
       const p = pos[F[i].id], q = pos[F[j].id], [wa, ha] = dim[F[i].id], [wc, hc] = dim[F[j].id];
       const ox = (wa + wc) / 2 - Math.abs(p[0] - q[0]), oy = (ha + hc) / 2 - Math.abs(p[1] - q[1]);
       if (ox > 0 && oy > 0) { hit = true; const vert = oy < ox, sx = Math.sign(q[0] - p[0]) || 1, sy = Math.sign(q[1] - p[1]) || 1, m = (vert ? oy : ox) / 2 + 0.5;
         if (vert) { p[1] -= sy * m; q[1] += sy * m; } else { p[0] -= sx * m; q[0] += sx * m; } } }
-    for (const f of F) { const p = pos[f.id], r = Math.hypot(p[0], p[1]), rm = R2 - 60; if (r > rm) { p[0] *= rm / r; p[1] *= rm / r; } }
+    for (const f of F) { const p = pos[f.id], r = Math.hypot(p[0], p[1]), rm = R2 - 48; if (r > rm) { p[0] *= rm / r; p[1] *= rm / r; } }
     if (!hit) break; }
   const mx = Math.max(...T.map((t) => t.n)), rT = (n) => 2.5 + 10 * Math.sqrt(n / mx), mxF = Math.max(...F.map((f) => f.n)), rF = (n) => 7 + 15 * Math.sqrt(n / mxF);
   const nb = {}; TK.edges.forEach(([x, y]) => { (nb[x] ??= new Set()).add(y); (nb[y] ??= new Set()).add(x); });
@@ -4199,8 +4199,8 @@ function tkGraph(b, N, byId) {
     wr.addEventListener('input', () => { stop(); set(+wr.value); });
     pl.addEventListener('click', () => { if (tm) { stop(); return; } let k = +wr.value >= last ? 0 : +wr.value; set(k); pl.textContent = '❚❚'; pl.setAttribute('aria-label', 'Anhalten');
       tm = setInterval(() => { k += 1; if (k > last) { stop(); return; } set(k); }, 1100); }); }
-  // fit the drawing area to the content (labels included), so nothing is cut off and no space is wasted
-  const bb = svg.getBBox(), vb = bb.width ? [bb.x - 8, bb.y - 8, bb.width + 16, bb.height + 16] : [-560, -470, 1120, 940];
+  // fit the drawing area to the content (labels included); the margin makes up for the smaller ring, so markers and labels keep their size on screen
+  const bb = svg.getBBox(), pad = 8 + 300 - R2, vb = bb.width ? [bb.x - pad, bb.y - pad, bb.width + 2 * pad, bb.height + 2 * pad] : [-560, -470, 1120, 940];
   svg.setAttribute('viewBox', vb.join(' '));
   svgZoom(svg, vb, $('.tk-svgw', b), 12); // wheel, +/−, drag (UC-FO-01)
   const hl = (id) => { svg.classList.toggle('hov', !!id); if (!id) { svg.querySelectorAll('.on').forEach((x) => x.classList.remove('on')); return; }
