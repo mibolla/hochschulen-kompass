@@ -2106,7 +2106,7 @@ img.signet.uni.hell { background: #1b2a3a; border-radius: 4px; padding: 2px 4px;
 @media (max-width: 520px) { .sp .dbody:has(> .pd-k .pd-prof) > .eyebrow:first-child { max-width: calc(100% - 140px); overflow: hidden; white-space: nowrap; } }
 /* main header (M-12): one compact row, all names visible, coloured line icons, thin dividers between groups */
 .topbar-in { container: hd / inline-size; height: var(--hd); max-width: calc(var(--max) + 40px); gap: 14px; }
-.brand { flex: none; gap: 8px; font-size: .86rem; line-height: 1.08; } .brand span { width: min-content; } .brand-mark { width: 36px; height: 36px; margin: 0; }
+.brand { flex: none; gap: 8px; font-size: .95rem; line-height: 1.08; } .brand span { width: min-content; } .brand-mark { width: 41px; height: 41px; margin: 0; }
 .pnav { align-self: stretch; align-items: stretch; gap: 0; min-width: 0; }
 .pnav .pn { gap: 4px; padding: 0 5px; border-radius: 0; font-size: .75rem; white-space: nowrap; color: #46535f; }
 .pnav .pn > .pn-ic { width: 17px; height: 17px; border-radius: 0; background: none; color: var(--c); opacity: 1; box-shadow: none; } .pnav .pn > .pn-ic svg { width: 17px; height: 17px; }
@@ -2114,7 +2114,7 @@ img.signet.uni.hell { background: #1b2a3a; border-radius: 4px; padding: 2px 4px;
 .pnav .pn-g:not(:first-child) { margin-left: 9px; } .pnav .pn-g:not(:first-child)::before { content: ""; position: absolute; left: -5px; top: 14px; bottom: 14px; width: 1px; background: #d3dae0; }
 .pnav .pn-pop { top: calc(100% + 4px); white-space: normal; }
 .pnav .pn:nth-child(-n+3) .pn-pop { left: 0; transform: translate(0, -6px); } .pnav .pn:nth-child(-n+3):hover .pn-pop { transform: none; }
-@container hd (max-width: 1185px) { .brand span { display: none; } }
+@container hd (max-width: 1198px) { .brand span { display: none; } }
 @container hd (max-width: 1095px) { .pnav .pn:not(.on) .pn-t { display: none; } .pnav .pn { padding: 0 10px; } .pnav .pn > .pn-ic, .pnav .pn > .pn-ic svg { width: 20px; height: 20px; } }
 @container hd (max-width: 640px) { .pnav { overflow-x: auto; scrollbar-width: none; } .pnav .pn { flex: none; } .pnav .pn-pop { display: none; } }
 @media (max-width: 700px) { .topbar-in { padding: 0 0 0 12px; } }
