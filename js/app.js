@@ -2807,10 +2807,10 @@ async function pmMap(el, K, byId, PR, api) {
     const ck = `${key}|${c.rk}`; if (TIPS.has(ck)) return TIPS.get(ck);
     const n = c.m.length, pj = new Set(); c.m.forEach((t) => (t.o.p || []).forEach((i) => { if (!st.okP || st.okP[i]) pj.add(i); }));
     let chf = 0; pj.forEach((i) => { chf += +PR[i][5] || 0; });
-    const lvl = { gr: 'Grossregion', kt: 'Kanton', bz: 'Bezirk', gm: 'Gemeinde' }[key];
+    const lvl = { gr: 'Grossregion', kt: 'Kanton', bz: 'Bezirk', gm: 'Gemeinde' }[key], ka = key === 'gr' ? '' : K.reg.kt[c.m[0].kt]?.[2] || ''; // canton abbreviation → coat of arms
     const top = c.m.slice(0, 5), tmx = top[0]?.n || 1;
     const lg = (o) => (o.logo ? `<img class="pac-logo${o.logo_hell ? ' dark' : ''}" src="${esc(o.logo)}" alt="" style="width:34px;height:18px;object-fit:contain">` : `<i class="pac-k" style="background:${PA_K[paK(o)][1]};margin:0 13px"></i>`);
-    const html = `<div class="ttv pm-tt"><div class="tv-h"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.8"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><div><b>${esc(where)}</b><span>${lvl}</span></div></div>
+    const html = `<div class="ttv pm-tt"><div class="tv-h">${ka ? `<img class="wap pm-wap" src="img/wappen/${ka}.svg" alt="Wappen ${esc(ka)}">` : `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.8"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>`}<div><b>${esc(key === 'kt' ? ka : where)}</b><span>${key === 'kt' ? `Kanton ${esc(KTL[ka] || ka)}` : ka ? `${lvl} · Kanton ${esc(ka)}` : lvl}</span></div></div>
       ${st.flt ? `<div class="pm-flt">${st.flt.map(([k, v]) => `<span><small>${esc(k)}</small> ${esc(v)}</span>`).join('')}</div>` : ''}
       <div class="pm-kpi"><div><b>${fmt(n)}</b><span>Partner</span></div><div><b>${fmt(pj.size)}</b><span>Projekte</span></div><div><b>${chf >= 1e6 ? `${fmt(chf / 1e6, 1)} Mio.` : `${fmt(Math.round(chf / 1e3))}'000`}</b><span>CHF bewilligt</span></div></div>
       ${yrs(pj)}
