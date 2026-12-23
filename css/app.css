@@ -2055,3 +2055,5 @@ body.sp-push #main .wrap:not(.wrap .wrap), body.sp-push .topbar-in, body.sp-push
 #main .wrap, .topbar-in { transition: max-width .22s ease, margin-left .22s ease; }
 .pa-uni { container-type: inline-size; }
 @container (max-width: 900px) { .pa-uni .pa-grid { grid-template-columns: 1fr; } .pa-uni .pa-grid > #pa-l { border-left: 0; border-top: 1px solid var(--line); } .pa-uni .pa-grid > div > .card { padding: 8px 0 4px; } }
+/* side panel open (page pushed left): main menu as icons, only the current page keeps its name; the hover card still names each */
+body.sp-push .pnav .pn:not(.on) .pn-t { display: none; } body.sp-push .pnav .pn:not(.on) { padding-right: 5px; } body.sp-push .pnav { gap: 2px; }

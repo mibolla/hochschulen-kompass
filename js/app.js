@@ -3516,7 +3516,7 @@ function wireHub() {
   setTimeout(() => { on(HX[0][0]); k = 1; start(); }, still ? 0 : 2000);
 }
 function buildNav() {
-  $('#pnav').innerHTML = NAV.map((n) => `<a class="pn" href="${n.href}" data-id="${n.id}" style="--c:${n.c}"><span class="pn-ic">${n.ic}</span><span class="pn-t">${esc(n.l)}</span><span class="pn-pop">${navPop(n)}</span></a>`).join('');
+  $('#pnav').innerHTML = NAV.map((n) => `<a class="pn" href="${n.href}" data-id="${n.id}" style="--c:${n.c}" aria-label="${esc(n.l)}"><span class="pn-ic">${n.ic}</span><span class="pn-t">${esc(n.l)}</span><span class="pn-pop">${navPop(n)}</span></a>`).join('');
 }
 
 // ---------- origin of students by canton of residence before studies (K-STU-06, BFS T 15.2.4.2.2)
