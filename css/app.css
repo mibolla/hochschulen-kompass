@@ -928,7 +928,7 @@ a .hk-kt { cursor: pointer; }
 @media (max-width:900px){.pa-2col{grid-template-columns:1fr}}
 
 /* sections moved from the start page into their pages */
-.hsec.hsec-in{margin:0 0 var(--gap-sec);padding:0}
+.hsec.hsec-in{margin:var(--gap-sec) 0;padding:0}
 .hsec.hsec-in .hsec-h h2{font-size:1.2rem}
 
 /* type switch FH · Universitäten · ETH-Bereich (ADR-016) */
@@ -2097,3 +2097,12 @@ img.signet.uni.hell { background: #1b2a3a; border-radius: 4px; padding: 2px 4px;
 /* D-11: below the full page width cards keep --gap to the screen edge; the page head is one column on phones */
 @media (max-width: 1240px) { .page { padding-left: var(--gap); padding-right: var(--gap); } }
 @media (max-width: 700px) { .band-g { grid-template-columns: minmax(0, 1fr); } }
+/* side card: the link to the full or official page sits in the head line beside the ×, never in a row of its own */
+.sp .dbody > .pd-k .pd-prof { position: absolute; top: 14px; right: 48px; margin: 0; padding: 3px 8px; border: 0; border-radius: 6px; background: none; font-size: .78rem; line-height: 1.3; }
+.sp .dbody > .pd-k .pd-prof:hover { background: #f6eef1; text-decoration: underline; }
+.sp .dbody:has(> .pd-k .pd-prof) > .eyebrow:first-child { max-width: calc(100% - 180px); }
+/* small Hochschule cards: as many columns as fit, also beside an open side card */
+#main .orgs { grid-template-columns: repeat(auto-fill, minmax(min(100%, 255px), 1fr)); }
+/* the small curve only where it fits; a cut curve would show a wrong trend */
+.orgcard { container-type: inline-size; } @container (max-width: 264px) { .orgcard .spk svg { display: none; } }
+@media (max-width: 520px) { .sp .dbody:has(> .pd-k .pd-prof) > .eyebrow:first-child { max-width: calc(100% - 140px); overflow: hidden; white-space: nowrap; } }
