@@ -1253,10 +1253,10 @@ a.pk-person { color: inherit; text-decoration: underline dotted; text-underline-
 .tk-pa { fill: #f3f5f7; } .tk-pb { fill: #fbf1ea; } .tk-sa { opacity: .16; } .tk-sl { fill: none; stroke-width: 2; } .tk-sp { fill: transparent; } .tk-sp:hover { fill: rgba(27,42,58,.12); }
 .tk-note { font-size: .74rem; color: #6b7782; margin: 6px 0 0; }
 .tk-hm { width: 100%; border-collapse: separate; border-spacing: 2px; font-size: .78rem; font-variant-numeric: tabular-nums; }
-.tk-hm thead th { font-size: .66rem; font-weight: 600; color: #6b7782; text-align: center; padding: 0 2px 4px; }
-.tk-hm tbody th { text-align: left; font-weight: 600; white-space: nowrap; padding-right: 6px; } .tk-hm tbody th a { display: inline-flex; align-items: center; gap: 6px; color: #1b2a3a; text-decoration: none; }
-.tk-hm td { text-align: center; border-radius: 4px; height: 24px; min-width: 38px; }
-.tk-lqc { display: flex; align-items: center; gap: 6px; background: none !important; min-width: 120px; } .tk-lqc b { font-size: .74rem; width: 24px; text-align: right; }
+.tk-hm thead th { font-size: .66rem; font-weight: 600; color: #6b7782; text-align: center; padding: 0 0 4px; }
+.tk-hm tbody th { text-align: left; font-weight: 600; white-space: nowrap; padding-right: 3px; } .tk-hm tbody th a { display: inline-flex; align-items: center; gap: 5px; color: #1b2a3a; text-decoration: none; }
+.tk-hm td { text-align: center; border-radius: 4px; height: 24px; min-width: 32px; padding: 0 1px; }
+.tk-lqc { display: flex; align-items: center; gap: 6px; background: none !important; min-width: 82px; padding-left: 8px !important; } .tk-lqc b { font-size: .74rem; width: 20px; text-align: right; }
 .tk-lq { position: relative; flex: 1; height: 6px; background: #eef1f4; border-radius: 3px; } .tk-lq i { position: absolute; top: -4px; bottom: -4px; width: 1px; background: #8b97a1; }
 .tk-lq em { position: absolute; top: -3px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.1); }
 .tk-fu { display: flex; flex-direction: column; gap: 6px; } .tk-fr { display: grid; grid-template-columns: 74px 1fr 40px; gap: 8px; align-items: center; font-size: .78rem; }
@@ -2081,3 +2081,7 @@ img.signet.uni.hell { background: #1b2a3a; border-radius: 4px; padding: 2px 4px;
 .oe-g { list-style: none; margin: 0; padding: 0; } .oe-g li { display: flex; gap: 8px; align-items: center; padding: 3px 0; font-size: .86rem; } .oe-g li b { margin-left: auto; }
 .fhp-ab { font-size: .78rem; line-height: 1.45; margin-top: 6px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .oe-t { display: grid; grid-template-columns: 34px 1fr; gap: 6px; font-size: .76rem; line-height: 1.35; padding: 2px 0; } .oe-t small { color: var(--muted); } .oe-t span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* Fachhochschulen im Thema: in a narrow card the logo alone names the FH, so the table never leaves the card */
+.tk-hmw { container-type: inline-size; } @container (max-width: 425px) { .tk-hm .signet + span { display: none; } .tk-hm td { min-width: 25px; }
+  .tk-hm { border-spacing: 1px 2px; } .tk-hm tbody th { padding-right: 0; } .tk-lqc { min-width: 0; padding-left: 2px !important; gap: 4px; } .tk-lq { flex: 0 0 12px; background: none; } .tk-lq i { display: none; } .tk-lq em { left: 50% !important; } }
+.tk-hmw .tk-hm th:last-child { width: 100%; }
