@@ -987,8 +987,7 @@ async function openPaProject(qi) {
     try { const k = short(fh);
       ARP[k] ??= await (await fetch(`data/aramis/${k}.json`)).json();
       const p = ARP[k].find((y) => y.nr === q[0]); if (!p) continue;
-      ARD[k] ??= await (await fetch(`data/aramis/${k}_details.json`)).json();
-      got.push([p, ARD[k][q[0]] || {}, fh]);
+      got.push([p, await pjDet('aramis', k, q[0]), fh]);
     } catch { /* next FH */ }
   }
   // lead FH = the FH of the ARAMIS contact person, else the first one with the project
@@ -1104,7 +1103,7 @@ async function openProject(o, p, li) {
       ${pjPP([o.id], [p.nr])}<p class="srcline">${AR_SRC} · Stand ${esc(META.quellen.aramis?.stand || '')} · bewilligte Gesamtkosten des Projekts, nicht der Anteil der Hochschule</p>`;
   };
   render(null); d.hidden = false; $('#drawer-bg').hidden = false; $('.dclose', d).focus({ preventScroll: true, focusVisible: false }); d.scrollTop = 0;
-  try { ARD[k] ??= await (await fetch(`data/aramis/${k}_details.json`)).json(); render(ARD[k][p.nr] || { abstract: '' }); } catch { render({ abstract: '' }); }
+  try { const x = await pjDet('aramis', k, p.nr); render(Object.keys(x).length ? x : { abstract: '' }); } catch { render({ abstract: '' }); }
 }
 
 // FH projects from the FHs' own project pages (not in ARAMIS, or not linked to it) – details sharded, loaded on click
@@ -1142,12 +1141,19 @@ async function openFhProject(o, key, li) {
 }
 
 const EXTD = {};
+// project details, one small file by project number (tools/verkleinern.py); «_o» holds what differs per university
+const PJT = { snf: 160, aramis: 80, cordis: 32 }, PJD = {};
+async function pjDet(src, k, nr) {
+  let h = 0; for (const c of String(nr)) h = (h * 31 + c.codePointAt(0)) % 1000003;
+  const u = `data/${src}/d/${h % PJT[src]}.json`, D = await (PJD[u] ??= fetch(u).then((r) => r.json()).catch(() => { delete PJD[u]; return {}; })), x = D[nr];
+  if (!x) return {};
+  const { _o, ...g } = x; return { ...g, ...(_o?.[k] || {}) };
+}
 async function openEuProject(o, p, li) {
   const k = short(o.id), d = drawer(), body = $('.dbody', d);
   document.querySelectorAll('.plist li.sel').forEach((x) => x.classList.remove('sel')); li?.classList.add('sel'); d._from = li;
   body.innerHTML = '<p class="muted">Lädt …</p>'; d.hidden = false; $('#drawer-bg').hidden = false;
-  EXTD['cordis' + k + '_d'] ??= await (await fetch(`data/cordis/${k}_details.json`)).json();
-  const q = EXTD['cordis' + k + '_d'][p.nr] || {}, eur = (v) => (!v ? '–' : `EUR ${fmt(v)}`);
+  const q = await pjDet('cordis', k, p.nr), eur = (v) => (!v ? '–' : `EUR ${fmt(v)}`);
   const ours = (id) => id && orgById(id);
   const depN = q.dep?.[1] || (p._dep && p._dep !== 'nicht zuordenbar' ? p._dep : '');
   body.innerHTML = `<p class="eyebrow">Projekt · ${esc(o.kurz)}${depN ? ` · ${esc(depN.replace(/^(Departement|Dipartimento|Department)\s+/, ''))}` : ''} · EU (${esc(q.programm || p.geb)})</p><h2 id="drawer-h">${esc(p.titel || '(ohne Titel)')}</h2>
@@ -1168,8 +1174,7 @@ async function openExtProject(o, p, li) {
   const E = { s: 'snf' }[p._ext], k = short(o.id), d = drawer(), body = $('.dbody', d);
   document.querySelectorAll('.plist li.sel').forEach((x) => x.classList.remove('sel')); li?.classList.add('sel'); d._from = li;
   body.innerHTML = '<p class="muted">Lädt …</p>'; d.hidden = false; $('#drawer-bg').hidden = false;
-  EXTD[E + k + '_d'] ??= await (await fetch(`data/${E}/${k}_details.json`)).json();
-  const q = EXTD[E + k + '_d'][p.nr] || {};
+  const q = await pjDet(E, k, p.nr);
   const RS = { 'Gesuchsteller:in': 'Gesuch', 'Mitgesuchsteller:in': 'Mitgesuch', 'Gesuchsteller:in im Ausland': 'Gesuch Ausland', Projektpartner: 'Partner', Praxispartner: 'Praxis', Kontaktperson: 'Kontakt', Mitarbeit: 'Mitarbeit' };
   const ps = (q.personen || []).map(([r, n, inst, et]) => ({ role: RS[r] || r, name: n, sub: inst, et }));
   const grp = {}; ps.forEach((x) => (grp[x.role] ??= []).push(x));
@@ -1763,17 +1768,28 @@ async function pjFill(el) {
   const ini = (n) => n.split(/\s+/).filter((w) => /^\p{Lu}/u.test(w)).map((w) => w[0]).slice(0, 2).join('');
   el.innerHTML = `<h3 class="an-h3">Personen der Fachhochschule <span class="sp-n">${out.length}</span></h3><ul class="pj-pl">${out.map((x) => `<li><a href="#/personen/${x.f}/${encodeURIComponent(x.k)}"><span class="un-av">${esc(ini(x.p.name))}</span><span><b>${esc(x.p.name)}</b><small>${esc([x.fn, x.p.inst || x.p.dep].filter(Boolean).join(' · '))}</small></span>${x.r ? `<em class="pj-rl r-${x.r}">${RL[x.r] || esc(x.r)}</em>` : ''}</a></li>`).join('')}</ul>`;
 }
-// topics of one project (R-ONT-01…04) as links to the topic page; hover on a chip = topic preview, on «Themen» = how each was found
-const TH_RULE = { 1: 'Fachcode oder Stichwort der Quelle', 2: 'Begriff im Titel', 3: 'mehrere Begriffe im Text', 4: 'geschätzt nach ähnlichen Projekten' };
-const pjTH = (x) => (x?.th?.length ? `<div class="pj-th" data-t="${esc(JSON.stringify(x.th))}"></div>` : '');
+// topics of one project (R-ONT-09) as links to the topic page: as many as its text covers, fill = fit; hover on «Themen» = why
+const pjTH = (x) => (x?.th && !x.th.length ? '<p class="pj-th" data-done="1"><span class="pj-th-l" tabindex="0" data-tip="Zu keinem Thema des Verzeichnisses passen Titel und Beschreibung gut genug.">Themen ⓘ</span><span class="pj-th-n">keines passt gut genug</span></p>' : x?.th?.length ? `<div class="pj-th" data-t="${esc(JSON.stringify(x.th))}"></div>` : '');
 async function thFill(el) {
   el.dataset.done = '1'; const T = await gsTopics(), N = Object.fromEntries(T.nodes.map((n) => [n.id, n])), th = JSON.parse(el.dataset.t).filter((t) => N[t[0]]);
   if (!th.length) return el.remove();
-  const fb = [...new Set(th.filter((t) => t[1] < 4).map((t) => N[t[0]].fb).filter(Boolean))];
-  const why = th.map(([id, r, ev]) => `<b>${esc(N[id].l)}</b>: ${esc(TH_RULE[r])}${r < 4 && ev ? ` «${esc(ev.replace(/^(Titel|Text|[\w-]+): /, ''))}»` : ''}`).join('<br>');
-  el.innerHTML = `<span class="pj-th-l" tabindex="0" data-tip="${esc(`${why}<br><span class=tmuted>Automatisch zugeordnet; gestrichelt = unsicher, zählt nicht auf der Themenkarte</span>`)}">Themen ⓘ</span><span class="an-th">${th.map(([id, r]) =>
-    `<a href="#/themenkarte/${esc(id)}"${r === 4 ? ' class="uns"' : ''}>${esc(N[id].l)}</a>`).join('')}</span>${fb.length ? `<span class="pj-th-f">Fachbereich: ${esc(fb.map(fbLabel).join(' · '))}</span>` : ''}`;
+  const fb = [...new Set(th.filter((t) => t[1] > 0).map((t) => N[t[0]].fb).filter(Boolean))];
+  const why = th.map(([id, p, ev]) => `<b>${esc(N[id].l)}</b> · Passung ${Math.abs(p)} %${ev ? `<br><span class=tmuted>${esc(ev)}</span>` : ''}`).join('<br>');
+  el.innerHTML = `<span class="pj-th-l" tabindex="0" data-tip="${esc(`${why}<br><span class=tmuted>Automatisch aus Titel und Beschreibung. ${th[0][1] < 0 ? 'Gestrichelt = nur vermutet, zählt nicht auf der Themenkarte.' : 'So viele Themen, wie der Text abdeckt (1 bis 5).'}</span>`)}">Themen ⓘ</span><span class="an-th">${th.map(([id, p]) =>
+    `<a href="#/themenkarte/${esc(id)}" style="--p:${Math.abs(p)}%"${p < 0 ? ' class="uns"' : ''}>${esc(N[id].l)}<i>${Math.abs(p)}</i></a>`).join('')}</span>${fb.length ? `<span class="pj-th-f">Fachbereich: ${esc(fb.map(fbLabel).join(' · '))}</span>` : ''}`;
 }
+// topic profile of a person (K-PER-05): five largest topics of the own projects and publications; short name where the full one does not fit
+const pvTH = (x) => (x[11]?.length ? `<div class="pv-th" data-t="${esc(JSON.stringify([x[11], x[12]]))}"></div>` : '');
+const thKurz = new ResizeObserver((es) => es.forEach(({ target: el }) => el.querySelectorAll('.pv-th-r span').forEach((s) => { s.textContent = s.dataset.l; if (s.scrollWidth > s.clientWidth + 1) s.textContent = s.dataset.k; })));
+async function pvThFill(el) {
+  el.dataset.done = '1'; const T = await gsTopics(), N = Object.fromEntries(T.nodes.map((n) => [n.id, n])), [th, [n, np, npu]] = JSON.parse(el.dataset.t), L = th.filter((t) => N[t[0]]);
+  if (!L.length) return el.remove();
+  const mx = Math.max(...L.map((t) => t[1]), 1), rest = 100 - L.reduce((a, t) => a + t[1], 0), aus = [np && `${fmt(np)} ${np === 1 ? 'Projekt' : 'Projekten'}`, npu && `${fmt(npu)} ${npu === 1 ? 'Publikation' : 'Publikationen'}`].filter(Boolean).join(' und ');
+  el.innerHTML = `<div class="pv-th-h"><b>Themenprofil</b><span data-tip="${esc(`Aus ${aus} dieser Person; bei ${fmt(n)} davon ist das Thema sicher genug. Jedes Objekt zählt 1 und verteilt sich nach Passung auf seine Themen.${rest > 0 ? `<br>Übrige Themen: ${rest} %` : ''}`)}" tabindex="0">aus ${aus} ⓘ</span></div>${L.map(([id, p, m]) =>
+    `<a class="pv-th-r" href="#/themenkarte/${esc(id)}"><span data-l="${esc(N[id].l)}" data-k="${esc(N[id].k || N[id].l)}">${esc(N[id].l)}</span><i><em style="width:${(100 * p / mx).toFixed(0)}%"></em></i><b>${p} %</b></a>`).join('')}`;
+  thKurz.observe(el);
+}
+new MutationObserver(() => document.querySelectorAll('.pv-th:not([data-done])').forEach(pvThFill)).observe(document.body, { childList: true, subtree: true });
 new MutationObserver(() => document.querySelectorAll('.pj-th:not([data-done])').forEach(thFill)).observe(document.body, { childList: true, subtree: true });
 new MutationObserver(() => document.querySelectorAll('.pj-pp:not([data-done])').forEach(pjFill)).observe(document.body, { childList: true, subtree: true });
 // visual person card (people page and person side panel): avatar, unit steps, tiles, projects per year by role, list
@@ -1803,7 +1819,7 @@ function pvCard(p, x, PR, f) {
     return `<div class="pv-h"><span class="pkc-av pv-av">${esc(av)}</span><div class="pv-nm"><h3>${esc(p.name)}</h3><span>${esc(fn || 'Funktion nicht angegeben')}${fn ? tagI('profil', 'Funktion laut offiziellem Profil') : ''}</span></div>
         ${url ? `<a class="pv-prof" href="${esc(url)}" target="_blank" rel="noopener">${pkIc('ok')}Profil ↗</a>` : '<span class="pv-prof off" data-tip="Kein offizielles Profil gefunden">kein Profil</span>'}</div>
       <ol class="pv-steps">${steps.map(([lv, lb, v, tg], n) => `<li><button type="button" class="pv-u" data-lv="${lv}" data-v="${esc(v)}" style="--n:${n}">${pkIc(lv)}<span><small>${lb}</small><b>${esc(v)}</b></span></button>${tg}</li>`).join('')}</ol>
-      <div class="pv-ks">${tile('cc', fmt(L.length), 'Projekte')}${tile('cal', von ? `${von}${bis && bis !== von ? `–${String(bis).slice(2)}` : ''}` : '–', 'belegt', ' ⓘ'.replace('ⓘ', `<span class="pv-q" data-tip="Jahre mit Projekt oder Publikation">ⓘ</span>`))}${seit ? '' : '<!--'}${tile('fh', seit || '–', 'an der FH seit', seit ? tagI('profil', `Lebenslauf im offiziellen Profil${seitR ? ` · ${seitR}` : ''}`) : '')}${seit ? '' : '-->'}${tile('pin', esc(p.campus || '–'), 'Campus', campQ ? (campQ === 'profil' ? tagI('profil', 'PLZ und Ort im offiziellen Profil') : `<span class="pv-q" data-tip="${esc(`abgeleitet aus den Profilen derselben Einheit (${campQ.split(':')[0]})`)}">ⓘ</span>`) : '')}</div>
+      <div class="pv-ks">${tile('cc', fmt(L.length), 'Projekte')}${tile('cal', von ? `${von}${bis && bis !== von ? `–${String(bis).slice(2)}` : ''}` : '–', 'belegt', ' ⓘ'.replace('ⓘ', `<span class="pv-q" data-tip="Jahre mit Projekt oder Publikation">ⓘ</span>`))}${seit ? '' : '<!--'}${tile('fh', seit || '–', 'an der FH seit', seit ? tagI('profil', `Lebenslauf im offiziellen Profil${seitR ? ` · ${seitR}` : ''}`) : '')}${seit ? '' : '-->'}${tile('pin', esc(p.campus || '–'), 'Campus', campQ ? (campQ === 'profil' ? tagI('profil', 'PLZ und Ort im offiziellen Profil') : `<span class="pv-q" data-tip="${esc(`abgeleitet aus den Profilen derselben Einheit (${campQ.split(':')[0]})`)}">ⓘ</span>`) : '')}</div>${pvTH(x)}
       ${L.length ? `<div class="pv-pr"><div class="pv-ph"><b>Projekte je Startjahr</b><span class="pv-f">${[['', `alle ${L.length}`], ...['lead', 'mit', 'kont'].filter((g) => ng[g]).map((g) => [g, `${RGL[g]} ${ng[g]}`])].map(([g, t]) => `<button type="button" data-g="${g}" class="${g ? `g-${g}` : ''}${g === '' ? ' on' : ''}">${g ? '<i></i>' : ''}${t}</button>`).join('')}</span></div>
         ${L.length > 1 ? '<div class="pd-gg pv-ag"></div>' : ''}${chart}${noY ? `<p class="muted small">${noY} ohne Jahr</p>` : ''}
         <p class="pv-lg">${Object.entries(by).map(([s_, v]) => `<span class="ps-q q-${s_.replace(/\W/g, '')}">${esc(s_)} ${v}</span>`).join('')}<span class="muted">Einträge je Quelle · ◦ = in mehreren Quellen</span></p>
@@ -3939,7 +3955,7 @@ const PKSRC = [['FH-Seite', '#7d8790'], ['ARAMIS', '#3d7bbf'], ['SNF', '#d07a35'
 function pkCard(f, k, d) {
   const x = d.p[k]; if (!x) return '';
   const S_ = (i) => (i >= 0 ? d.s[i] : '');
-  const [name, , , , , campus, seit, prof, yrs, src] = x, dep = S_(x[1]), inst = S_(x[2]), cc = S_(x[3]), fn = S_(x[4]);
+  const [name, , , , , campus, seit, prof, yrs, src, thp] = x, dep = S_(x[1]), inst = S_(x[2]), cc = S_(x[3]), fn = S_(x[4]);
   const ini = name.split(/\s+/).filter((w) => /^\p{Lu}/u.test(w)).map((w) => w[0]); const av = (ini[0] || '') + (ini.length > 1 ? ini.at(-1) : '');
   const lv = [['fh', 'Fachhochschule', orgById(`org:${f}`)?.name || PFHN[f] || f], ['dep', 'Departement', dep], ['inst', 'Institut', inst], ['cc', 'Kompetenzzentrum · Gruppe', cc]].filter((l) => l[2]);
   const n = yrs.reduce((a, y) => a + y[1], 0), Y1 = new Date().getFullYear(), Y0 = Math.min(2000, ...yrs.map((y) => y[0]));
@@ -3953,6 +3969,7 @@ function pkCard(f, k, d) {
     ${n ? `<div class="pkc-act"><div class="pkc-n"><b>${fmt(n)}</b><span>${n === 1 ? 'Projekt' : 'Projekte'}</span></div><div class="pkc-sp"><svg viewBox="0 0 ${W} ${H + 1}" width="${W}" height="${H + 1}" role="img" aria-label="Projekte je Startjahr"><line x1="0" x2="${W}" y1="${H + 0.5}" y2="${H + 0.5}" class="pkc-base"/>${sx != null ? `<line x1="${sx.toFixed(1)}" x2="${sx.toFixed(1)}" y1="0" y2="${H}" class="pkc-seit"/>` : ''}${bars}</svg><span class="pkc-ax"><i>${Y0}</i>${sx != null ? `<i class="pkc-sl" style="left:${(100 * sx / W).toFixed(1)}%">an der FH seit ${seit}</i>` : ''}<i>${Y1}</i></span></div></div>
     <div class="pkc-src"><span class="pkc-bar">${PKSRC.map(([l, c], i) => (src[i] ? `<i style="flex:${src[i]};background:${c}" title="${l}: ${src[i]}"></i>` : '')).join('')}</span>
       <span class="pkc-lg">${PKSRC.map(([l, c], i) => (src[i] ? `<span><i style="background:${c}"></i>${l} ${src[i]}</span>` : '')).join('')}</span></div>` : '<p class="pkc-none">Keine Projekte verknüpft.</p>'}
+    ${thp?.length ? `<div class="pkc-th"><small>Themen</small><span class="pkc-bar">${thp.map(([, p], i) => `<i style="flex:${p};opacity:${1 - i * 0.17}"></i>`).join('')}${thp.reduce((a, z) => a + z[1], 0) < 100 ? `<i class="r" style="flex:${100 - thp.reduce((a, z) => a + z[1], 0)}"></i>` : ''}</span><span class="pkc-lg">${thp.map(([t, p], i) => `<span><i style="opacity:${1 - i * 0.17}"></i>${esc(S_(t))} ${p} %</span>`).join('')}</span></div>` : ''}
     <div class="pkc-f">${campus ? `<span>${pkIc('pin')}${esc(campus)}</span>` : ''}${seit ? `<span>${pkIc('cal')}seit ${seit}</span>` : ''}${prof ? `<span class="pkc-ok">${pkIc('ok')}offizielles Profil</span>` : ''}<span class="pkc-go">Klick: alle Projekte →</span></div>`;
 }
 {
@@ -4146,7 +4163,7 @@ async function pageThemenkarte(sel) {
   if (!main.querySelector('#tk-root')) {
     const nT = N.filter((n) => n.e === 'T').length, nF = N.filter((n) => n.e === 'F').length;
     main.innerHTML = band('<a href="#/">Start</a> › Themen', 'Themen', 'Woran arbeiten die Fachhochschulen?',
-      `${nF} Themenfelder und ${nT} Themen aus Projekten, Publikationen und Abschlussarbeiten seit 2000. Grösse = Aktivität, Farbe = Trend. Klick auf ein Thema öffnet sein Radar.`)
+      `${nF} Themenfelder und ${nT} Themen aus Projekten, Publikationen und Abschlussarbeiten seit 2000. Grösse = Themenindex (Anteil an Projekten, Publikationen und Abschlussarbeiten 2021–26), Farbe = Trend. Klick auf ein Thema öffnet sein Radar.`)
       + `<div class="wrap page" id="tk-root"><div id="tk-state" class="tk-state" aria-live="polite"></div><div id="tk-g"></div><div id="tk-p"></div><div id="tk-d" tabindex="-1"></div></div>`;
     card($('#tk-g'), { title: 'Themenkarte', sub: 'Innen die Themenfelder, aussen ihre Themen. Linien verbinden Themen, die oft gemeinsam vorkommen. Hover zeigt die Nachbarn. Mausrad oder +/− zoomt, Ziehen verschiebt.',
       kz: ['K-THM-01', 'K-THM-02'], src: ['aramis'], srcline: `Ontologie der Hochschulen-Kompass (ADR-014): FH-Projektseiten, ARAMIS, SNF, CORDIS, Repositorien · Stand ${esc((TK.stand || '').slice(0, 10).split('-').reverse().join('.'))}`,
@@ -4213,7 +4230,7 @@ function tkGraph(b, N, byId) {
         if (vert) { p[1] -= sy * m; q[1] += sy * m; } else { p[0] -= sx * m; q[0] += sx * m; } } }
     for (const f of F) { const p = pos[f.id], r = Math.hypot(p[0], p[1]), rm = R2 - 48; if (r > rm) { p[0] *= rm / r; p[1] *= rm / r; } }
     if (!hit) break; }
-  const mx = Math.max(...T.map((t) => t.n)), rT = (n) => 2.5 + 10 * Math.sqrt(n / mx), mxF = Math.max(...F.map((f) => f.n)), rF = (n) => 7 + 15 * Math.sqrt(n / mxF);
+  const mx = Math.max(...T.map((t) => t.ix)), rT = (n) => 2.5 + 10 * Math.sqrt(n / mx), mxF = Math.max(...F.map((f) => f.ix)), rF = (n) => 7 + 15 * Math.sqrt(n / mxF);
   const nb = {}; TK.edges.forEach(([x, y]) => { (nb[x] ??= new Set()).add(y); (nb[y] ??= new Set()).add(x); });
   const wmx = Math.max(...TK.edges.map((e) => e[2]));
   const path = (p, q) => { const cx = (p[0] + q[0]) * 0.18, cy = (p[1] + q[1]) * 0.18; return `M${p[0].toFixed(1)},${p[1].toFixed(1)} Q${cx.toFixed(1)},${cy.toFixed(1)} ${q[0].toFixed(1)},${q[1].toFixed(1)}`; };
@@ -4221,10 +4238,10 @@ function tkGraph(b, N, byId) {
     return `<path class="tk-arc" d="M${p1[0].toFixed(1)},${p1[1].toFixed(1)} A${r},${r} 0 ${e - s > Math.PI ? 1 : 0} 1 ${p2[0].toFixed(1)},${p2[1].toFixed(1)}"/>`; }).join('');
   const edges = TK.edges.map(([x, y, w]) => (pos[x] && pos[y] ? `<path class="tk-e" data-a="${x}" data-b="${y}" d="${path(pos[x], pos[y])}" style="stroke-opacity:${(0.08 + 0.3 * w / wmx).toFixed(2)}"/>` : '')).join('');
   const spokes = T.map((t) => (pos[t.f] ? `<line class="tk-s" data-a="${t.id}" data-b="${t.f}" x1="${pos[t.f][0].toFixed(1)}" y1="${pos[t.f][1].toFixed(1)}" x2="${pos[t.id][0].toFixed(1)}" y2="${pos[t.id][1].toFixed(1)}"/>` : '')).join('');
-  const tnodes = T.map((t) => { const [x, y, an] = pos[t.id], deg = an * 180 / Math.PI, left = Math.cos(an) < 0, r = rT(t.n);
+  const tnodes = T.map((t) => { const [x, y, an] = pos[t.id], deg = an * 180 / Math.PI, left = Math.cos(an) < 0, r = rT(t.ix);
     return `<g class="tk-n tk-t" data-id="${t.id}" tabindex="0" role="link" aria-label="${esc(t.l)}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${tkCol(tkMv(t))}"/>
       <text transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${(left ? deg + 180 : deg).toFixed(1)})" x="${left ? -(r + 5) : r + 5}" dy=".33em" text-anchor="${left ? 'end' : 'start'}">${esc(tkShort(t.l, 30))}</text></g>`; }).join('');
-  const fnodes = F.map((f) => { const [x, y] = pos[f.id], r = rF(f.n), w = f.l.split(/\s+/), L = []; w.forEach((s) => { if (L.length && (L.at(-1) + ' ' + s).length <= 14) L[L.length - 1] += ` ${s}`; else L.push(s); });
+  const fnodes = F.map((f) => { const [x, y] = pos[f.id], r = rF(f.ix), w = f.l.split(/\s+/), L = []; w.forEach((s) => { if (L.length && (L.at(-1) + ' ' + s).length <= 14) L[L.length - 1] += ` ${s}`; else L.push(s); });
     const ls = L.slice(0, 3);
     return `<g class="tk-n tk-f" data-id="${f.id}" tabindex="0" role="link" aria-label="Themenfeld ${esc(f.l)}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${tkCol(tkMv(f))}"/>
       <text x="${x.toFixed(1)}" y="${(y - (ls.length - 1) * 7.5).toFixed(1)}" text-anchor="middle">${ls.map((s, i) => `<tspan x="${x.toFixed(1)}" dy="${i ? 15 : 0.33 * 15}">${esc(s)}</tspan>`).join('')}</text></g>`; }).join('');
@@ -4316,7 +4333,7 @@ async function tkDetail(id, byId) {
   const sdg = (d.sdg || []).map((s) => `<span class="tk-sdg" title="Ziel ${s} für nachhaltige Entwicklung der UNO">SDG ${s}</span>`).join('');
   const kpi = (v, l, s = '') => `<div class="tk-k"><b>${v}</b><span>${l}</span>${s ? `<small>${s}</small>` : ''}</div>`;
   const HI = { trend: '↗', fh: '◎', neu: '✦', einheit: '⇄', nachbar: '⋈', geld: '¤' };
-  box.innerHTML = `<section class="tk-head"><div><p class="eyebrow">${d.e === 'F' ? 'Themenfeld' : `Thema${feld ? ` · <a href="#/themenkarte/${feld.id}">${esc(feld.l)}</a>` : ''}`} · Rang ${d.rang[0]} von ${d.rang[1]} nach Aktivität</p>
+  box.innerHTML = `<section class="tk-head"><div><p class="eyebrow">${d.e === 'F' ? 'Themenfeld' : `Thema${feld ? ` · <a href="#/themenkarte/${feld.id}">${esc(feld.l)}</a>` : ''}`} · <span data-tip="${esc(`Themenindex ${fmt(d.ix, 2)} %: Anteil an den Projekten (Gewicht 50 %), Publikationen (30 %) und Abschlussarbeiten (20 %) der FH, 2021–26`)}">Rang ${d.rang[0]} von ${d.rang[1]} nach Themenindex ⓘ</span></p>
       <h2>${esc(d.l)}</h2>${tkAbout(d, byId, feld)}<p class="tk-lang">${['fr', 'it', 'en'].map((k) => d.lang?.[k] ? `<span>${k.toUpperCase()} ${esc(d.lang[k])}</span>` : '').join('')}${sdg}</p></div>
       <div class="tk-ks">${kpi(fmt(typ.Projekt || 0), 'Projekte')}${kpi(fmt(typ.Publikation || 0), 'Publikationen')}${kpi(fmt(typ.Abschlussarbeit || 0), 'Abschlussarbeiten')}
       ${kpi(d.m == null ? '–' : `${d.m >= 0 ? '+' : '−'}${fmt(Math.abs(d.m) * 100)} %`, 'Trend', `Anteil ${tkTP()} · je Objektart`)}${kpi(chf ? `${fmt(chf / 1e6, chf >= 1e8 ? 0 : 1)} Mio.` : '–', 'CHF bewilligt', 'nur Projekte mit Betrag')}</div></section>

@@ -2146,3 +2146,13 @@ img.signet.uni.hell { background: #1b2a3a; border-radius: 4px; padding: 2px 4px;
 .tkq-f button[aria-pressed=true] { border-color: #1b2a3a; box-shadow: inset 0 0 0 1px #1b2a3a; } .tkq-m { margin-top: 8px; }
 /* phone: nothing wider than the screen (Themen, Partner, Finanzierung; 2026-12-23) */
 @media (max-width: 640px) { .tk-win, .pa-f, .pa-f .seg { flex-wrap: wrap; min-width: 0; max-width: 100%; } .pa-f > * { min-width: 0; max-width: 100%; } .pa-f select { max-width: 100%; min-width: 0; } table.fchk { display: block; overflow-x: auto; max-width: 100%; } }
+.pj-th-n { font-size: .78rem; color: #5b6771; }
+
+/* topics of a project: fill of the chip = fit (R-ONT-09); topic profile of a person (K-PER-05) */
+.pj-th .an-th a { background: linear-gradient(90deg, #ead9ee var(--p), #f8f3f9 var(--p)); } .pj-th .an-th a i { font-style: normal; font-size: .68rem; color: #5b6771; margin-left: 6px; }
+.pv-th { margin: 0 0 10px; } .pv-th-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+.pv-th-h b { font: 700 .84rem/1.2 var(--fd); } .pv-th-h span { font-size: .72rem; color: #5b6771; cursor: help; }
+.pv-th-r { display: grid; grid-template-columns: minmax(0, min(46%, 250px)) 1fr 38px; align-items: center; gap: 8px; padding: 2px 0; font-size: .8rem; color: var(--ink); text-decoration: none; border-radius: 4px; }
+.pv-th-r:hover { background: #f8f3f9; } .pv-th-r span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pv-th-r i { height: 7px; border-radius: 4px; background: #f1ecf2; overflow: hidden; }
+.pv-th-r em { display: block; height: 100%; border-radius: 4px; background: #8a3f94; } .pv-th-r b { font-size: .76rem; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.pkc-th { margin-top: 7px; } .pkc-th small { display: block; font-size: .68rem; color: #5b6771; margin-bottom: 3px; } .pkc-th .pkc-bar i, .pkc-th .pkc-lg i { background: #8a3f94; } .pkc-th .pkc-bar i.r { background: #ece7ed; }
