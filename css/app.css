@@ -2121,3 +2121,14 @@ img.signet.uni.hell { background: #1b2a3a; border-radius: 4px; padding: 2px 4px;
 .page > :first-child, .page > :first-child > :first-child, #nwroot > .wrap > :first-child { margin-top: 0; }
 .page > .pj-bar:first-child { margin-top: calc(-1 * var(--gap)); }
 .card, .grid2 > *, .st-g2 > * { min-width: 0; } @media (max-width: 700px) { .st .card .body { overflow-x: auto; } }
+/* funder filter in the side cards (M-13) */
+.agf .pkc-bar { height: 10px; margin: 4px 0 6px; } .agf .pkc-bar i { cursor: pointer; transition: opacity .15s; } .agf .pkc-bar i:not([data-ag]) { cursor: default; } .agf .pkc-bar .off { opacity: .22; } .agf .pkc-bar i:hover { opacity: .8; }
+.agf-l { display: flex; flex-wrap: wrap; gap: 4px; }
+.agf-l button { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 2px 9px; font: inherit; font-size: .74rem; line-height: 1.45; color: #3d4b57; cursor: pointer; }
+.agf-l button:hover { border-color: #9aa6b1; color: var(--ink); } .agf-l i { width: 8px; height: 8px; border-radius: 2px; flex: none; } .agf-l b { font-weight: 600; }
+.agf-l button[aria-pressed="true"] { background: #1b2a3a; border-color: #1b2a3a; color: #fff; } .agf-l .agf-m { border-style: dashed; color: #6b7782; }
+.agf .pd-lb { display: flex; align-items: baseline; gap: 4px; } .agf-x { margin-left: auto; border: 0; background: none; padding: 0; font: inherit; color: #8d2f50; cursor: pointer; text-decoration: underline; }
+.pd-pj[hidden] { display: none !important; } .pv-l li.agoff { display: none; } .pv-sq.agoff { opacity: .12; } .sp .pd-ov, .pd-gg.agf { margin-bottom: var(--gap-in); }
+.sp .dbody > .eyebrow:first-child { white-space: nowrap; overflow: hidden; } .sp .dbody > .eyebrow:first-child span { overflow: hidden; text-overflow: ellipsis; }
+.sp .dbody > .sp-kind.eyebrow:first-child { max-width: calc(100% - 120px) !important; letter-spacing: .03em; }
+.agf-l button:disabled { cursor: default; border-color: transparent; padding-left: 0; color: #3d4b57; background: none; }

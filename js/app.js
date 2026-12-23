@@ -930,6 +930,7 @@ function drawer(level) {
       spToc(d);
       spLayout(); }); }).observe($('.dbody', d), { childList: true, subtree: true });
   }
+  const b0 = $('.dbody', d); b0.onclick = b0.onkeydown = null; // a reused panel must not keep the handlers of the card before
   SP.focus = L; d.scrollTop = 0; spLayout();
   return d;
 }
@@ -1778,7 +1779,8 @@ function pvCard(p, x, PR, f) {
     const ng = { lead: 0, mit: 0, kont: 0 }; L.forEach((l) => ng[l.g]++);
     const qd = (z) => `<span class="ps-q q-${z.pr[2].replace(/\W/g, '')}">${esc(z.pr[2] === 'FH-Seite' ? 'FH' : z.pr[2])}</span>`;
     const ptip = (l) => esc(`${l.pr[1] || 'ohne Jahr'} · ${l.pr[0] || '(ohne Titel)'}\n${RGL[l.g]}${l.rolle ? ` (${l.rolle})` : ''} · ${[l, ...l.mehr].map((z) => z.pr[2]).join(' + ')}\nZuordnung: ${l.weg}, Konfidenz ${l.k}`);
-    const att = (l) => `data-p="${l.i}" data-alt="${l.mehr.map((z) => z.i).join(',')}"`;
+    const agOf = (z) => z.pr[6] || { SNF: 'SNF', EU: 'EU-Programme' }[z.pr[2]] || '', ags = (l) => { const g = [...new Set([l, ...l.mehr].map(agOf).filter(Boolean).map((x) => AGN[x] || x))]; return g.length ? g : ['ohne Angabe']; };
+    const att = (l) => `data-gg="${esc(ags(l).join('|'))}" data-p="${l.i}" data-alt="${l.mehr.map((z) => z.i).join(',')}"`;
     const ys = L.map((l) => +l.pr[1]).filter(Boolean), Ya = ys.length ? Math.min(...ys, von || 9999) : 0, Yb = ys.length ? Math.max(...ys, bis || 0) : 0;
     const col = {}; L.forEach((l) => { if (+l.pr[1]) (col[+l.pr[1]] ||= []).push(l); }); const noY = L.filter((l) => !+l.pr[1]).length;
     const chart = ys.length ? `<div class="pv-yr" role="img" aria-label="Projekte je Startjahr">${Array.from({ length: Yb - Ya + 1 }, (_, k) => { const y = Ya + k, xs = col[y] || [];
@@ -1791,9 +1793,13 @@ function pvCard(p, x, PR, f) {
       <ol class="pv-steps">${steps.map(([lv, lb, v, tg], n) => `<li><button type="button" class="pv-u" data-lv="${lv}" data-v="${esc(v)}" style="--n:${n}">${pkIc(lv)}<span><small>${lb}</small><b>${esc(v)}</b></span></button>${tg}</li>`).join('')}</ol>
       <div class="pv-ks">${tile('cc', fmt(L.length), 'Projekte')}${tile('cal', von ? `${von}${bis && bis !== von ? `–${String(bis).slice(2)}` : ''}` : '–', 'belegt', ' ⓘ'.replace('ⓘ', `<span class="pv-q" data-tip="Jahre mit Projekt oder Publikation">ⓘ</span>`))}${seit ? '' : '<!--'}${tile('fh', seit || '–', 'an der FH seit', seit ? tagI('profil', `Lebenslauf im offiziellen Profil${seitR ? ` · ${seitR}` : ''}`) : '')}${seit ? '' : '-->'}${tile('pin', esc(p.campus || '–'), 'Campus', campQ ? (campQ === 'profil' ? tagI('profil', 'PLZ und Ort im offiziellen Profil') : `<span class="pv-q" data-tip="${esc(`abgeleitet aus den Profilen derselben Einheit (${campQ.split(':')[0]})`)}">ⓘ</span>`) : '')}</div>
       ${L.length ? `<div class="pv-pr"><div class="pv-ph"><b>Projekte je Startjahr</b><span class="pv-f">${[['', `alle ${L.length}`], ...['lead', 'mit', 'kont'].filter((g) => ng[g]).map((g) => [g, `${RGL[g]} ${ng[g]}`])].map(([g, t]) => `<button type="button" data-g="${g}" class="${g ? `g-${g}` : ''}${g === '' ? ' on' : ''}">${g ? '<i></i>' : ''}${t}</button>`).join('')}</span></div>
-        ${chart}${noY ? `<p class="muted small">${noY} ohne Jahr</p>` : ''}
+        ${L.length > 1 ? '<div class="pd-gg pv-ag"></div>' : ''}${chart}${noY ? `<p class="muted small">${noY} ohne Jahr</p>` : ''}
         <p class="pv-lg">${Object.entries(by).map(([s_, v]) => `<span class="ps-q q-${s_.replace(/\W/g, '')}">${esc(s_)} ${v}</span>`).join('')}<span class="muted">Einträge je Quelle · ◦ = in mehreren Quellen</span></p>
         <ul class="pv-l">${list}</ul></div>` : '<p class="muted">Keine Projekte verknüpft.</p>'}`;
+}
+function pvAg(pr) {
+  const box = pr?.querySelector('.pv-ag'); if (!box) return; const lis = [...pr.querySelectorAll('.pv-l li')], gg = (x) => x.dataset.gg.split('|');
+  const go = (k) => { pr.querySelectorAll('.pv-l li, .pv-sq').forEach((x) => x.classList.toggle('agoff', !!k && !gg(x).includes(k))); agFilter(box, lis, gg, k, go); }; go(null);
 }
 // current members of a unit (K-PER): people with an official profile = proxy for today's staff; FH without a profile
 // directory in the data (e.g. SUPSI, HES-SO) fall back to everyone found in project data, and the cards say so
@@ -1882,7 +1888,7 @@ async function personDrawer(f, k, from) {
     <p class="pd-go" style="margin:10px 0 0"><a class="pd-prof sp-go" href="#/personen/${f}/${encodeURIComponent(k)}">Personenseite mit Organigramm →</a></p>
     <p class="srcline">Name, Funktion und Einheit laut offiziellem Profil der Hochschule; Projekte aus ARAMIS, SNF, EU und FH-Seiten (P-09: keine Kontaktdaten).</p>`;
   const pr = body.querySelector('.pv-pr');
-  pr?.querySelectorAll('.pv-f button').forEach((b2) => (b2.onclick = () => { pr.querySelectorAll('.pv-f button').forEach((y) => y.classList.toggle('on', y === b2)); pr.dataset.g = b2.dataset.g; }));
+  pr?.querySelectorAll('.pv-f button').forEach((b2) => (b2.onclick = () => { pr.querySelectorAll('.pv-f button').forEach((y) => y.classList.toggle('on', y === b2)); pr.dataset.g = b2.dataset.g; })); pvAg(pr);
   body.addEventListener('mouseover', (e) => { const t = e.target.closest('[data-p]'); body.querySelectorAll('.hl').forEach((y) => y.classList.remove('hl')); if (t) body.querySelectorAll(`.pv-sq[data-p="${t.dataset.p}"], .pv-l li[data-p="${t.dataset.p}"]`).forEach((y) => y.classList.add('hl')); });
   body.addEventListener('click', (e) => { const b2 = e.target.closest('button.ps-open'); if (!b2) return; const PRf = PXF[f].pr, main_ = PRf[+b2.dataset.p], alt = (b2.dataset.alt || '').split(',').filter(Boolean).map((i) => PRf[+i]);
     openPersonProject(main_[2] === 'FH-Seite' && !main_[5] && alt.length ? alt[0] : main_, f, b2.closest('li') || b2); });
@@ -1948,7 +1954,7 @@ async function pagePersons(fh, key) {
     const x = PXF[f].p[k], PR = PXF[f].pr; if (!x) { card.innerHTML = '<p class="muted">Keine Angaben.</p>'; return; }
     card.innerHTML = pvCard(p, x, PR, f);
     const pr = $('.pv-pr', card);
-    pr?.querySelectorAll('.pv-f button').forEach((b) => (b.onclick = () => { pr.querySelectorAll('.pv-f button').forEach((x) => x.classList.toggle('on', x === b)); pr.dataset.g = b.dataset.g; }));
+    pr?.querySelectorAll('.pv-f button').forEach((b) => (b.onclick = () => { pr.querySelectorAll('.pv-f button').forEach((x) => x.classList.toggle('on', x === b)); pr.dataset.g = b.dataset.g; })); pvAg(pr);
   };
   // hover sync chart ↔ list
   $('#ps-card').addEventListener('mouseover', (e) => { const t = e.target.closest('[data-p]'); const c = $('#ps-card');
@@ -2720,10 +2726,13 @@ function fhDrawer(id, from, partner) {
     <div class="pd-h">${signetImg(o.id, 30) || ''}<h2 id="drawer-h">${esc(o.name)}</h2></div>
     <p class="pd-reg">${sub}${nAr ? ` · ${fmt(nAr)} ARAMIS-Projekte` : ''}</p>
     <div class="pd-k sp-keep" style="margin-top:0"><a class="pd-prof sp-go" href="#/org/${short(o.id)}">Hochschulseite öffnen →</a></div>
-    ${partner ? `<h3 class="an-h3">Gemeinsam mit ${esc(partner.n.replace(/&amp;/g, '&'))} <span class="sp-n">${fmt(mine.length)}</span></h3>
+    ${partner ? `<h3 class="an-h3">Gemeinsam mit ${esc(partner.n.replace(/&amp;/g, '&'))} <span class="sp-n">${fmt(mine.length)}</span></h3>${mine.length > 1 ? '<div class="pd-gg"></div>' : ''}
       <ul class="pd-pl">${mine.map((i) => { const q = PR[i]; return `<li class="pd-pj" data-prj="${i}" tabindex="0" role="button"><span class="pd-y">${esc(q[4] || '–')}</span><div><b>${esc(q[2] || q[0])}</b><span class="pd-m">${q[6] ? `<span>${esc(q[6])}</span>` : ''}${q[5] ? `<span>${chfR(+q[5])}</span>` : ''}</span></div></li>`; }).join('') || '<li class="muted small">Keine gemeinsamen Projekte in den Daten.</li>'}</ul>` : ''}
     <h3 class="an-h3">Studierende</h3>${inner}
     <p class="srcline">Quellen: BFS (Studierende, Finanzen), ARAMIS · Details und alle Zeitreihen auf der Hochschulseite</p>`;
+  { const lis = [...body.querySelectorAll('.pd-pj')], cnt = body.querySelector('.sp-n'), qs = mine.map((i) => PR[i]);
+    const go = (k) => { let n = 0; lis.forEach((li, j) => { li.hidden = !!k && agK(qs[j]) !== k; if (!li.hidden) n++; }); if (cnt && partner) cnt.textContent = k ? `${fmt(n)} von ${fmt(qs.length)}` : fmt(n); agFilter($('.pd-gg', body), qs, agK, k, go); };
+    if (mine.length > 1) go(partner._ag && qs.some((q) => agK(q) === partner._ag) ? partner._ag : null); }
   // the card's own parts open further side cards (M-11): Fachbereich at this FH, the FH's study offer
   body.querySelectorAll('.sp-ttv [data-fb]').forEach((el) => { el.classList.add('sp-cl'); el.onclick = () => { tip.hidden = true; fhFbDrawer(o.id, el.dataset.fb, el); }; });
   body.querySelectorAll('.sp-ttv .tv-wb').forEach((el) => { el.classList.add('sp-cl'); el.onclick = () => { tip.hidden = true; anLoad().then((D) => anOrgOpen(D, short(o.id), () => { location.hash = `#/angebote/${short(o.id)}`; }, el)); }; });
@@ -2767,11 +2776,12 @@ function paDrawer(o, PR, from, flt, showAll = false, lvl = 0) {
   const d = drawer(lvl), body = $('.dbody', d);
   document.querySelector('div.pkc[role=tooltip]')?.setAttribute('hidden', '');
   d._from = from; d._partner = o;
-  const QI = new Map(o.p.map((i) => [PR[i], i]));
+  const QI = new Map(o.p.map((i) => [PR[i], i])); o._ag = f.ag || null; // an FH opened from here starts with the same funder
   const all = o.p.map((i) => PR[i]).filter(Boolean).sort((a, b) => (+b[4] || 0) - (+a[4] || 0));
   const hit = (q) => (!fh || q[3].includes(fh)) && (!f.fb || pmFB(q[7]) === f.fb) && (!f.y0 || +q[4] >= f.y0);
-  const active = !!(fh || f.fb || f.y0), sel = active ? all.filter(hit) : all, ps = showAll || !sel.length ? all : sel;
-  const fdesc = [fh ? `mit ${esc(orgById(fh)?.kurz || fh)}` : '', f.fb ? `im Fachbereich ${esc(f.fbl || f.fb)}` : '', f.y0 ? `ab ${f.y0}` : ''].filter(Boolean).join(', ');
+  const active = !!(fh || f.fb || f.y0), sel = active ? all.filter(hit) : all, base = showAll || !sel.length ? all : sel;
+  const ag = f.ag && base.some((q) => agK(q) === f.ag) ? f.ag : null, ps = ag ? base.filter((q) => agK(q) === ag) : base;
+  const fdesc = [fh ? `mit ${esc(orgById(fh)?.kurz || fh)}` : '', f.fb ? `im Fachbereich ${esc(f.fbl || f.fb)}` : '', f.y0 ? `ab ${f.y0}` : ''].filter(Boolean).join(', '), agd = [fdesc, ag ? `gefördert von ${esc(ag)}` : ''].filter(Boolean).join(', ');
   const self = o.id.replace('org:hs:', 'org:'), isHs = !!PART?.hs?.[self], nfh = new Set(ps.flatMap((q) => q[3]).filter((f) => f !== self)).size, sum = ps.reduce((a, q) => a + (+q[5] || 0), 0);
   const ini = esc((o.n || '?').replace(/^[^A-Za-zÀ-ÿ]+/, '').slice(0, 2));
   const head = o.logo ? `<img class="pa-logo${o.logo_hell ? ' dark' : ''}" src="${esc(o.logo)}" alt="" style="max-height:48px;max-width:150px">` : `<span class="pa-ini" style="width:48px;height:48px;font-size:1rem">${ini}</span>`;
@@ -2782,12 +2792,12 @@ function paDrawer(o, PR, from, flt, showAll = false, lvl = 0) {
     <div class="pd-h">${head}<h2 id="drawer-h">${esc(o.n)}</h2></div>
     <p class="pd-reg">${esc([o.rf, uidF ? `UID ${uidF}` : ''].filter(Boolean).join(' · '))}${o.uid ? ` · <a href="https://www.zefix.ch/de/search/entity/list?name=${uidF}&amp;searchType=exact" target="_blank" rel="noopener" title="Eintrag im Handelsregister (Zefix)">Handelsregister ↗</a> · <a href="https://www.uid.admin.ch/Detail.aspx?uid_id=${esc(o.uid)}" target="_blank" rel="noopener" title="Eintrag im UID-Register (BFS)">UID ↗</a>` : ''}${o.web ? ` · <a href="${esc(o.web)}" target="_blank" rel="noopener" title="Website (${esc(o.web_q || '')})">${esc(o.web.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))} ↗</a>` : ''}</p>
     ${active ? `<p class="pd-flt">${showAll || !sel.length ? `Alle ${fmt(all.length)} Projekte · <button type="button" data-all="0">nur ${fmt(sel.length)} ${fdesc}</button>` : `${fmt(sel.length)} von ${fmt(all.length)} Projekten ${fdesc} · <button type="button" data-all="1">alle zeigen</button>`}</p>` : ''}
-    <div class="pd-k sp-keep"><span><b>${fmt(ps.length)}</b>${ps.length === 1 ? 'Projekt' : 'Projekte'}${isHs ? '' : ' mit Hochschulen'}</span><span><b>${fmt(nfh)}</b>${isHs ? 'andere ' : ''}${nfh === 1 ? 'Hochschule' : 'Hochschulen'}</span>${sum ? `<span><b>${chfR(sum).replace('CHF ', '')}</b>CHF bewilligt</span>` : ''}<a class="pd-prof" href="#/partner/${encodeURIComponent(o.id)}">${o.t === 'Firma' ? 'Firmenprofil' : 'Profil'} →</a></div>
+    <div class="pd-k sp-keep"><span><b>${fmt(ps.length)}</b>${ag ? `von ${fmt(base.length)} Projekten` : `${ps.length === 1 ? 'Projekt' : 'Projekte'}${isHs ? '' : ' mit Hochschulen'}`}</span><span><b>${fmt(nfh)}</b>${isHs ? 'andere ' : ''}${nfh === 1 ? 'Hochschule' : 'Hochschulen'}</span>${sum ? `<span><b>${chfR(sum).replace('CHF ', '')}</b>CHF bewilligt</span>` : ''}<a class="pd-prof" href="#/partner/${encodeURIComponent(o.id)}">${o.t === 'Firma' ? 'Firmenprofil' : 'Profil'} →</a></div>
     <h3 class="an-h3">Überblick</h3>
-    <div class="pd-ov">${pdYears(all, active ? hit : null, fdesc)}
-      ${ps.length ? `<div class="pd-gg"><div class="pd-lb">Fördernde Stelle · Projekte</div>${agBar(ps)}</div>` : ''}</div>
+    <div class="pd-ov">${pdYears(all, active || ag ? (q) => (!active || hit(q)) && (!ag || agK(q) === ag) : null, agd)}
+      <div class="pd-gg"></div></div>
     ${isHs ? '<p class="small muted pd-mit"></p>' : ''}${pdWith(o, ps, fh)}
-    <h3 class="an-h3">Projekte <span class="sp-n">${fmt(ps.length)}</span>${active && !showAll && sel.length ? ` <span class="sp-q">${fdesc}</span>` : ''}</h3>
+    <h3 class="an-h3">Projekte <span class="sp-n">${fmt(ps.length)}</span>${(active && !showAll && sel.length) || ag ? ` <span class="sp-q">${active && !showAll && sel.length ? agd : `gefördert von ${esc(ag)}`}</span>` : ''}</h3>
     <ul class="pd-pl">${ps.map((q) => `<li class="pd-pj${active && !hit(q) ? ' pd-o' : ''}" data-prj="${QI.get(q)}" tabindex="0" role="button" aria-label="Projekt öffnen: ${esc(q[2] || q[0])}"><span class="pd-y">${esc(q[4] || '–')}<span class="pd-f">${fhs(q[3])}</span></span><div><b title="${esc(q[2] || q[0])}">${esc(q[2] || q[0])}</b>
       <span class="pd-m">${q[6] ? `<span>${esc(q[6])}</span>` : ''}${q[5] ? `<span>${chfR(+q[5])}</span>` : ''}${q[7] ? `<span>${esc(q[7])}</span>` : ''}<span>${arLink({ nr: q[0], aid: q[1] })}</span></span></div></li>`).join('')}</ul>
     <p class="srcline">Quelle: <a href="https://www.aramis.admin.ch" target="_blank" rel="noopener">ARAMIS</a>; bewilligter Betrag für das ganze Projekt (alle Beteiligten). Firma: UID-Register (BFS).</p>`;
@@ -2795,11 +2805,12 @@ function paDrawer(o, PR, from, flt, showAll = false, lvl = 0) {
   { const m = $('.pd-mit', body); if (m) { const mine = new Set(ps), S = new Set(); (PART?.orgs || []).forEach((x) => { if (x.id === o.id) return; const t = x.id.startsWith('org:hs:') && x.id.replace('org:hs:', 'org:'); x.p.forEach((i) => { if (mine.has(PR[i]) && t !== self) S.add(i); }); });
     m.innerHTML = `<b>${fmt(S.size)}</b> der ${fmt(ps.length)} Projekte nennen Partnerorganisationen, bei ${fmt(ps.length - S.size)} steht in ARAMIS keine.`; } }
   body.querySelectorAll('.sp-more').forEach((b) => (b.onclick = () => { body.querySelectorAll(`.${b.dataset.more} li[hidden]`).forEach((x) => { x.hidden = false; }); b.remove(); }));
-  body.querySelectorAll('.pd-flt button').forEach((x) => (x.onclick = () => paDrawer(o, PR, from, flt, x.dataset.all === '1', +d.dataset.l)));
+  body.querySelectorAll('.pd-flt button').forEach((x) => (x.onclick = () => paDrawer(o, PR, from, f, x.dataset.all === '1', +d.dataset.l)));
+  agFilter($('.pd-gg', body), base, agK, ag, (k) => { const y = d.scrollTop; paDrawer(o, PR, from, { ...f, ag: k }, showAll, +d.dataset.l); d.scrollTop = y; });
   // a co-partner opens its own side panel one level deeper (same filter); a project opens the project panel
   body.querySelectorAll('.pd-co a').forEach((x) => (x.onclick = (e) => { if (e.metaKey || e.ctrlKey) return;
     const id = decodeURIComponent(x.getAttribute('href').slice('#/partner/'.length)), n = (PART?.orgs || []).find((y) => y.id === id); if (!n) return;
-    e.preventDefault(); e.stopPropagation(); paDrawer(n, PR, x, flt); }));
+    e.preventDefault(); e.stopPropagation(); paDrawer(n, PR, x, { ...f, ag }); }));
   body.querySelectorAll('.pd-pj').forEach((li) => { const go = (e) => { if (e.target.closest('a')) return;
     body.querySelectorAll('.pd-pj.sel').forEach((y) => y.classList.remove('sel')); li.classList.add('sel'); openPaProject(+li.dataset.prj); };
     li.onclick = go; li.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(e); } }; });
@@ -2821,15 +2832,16 @@ const OE_K = { Bund: ['Bund', '#c0392b', 'Bund'], Kanton: ['Kantonen', '#00806a'
 // projects of one public office or of all offices at one place, as named on the FH project pages (K-PAR-05)
 function oeDrawer(name, xs, from, geber) {
   const d = drawer(), body = $('.dbody', d); document.querySelector('div.pkc[role=tooltip]')?.setAttribute('hidden', ''); d._from = from;
-  const ps = [...new Set(xs.flatMap((x) => x.ps))].sort((a, b) => (+b[2] || 0) - (+a[2] || 0)), fh = {}; ps.forEach((p) => { fh[p[1]] = (fh[p[1]] || 0) + 1; });
-  let N = 40;
-  const paint = () => { body.innerHTML = `<p class="eyebrow sp-kind">Öffentliche Stellen laut Projektseiten der FH</p><h2 id="drawer-h">${esc(name)}</h2>
-    <div class="pd-k sp-keep"><span><b>${fmt(ps.length)}</b>${ps.length === 1 ? 'Projekt' : 'Projekte'}</span><span><b>${fmt(Object.keys(fh).length)}</b>FH</span></div>
-    ${xs.length > 1 ? `<h3 class="an-h3">Stellen <span class="sp-n">${xs.length}</span></h3><ul class="oe-g">${xs.map((x) => `<li><i class="oe-sq" style="background:${OE_K[x.g[2]][1]}"></i>${esc(x.g[1])}<b>${fmt(x.ps.length)}</b></li>`).join('')}</ul>` : ''}
+  let ps = [...new Set(xs.flatMap((x) => x.ps))].sort((a, b) => (+b[2] || 0) - (+a[2] || 0)), fh = {}; let N = 40, all = ps, ag = null;
+  const own = xs.length > 1 ? [] : [xs[0].g[1]], keys = (p) => p[4].map((g) => geber[g][1]).filter((n) => !own.includes(n));
+  const paint = () => { ps = ag ? all.filter((p) => keys(p).includes(ag)) : all; fh = {}; ps.forEach((p) => { fh[p[1]] = (fh[p[1]] || 0) + 1; }); body.innerHTML = `<p class="eyebrow sp-kind">Öffentliche Stellen laut Projektseiten der FH</p><h2 id="drawer-h">${esc(name)}</h2>
+    <div class="pd-k sp-keep"><span><b>${fmt(ps.length)}</b>${ag ? `von ${fmt(all.length)} Projekten` : ps.length === 1 ? 'Projekt' : 'Projekte'}</span><span><b>${fmt(Object.keys(fh).length)}</b>FH</span></div>
+    <div class="pd-gg"></div>
     <h3 class="an-h3">Fachhochschulen</h3><div class="pd-fhg">${Object.entries(fh).sort((a, b) => b[1] - a[1]).map(([f, n]) => `<a class="pd-fc" href="#/org/${short(f)}" title="${esc(orgById(f)?.kurz || f)}: ${n}"><span>${signetImg(f, 18) || esc(orgById(f)?.kurz || f)}</span><b>${fmt(n)}</b></a>`).join('')}</div>
     <h3 class="an-h3">Projekte <span class="sp-n">${fmt(ps.length)}</span></h3><ul class="pd-pl">${ps.slice(0, N).map((p, i) => `<li class="pd-pj" data-i="${i}" data-fhp="${esc(`${p[1]}|${p[3]}`)}" tabindex="0" role="button" aria-label="Projekt öffnen: ${esc(p[0])}"><span class="pd-y">${esc(p[2] || '–')}<span class="pd-f">${signetImg(p[1], 22) || esc(orgById(p[1])?.kurz || '')}</span></span><div><b>${esc(p[0])}</b><span class="pd-m">${p[4].slice(0, 3).map((g) => `<span>${esc(geber[g][1])}</span>`).join('')}${p[4].length > 3 ? `<span>+ ${p[4].length - 3}</span>` : ''}</span></div></li>`).join('')}</ul>
     ${ps.length > N ? `<button type="button" class="btn sm oe-m">Weitere zeigen (${fmt(ps.length - N)})</button>` : ''}
-    <p class="note">Die FH nennen diese Stellen als Geld- oder Auftraggeber. Beträge stehen auf den Projektseiten nicht.</p>`; };
+    <p class="note">Die FH nennen diese Stellen als Geld- oder Auftraggeber. Beträge stehen auf den Projektseiten nicht.</p>`;
+    agFilter($('.pd-gg', body), all, keys, ag, (k) => { const y = d.scrollTop; ag = k; N = 40; paint(); d.scrollTop = y; }, xs.length > 1 ? 'Stellen am Ort und weitere Geldgeber' : 'Weitere genannte Stellen'); };
   paint(); d.hidden = false; $('#drawer-bg').hidden = false; d.scrollTop = 0;
   body.onclick = (e) => { if (e.target.closest('.oe-m')) { N += 200; paint(); return; } const b = e.target.closest('.pd-pj'); if (b) { const p = ps[+b.dataset.i];
     body.querySelectorAll('.pd-pj.sel').forEach((y) => y.classList.remove('sel')); b.classList.add('sel'); document.querySelector('div.pkc[role=tooltip]')?.setAttribute('hidden', ''); openFhProject(orgById(p[1]), p[3], b); } };
@@ -2840,7 +2852,23 @@ const PA_ICON = { F: '<path d="M3 21V10l5 3v-3l5 3v-3l5 3V4h3v17z"/>', H: '<path
 const paK = (o) => o.k || (o.t === 'Firma' ? 'F' : o.t === 'Hochschule/Forschung' ? 'H' : 'O');
 // who funds a set of projects: up to four funding bodies by number of projects, the rest as «weitere» (ARAMIS names one body per project)
 const AGN = { INNOSUISSE: 'Innosuisse', 'EU FRP': 'EU-Rahmenprogramme', 'ASTRA SBT': 'ASTRA', 'ACW (ina)': 'Agroscope', MCH: 'MeteoSchweiz', SWISSTOPO: 'swisstopo' };
-const AGC = { Innosuisse: '#3d7bbf', 'EU-Rahmenprogramme': '#8a5cc4', COST: '#b79bdc' }, AGB = ['#2f8a57', '#6fb58c', '#a9d3bb', '#1d5c39'];
+const AGC = { Innosuisse: '#3d7bbf', SNF: '#c2563a', 'EU-Programme': '#8a5cc4', 'EU-Rahmenprogramme': '#8a5cc4', COST: '#b79bdc' }, AGB = ['#2f8a57', '#6fb58c', '#a9d3bb', '#1d5c39'];
+const agK = (q) => (q[6] ? AGN[q[6]] || q[6] : 'ohne Angabe');
+// funder filter of the side cards (M-13): bar and legend as buttons; one click filters the whole card, a second one clears it.
+// qs: projects · key(q): one name or a list of names · sel: chosen funder or null · onSel(name|null)
+function agFilter(box, qs, key, sel, onSel, label = 'Fördernde Stelle') {
+  if (!box) return; const by = {}; qs.forEach((q) => { new Set([].concat(key(q))).forEach((k) => { if (k) by[k] = (by[k] || 0) + 1; }); });
+  const L = Object.entries(by).sort((a, b) => (a[0] === 'ohne Angabe') - (b[0] === 'ohne Angabe') || b[1] - a[1]); if (!L.length) { box.innerHTML = ''; return; } const one = L.length === 1;
+  const N = L.length > 5 ? 4 : L.length, open = box._open || L.findIndex(([k]) => k === sel) >= N; let b = 0;
+  const S = L.map(([k, v], i) => [k, v, AGC[k] || (k === 'ohne Angabe' ? '#d9dee3' : i < N ? AGB[b++ % 4] : '#aab3bb')]), nR = L.length - N, vR = S.slice(N).reduce((a, x) => a + x[1], 0);
+  const seg = ([k, v, c]) => `<i style="flex:${v};background:${c}" class="${sel && sel !== k ? 'off' : ''}" data-ag="${esc(k)}" title="${esc(`${k}: ${fmt(v)} ${v === 1 ? 'Projekt' : 'Projekte'}`)}"></i>`;
+  box.innerHTML = `<div class="pd-lb">${label} · Projekte <span class="pd-mx">${sel || one ? '' : '· Klick filtert'}</span>${sel ? '<button type="button" class="agf-x" data-ag="">Filter aufheben ×</button>' : ''}</div>
+    <span class="pkc-bar">${S.slice(0, N).map(seg).join('')}${nR ? (open ? S.slice(N).map(seg).join('') : `<i style="flex:${vR};background:#aab3bb" class="${sel ? 'off' : ''}"></i>`) : ''}</span>
+    <span class="agf-l">${S.slice(0, open ? S.length : N).map(([k, v, c]) => `<button type="button" data-ag="${esc(k)}" ${one ? 'disabled' : `aria-pressed="${sel === k}"`}><i style="background:${c}"></i>${esc(k)} <b>${fmt(v)}</b></button>`).join('')}${nR ? `<button type="button" class="agf-m">${open ? 'weniger' : `${nR} weitere ${fmt(vR)}`} ${open ? '▴' : '▾'}</button>` : ''}</span>`;
+  box.classList.add('agf');
+  box.onclick = one ? null : (e) => { if (e.target.closest('.agf-m')) { box._open = !open; if (open && L.findIndex(([k]) => k === sel) >= N) { onSel(null); return; } agFilter(box, qs, key, sel, onSel, label); return; }
+    const t = e.target.closest('[data-ag]'); if (!t) return; e.stopPropagation(); const k = t.dataset.ag; onSel(k && k !== sel ? k : null); };
+}
 function agBar(qs) {
   const by = {}; qs.forEach((q) => { const g = q[6], k = g ? AGN[g] || g : 'ohne Angabe'; by[k] = (by[k] || 0) + 1; });
   const L = Object.entries(by).sort((a, b) => b[1] - a[1]), top = L.length > 5 ? L.slice(0, 4) : L, rest = L.slice(top.length).reduce((a, [, v]) => a + v, 0); let b = 0;
