@@ -2132,3 +2132,17 @@ img.signet.uni.hell { background: #1b2a3a; border-radius: 4px; padding: 2px 4px;
 .sp .dbody > .eyebrow:first-child { white-space: nowrap; overflow: hidden; } .sp .dbody > .eyebrow:first-child span { overflow: hidden; text-overflow: ellipsis; }
 .sp .dbody > .sp-kind.eyebrow:first-child { max-width: calc(100% - 120px) !important; letter-spacing: .03em; }
 .agf-l button:disabled { cursor: default; border-color: transparent; padding-left: 0; color: #3d4b57; background: none; }
+
+/* topics in the project cards (UC-FO-01, 2026-12-23) */
+.pj-th { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 10px 0 0; } .pj-th .an-th { margin: 0; }
+.pj-th-l { font-size: .74rem; color: #5b6771; cursor: help; } .pj-th-f { font-size: .74rem; color: #5b6771; flex-basis: 100%; }
+.pj-th .an-th a.uns { background: none; outline: 1px dashed #b99cc0; outline-offset: -1px; }
+
+/* kinds of projects as buttons above «Aktivität seit 2000», list of all projects of one kind (UC-FO-01) */
+.tk-lgs { align-items: center; } .tk-lgs:has(.tk-sb) { gap: 5px 6px; } .tk-sb { font: inherit; color: inherit; display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border: 1px solid #d3dae0; border-radius: 999px; background: #fff; cursor: pointer; }
+.tk-sb em, .tkq-f em { font-style: normal; color: #5b6771; font-variant-numeric: tabular-nums; } .tk-sb:hover:not(:disabled) { border-color: #6b7782; } .tk-sb:disabled { opacity: .45; cursor: default; }
+.tk-sb[aria-pressed=true] { border-color: #1b2a3a; box-shadow: inset 0 0 0 1px #1b2a3a; color: #1b2a3a; font-weight: 600; }
+.tkq h2 { border-left: 4px solid var(--c); padding-left: 8px; } .tkq-f { display: flex; flex-wrap: wrap; gap: 5px; } .tkq-f button { font: inherit; font-size: .74rem; display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 2px 8px; border: 1px solid #d3dae0; border-radius: 7px; background: #fff; cursor: pointer; }
+.tkq-f button[aria-pressed=true] { border-color: #1b2a3a; box-shadow: inset 0 0 0 1px #1b2a3a; } .tkq-m { margin-top: 8px; }
+/* phone: nothing wider than the screen (Themen, Partner, Finanzierung; 2026-12-23) */
+@media (max-width: 640px) { .tk-win, .pa-f, .pa-f .seg { flex-wrap: wrap; min-width: 0; max-width: 100%; } .pa-f > * { min-width: 0; max-width: 100%; } .pa-f select { max-width: 100%; min-width: 0; } table.fchk { display: block; overflow-x: auto; max-width: 100%; } }
