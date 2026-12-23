@@ -2843,7 +2843,7 @@ async function pmMap(el, K, byId, PR, api) {
     lay.innerHTML = out; lay._C = C; lay._gOf = gOf; mark();
     const lvl = el.querySelector('.pm-lvl'); if (lvl) lvl.textContent = lv >= 4 ? 'einzelne Partner' : `gruppiert nach ${LV[lv][1]}${lv === 3 ? ' (bis 3 Partner einzeln)' : ''}`;
     // Hochschulen: plates on the frame of the view, each with a line to its seat; in the full view the frame lies outside Switzerland
-    const W = 62, H = 26, vw = R.width || 700, vh = R.height || 450, mx = W / 2 + 6, my = H / 2 + 6;
+    const W = 62, H = 26, vw = R.width || 700, vh = R.height || 450, mx = W / 2 + 10, my = H / 2 + 8; // room for the larger selected plate
     const near = VB[2] <= B0[2] / 2.4;
     const show = HS.filter(([h, x, y]) => (near || st.hostOk(h) || st.sel === h) && inV(x, y, 0));
     const per = 2 * (vw - 2 * mx) + 2 * (vh - 2 * my), cx = vw / 2, cy = vh / 2;
@@ -2856,8 +2856,9 @@ async function pmMap(el, K, byId, PR, api) {
     const Pl = show.map(([h, x, y]) => ({ h, x, y, t: toT((x - VB[0]) * s, (y - VB[1]) * s) })).sort((a, b) => a.t - b.t);
     for (let it = 0; it < 120 && Pl.length > 1; it++) { let mv = 0; // spread along the frame: plates on top/bottom need their width, on the sides their height
       for (let i = 0; i < Pl.length; i++) { const a = Pl[i], b = Pl[(i + 1) % Pl.length], bt = b.t + (i + 1 === Pl.length ? per : 0);
-        const gap = (fromT(a.t)[2] && fromT(b.t)[2] ? H : W) + 6, m = gap - (bt - a.t); if (m > 0) { mv++; a.t -= m / 2; b.t += m / 2; } } if (!mv) break; }
-    hsl.innerHTML = Pl.map(({ h, x, y, t }) => { const [px, py] = fromT(t), X = VB[0] + u(px), Y = VB[1] + u(py), sel = st.sel === h, dim = !st.hostOk(h), lg = hsLogo(h), o = orgById(h);
+        const big = (q) => (st.sel === q.h ? 1.3 : 1), gap = (fromT(a.t)[2] && fromT(b.t)[2] ? H * (big(a) + big(b)) / 2 : W * (big(a) + big(b)) / 2) + 6, m = gap - (bt - a.t); if (m > 0) { mv++; a.t -= m / 2; b.t += m / 2; } } if (!mv) break; }
+    hsl.innerHTML = Pl.slice().sort((a, b) => (a.h === st.sel) - (b.h === st.sel)).map(({ h, x, y, t }) => { const [px, py] = fromT(t), X = VB[0] + u(px), Y = VB[1] + u(py), sel = st.sel === h, dim = !st.hostOk(h), lg = hsLogo(h), o = orgById(h);
+      const W = sel ? 82 : 62, H = sel ? 34 : 26; // the selected Hochschule: larger plate, orange frame
       // line from the plate edge towards the seat
       const dx = x - X, dy = y - Y, k = Math.min(Math.abs(u(W / 2) / (dx || 1e-6)), Math.abs(u(H / 2) / (dy || 1e-6)), 1), ex = X + dx * k, ey = Y + dy * k;
       return `<g class="pm-hs${sel ? ' sel' : ''}${dim ? ' dim' : ''}" data-h="${h}" data-tip="${esc(`<b>${esc(o.kurz)}</b> · ${esc(o.name || '')}<br>${sel ? 'gewählt – Klick hebt die Wahl auf' : 'Klick zeigt die Partner dieser Hochschule'}`)}" tabindex="0">
