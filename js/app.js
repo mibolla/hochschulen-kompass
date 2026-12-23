@@ -556,7 +556,7 @@ function pageOrgs(a) {
       <div class="xorgs">${META.orgs.filter((o) => ['FH (affiliiert)', 'Forschung'].includes(o.typ)).map((o) => { const n = AR.org[o.id]?.n?.reduce((a, x) => a + x, 0) || 0;
         return `<a class="xorg" href="#/org/${short(o.id)}">${signetImg(o.id, 30) || ''}<span><b>${esc(o.kurz)}</b> ${o.name.startsWith(o.kurz) ? esc(o.name.slice(o.kurz.length).trim()) : esc(o.name)}<small>${o.typ === 'Forschung' ? 'Forschungsorganisation, keine FH' : 'affiliierte Schule der SUPSI'} · ${fmt(n)} Bundesprojekte seit 2000</small></span><i>→</i></a>`; }).join('')}</div>
       <p class="small muted">Ohne eigene BFS-Zahlen: die FFHS ist in den Zahlen der SUPSI enthalten, CSEM bildet nicht aus. Ihre Projekte zählen nicht zu den FH-Gesamtzahlen.</p>
-      <div id="c-hkm" style="margin-top:26px"></div></div>`;
+      <div id="c-hkm" style="margin-top:var(--gap-sec)"></div></div>`;
   homeRace();
   Promise.all([loadHK(), loadOrg()]).then(() => { const el = $('#c-hkm'); if (el && !el.childElementCount) drawHerkunftMatrix(el); });
 }
@@ -1329,7 +1329,7 @@ function pageThemes() {
       <h2 style="margin-top:34px">Erlöse nach Leistung – alle Fachbereiche</h2><p class="muted small" style="margin:-4px 0 12px">Lehre, Forschung, Weiterbildung und Dienstleistungen, summiert über alle Fachbereiche – Betriebserlöse aller Geldgeber gemäss BFS-Finanzstatistik.</p>
       <div id="ftall"></div><div id="fcall"></div>
       ${secTree(y)}
-      <div id="fb-ang" style="margin-top:28px"></div>
+      <div id="fb-ang" style="margin-top:var(--gap)"></div>
       <p class="note">Weitere Themen (Energie, Digitalisierung und KI, Gesundheit und Alter …) folgen mit Projekten und Publikationen – siehe Kompass-Taxonomie.</p></div>`;
   finAll();
   anLoad().then((D) => { const el = $('#fb-ang'); if (!el) return;

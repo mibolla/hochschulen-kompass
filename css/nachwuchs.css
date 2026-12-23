@@ -18,18 +18,18 @@
 .nw section { padding: 28px 0 6px; scroll-margin-top: 50px; }
 .nw h2 { font-size: 1.42rem; margin: 0 0 4px; }
 .nw .sub { color: var(--muted); margin: 0 0 14px; max-width: 860px; }
-.nw .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px 12px; margin-bottom: 16px; position: relative; }
+.nw .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px 12px; margin-bottom: var(--gap); position: relative; }
 .nw .card h3 { margin: 0 0 2px; font-size: 1.05rem; padding-right: 84px; }
 .nw .pill { white-space: nowrap; }
 .nw .card .cs { color: var(--muted); font-size: .84rem; margin: 0 0 10px; }
 .nw .card .src { font-size: .74rem; color: var(--muted); border-top: 1px solid #eef1f4; margin-top: 10px; padding-top: 7px; }
 .nw .tbtn { position: absolute; top: 14px; right: 16px; border: 1px solid #cfd7de; background: #fff; border-radius: 999px; font-size: .76rem; padding: 3px 11px; cursor: pointer; color: var(--muted); }
 .nw .tbtn:hover { color: var(--ink); }
-.nw .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.nw .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.nw .g2-1 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; }
+.nw .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+.nw .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); }
+.nw .g2-1 { display: grid; grid-template-columns: 1.35fr 1fr; gap: var(--gap); }
 @media (max-width: 960px) {.nw .grid2, .nw .grid3, .nw .g2-1 { grid-template-columns: 1fr; }}
-.nw .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 20px; }
+.nw .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--gap); margin: var(--gap) 0; }
 @media (max-width: 900px) {.nw .tiles { grid-template-columns: repeat(2, 1fr); }}
 .nw .tile { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; border-top: 4px solid var(--c, var(--ink)); }
 .nw .tile .v { font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
@@ -155,3 +155,5 @@
 .nw section { scroll-margin-top: 120px; }
 .nw .tiles { margin-top: 18px; }
 .nw .card .src { background: none; border: 0; border-top: 1px solid #eef1f4; border-radius: 0; padding: 7px 0 0; margin: 10px 0 0; box-shadow: none; }
+
+.nw .grid2 > .card, .nw .grid3 > .card, .nw .g2-1 > .card, .nw .grid2 > div > .card:last-child, .nw .g2-1 > div > .card:last-child { margin-bottom: 0; } .nw .grid2, .nw .grid3, .nw .g2-1 { margin-bottom: var(--gap); }
