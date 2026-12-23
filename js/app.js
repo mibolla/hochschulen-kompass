@@ -4280,7 +4280,7 @@ async function tkDetail(id, byId) {
     <div class="grid2" id="tk-r1"></div><div class="grid2" id="tk-r2"></div><div class="grid2 tk-one" id="tk-r3"></div><div class="grid2 tk-one" id="tk-r3b"></div><div class="grid2 tk-one" id="tk-r3c"></div><div class="grid2" id="tk-r4"></div>`;
   const srcl = 'Ontologie (ADR-014), Zuordnung mit Konfidenz ≥ 0.7, je Objekt einmal gezählt';
   // ① activity per year by source
-  card($('#tk-r1'), { title: 'Aktivität seit 2000', sub: 'Projekte je Startjahr nach Quelle; Linien: Publikationen und studentische Abschlussarbeiten', kz: ['K-THM-01'], src: ['aramis'], srcline: srcl,
+  card($('#tk-r1'), { title: 'Aktivität seit 2000', sub: 'Projekte je Startjahr nach Quelle, Publikationen und studentische Abschlussarbeiten je Jahr', kz: ['K-THM-01'], src: ['aramis'], srcline: srcl,
     draw: (b) => tkYears(b, d), table: () => tableHtml(['Jahr', ...PKSRC.map((s) => s[0]), 'Publikationen', 'Abschlussarbeiten'], Y.map((y, i) => [String(y), ...PKSRC.map((s) => d.y_src[s[0]]?.[i] || 0), d.y_typ.Publikation?.[i] || 0, d.y_typ.Abschlussarbeit?.[i] || 0])) });
   // ② share of all FH projects
   card($('#tk-r1'), { title: 'Anteil an der Tätigkeit der FH', sub: 'Projekte, Publikationen und Abschlussarbeiten, je Objektart; gleitender Dreijahresschnitt – wächst das Thema schneller als die FH insgesamt?', kz: ['K-THM-02'], src: ['aramis'], srcline: srcl,
@@ -4440,20 +4440,30 @@ function tkAng(b, d) {
       if (r) { b.querySelectorAll('.tka-l li.sel').forEach((y) => y.classList.remove('sel')); a.classList.add('sel'); anOpen(D, r, a); } else if (z[4]) window.open(z[4], '_blank', 'noopener'); }
     else { const f = h.dataset.f; S.fh = S.fh === f ? '' : f; draw(); if (S.fh) anOrgOpen(D, f, () => { location.hash = `#/angebote/${f}/${d.id}`; }, b.querySelector(`.tka-fh[data-f="${f}"]`)); } });
 }
+// activity per year (UC-FO-01): one panel per kind of object under a shared time axis, each with its own scale (V-02: never two
+// y-axes in one chart), so that many publications do not flatten the projects
 function tkYears(b, d) {
   b.classList.add('hover-zone');
-  const Y = d.jahre, W = 560, H = 220, L = 42, B = 26, T0 = 12, n = Y.length, bw = (W - L) / n;
-  const st = Y.map((_, i) => PKSRC.map((s) => d.y_src[s[0]]?.[i] || 0)), tot = st.map((r) => r.reduce((a, v) => a + v, 0)), pub = d.y_typ.Publikation || [], ab = d.y_typ.Abschlussarbeit || [];
-  const mx = Math.max(1, ...tot, ...pub, ...ab), tk = ticksFor(mx, true), top = tk.at(-1), y = (v) => T0 + (H - T0 - B) * (1 - v / top);
-  let bars = ''; st.forEach((r, i) => { let acc = 0; r.forEach((v, k) => { if (!v) return; const y1 = y(acc + v), y0 = y(acc); bars += `<rect x="${(L + i * bw + 1).toFixed(1)}" y="${y1.toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${Math.max(0.5, y0 - y1 - (acc ? 1 : 0)).toFixed(1)}" fill="${PKSRC[k][1]}"/>`; acc += v; }); });
-  const line = pub.map((v, i) => `${i ? 'L' : 'M'}${(L + i * bw + bw / 2).toFixed(1)},${y(v).toFixed(1)}`).join(''), line2 = ab.map((v, i) => `${i ? 'L' : 'M'}${(L + i * bw + bw / 2).toFixed(1)},${y(v).toFixed(1)}`).join('');
-  const hits = Y.map((yy, i) => `<rect class="tk-hit" x="${(L + i * bw).toFixed(1)}" y="${T0}" width="${bw.toFixed(1)}" height="${H - T0 - B}" data-i="${i}"/>`).join('');
-  b.innerHTML = `<div class="tk-lgs">${PKSRC.map(([l, c]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}<span><i class="ln"></i>Publikationen</span>${ab.some((v) => v) ? '<span><i class="ln ab"></i>Abschlussarbeiten</span>' : ''}</div>
-    <svg viewBox="0 0 ${W} ${H}" class="tk-ch" role="img" aria-label="Projekte je Jahr">${tk.map((v) => `<line class="gr" x1="${L}" x2="${W}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="ax" x="${L - 6}" y="${(y(v) + 4.5).toFixed(1)}" text-anchor="end">${fmt(v)}</text>`).join('')}
-    ${bars}<path d="${line}" class="tk-pl"/>${ab.some((v) => v) ? `<path d="${line2}" class="tk-pl ab"/>` : ''}${Y.map((yy, i) => ((yy % 5 === 0 && i < n - 3) || i === n - 1 ? `<text class="ax" x="${(L + i * bw + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="${i === n - 1 ? 'end' : 'middle'}">${yy}</text>` : '')).join('')}${hits}</svg>`;
-  b.querySelector('svg').addEventListener('mousemove', (e) => { const h = e.target.closest('.tk-hit'); if (!h) { tip.hidden = true; return; } const i = +h.dataset.i;
-    showTip(`<b>${Y[i]}</b><br>${PKSRC.map(([l, c], k) => (st[i][k] ? `<i class="tk-dot" style="background:${c}"></i>${l}: ${fmt(st[i][k])}<br>` : '')).join('')}Projekte total: <b>${fmt(tot[i])}</b><br>Publikationen: ${fmt(pub[i] || 0)}${d.y_typ.Abschlussarbeit?.[i] ? `<br>Abschlussarbeiten: ${fmt(d.y_typ.Abschlussarbeit[i])}` : ''}`, e); });
-  b.querySelector('svg').addEventListener('mouseleave', () => { tip.hidden = true; });
+  const Y = d.jahre, W = 560, L = 42, n = Y.length, bw = (W - L) / n, col = (t) => Y.map((_, i) => d.y_typ[t]?.[i] || 0);
+  const st = Y.map((_, i) => PKSRC.map((s) => d.y_src[s[0]]?.[i] || 0));
+  const P = [['Projekte', st, PKSRC.map((s) => s[1]), 112], ['Publikationen', col('Publikation').map((v) => [v]), ['#2f8a57'], 58], ['Abschlussarbeiten', col('Abschlussarbeit').map((v) => [v]), ['#c9a227'], 58]]
+    .map(([l, r, c, h]) => ({ l, r, c, h, tot: r.map((x) => x.reduce((u, v) => u + v, 0)) })).filter((p) => p.tot.some((v) => v));
+  let top = 0, g = '';
+  P.forEach((p) => { const mx = Math.max(...p.tot), tk0 = ticksFor(mx, true), tk = p.h > 80 ? tk0 : [0, tk0.at(-1)], T = top + 24, y = (v) => T + p.h * (1 - v / tk0.at(-1)), hi = p.tot.lastIndexOf(mx);
+    g += `<text class="ax tk-pt" x="${L}" y="${T - 9}">${p.l}<tspan class="tk-pm" dx="7">höchster Wert ${fmt(mx)} (${Y[hi]})</tspan></text>${tk.map((v) => `<line class="gr" x1="${L}" x2="${W}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="ax" x="${L - 6}" y="${(y(v) + 4.5).toFixed(1)}" text-anchor="end">${fmt(v)}</text>`).join('')}`;
+    p.r.forEach((r, i) => { let acc = 0; r.forEach((v, k) => { if (!v) return; const y1 = y(acc + v), y0 = y(acc); g += `<rect x="${(L + i * bw + 1).toFixed(1)}" y="${y1.toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${Math.max(0.5, y0 - y1 - (acc ? 1 : 0)).toFixed(1)}" fill="${p.c[k]}"/>`; acc += v; }); });
+    top = T + p.h + 8; });
+  const H = top + 16;
+  b.innerHTML = `<div class="tk-lgs"><span>Projekte:</span>${PKSRC.map(([l, c]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>
+    <svg viewBox="0 0 ${W} ${H}" class="tk-ch" role="img" aria-label="${esc(P.map((p) => p.l).join(', '))} je Jahr, jede Grafik mit eigener Skala"><rect class="tk-hc" y="0" width="${bw.toFixed(1)}" height="${H - 18}" visibility="hidden"/>${g}
+    ${Y.map((yy, i) => ((yy % 5 === 0 && i < n - 3) || i === n - 1 ? `<text class="ax" x="${(i === n - 1 ? W : L + i * bw + bw / 2).toFixed(1)}" y="${H - 4}" text-anchor="${i === n - 1 ? 'end' : 'middle'}">${yy}</text>` : '')).join('')}
+    ${Y.map((yy, i) => `<rect class="tk-hit" x="${(L + i * bw).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${H - 16}" data-i="${i}"/>`).join('')}</svg>
+    ${P.length > 1 ? '<p class="tk-note">Jede Grafik hat ihre eigene Skala: Vergleichen Sie den Verlauf, nicht die Höhe der Balken.</p>' : ''}`;
+  const svg = b.querySelector('svg'), hc = b.querySelector('.tk-hc'), off = () => { tip.hidden = true; hc.setAttribute('visibility', 'hidden'); };
+  svg.addEventListener('mousemove', (e) => { const h = e.target.closest('.tk-hit'); if (!h) { off(); return; } const i = +h.dataset.i;
+    hc.setAttribute('x', (L + i * bw).toFixed(1)); hc.setAttribute('visibility', 'visible');
+    showTip(`<b>${Y[i]}</b><br>${P.map((p) => `${p.l}: <b>${fmt(p.tot[i])}</b>${p.l === 'Projekte' ? PKSRC.map(([l, c], k) => (st[i][k] ? `<br>&nbsp;&nbsp;<i class="tk-dot" style="background:${c}"></i>${l}: ${fmt(st[i][k])}` : '')).join('') : ''}`).join('<br>')}`, e); });
+  svg.addEventListener('mouseleave', off);
 }
 function tkShare(b, d) {
   b.classList.add('hover-zone');

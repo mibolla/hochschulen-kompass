@@ -2085,3 +2085,5 @@ img.signet.uni.hell { background: #1b2a3a; border-radius: 4px; padding: 2px 4px;
 .tk-hmw { container-type: inline-size; } @container (max-width: 425px) { .tk-hm .signet + span { display: none; } .tk-hm td { min-width: 25px; }
   .tk-hm { border-spacing: 1px 2px; } .tk-hm tbody th { padding-right: 0; } .tk-lqc { min-width: 0; padding-left: 2px !important; gap: 4px; } .tk-lq { flex: 0 0 12px; background: none; } .tk-lq i { display: none; } .tk-lq em { left: 50% !important; } }
 .tk-hmw .tk-hm th:last-child { width: 100%; }
+/* Aktivität je Jahr: eine Teilgrafik je Objektart mit eigener Skala (V-02) */
+.tk-ch .tk-pt { font-weight: 600; fill: #1b2a3a; } .tk-ch .tk-pm { font-weight: 400; fill: #6b7883; } .tk-hc { fill: #eef3f8; }
