@@ -2803,7 +2803,10 @@ async function pmMap(el, K, byId, PR, api) {
     const singles = [], groups = [];
     C.forEach((c, ci) => { if (lv >= 4 || (lv === 3 && c.m.length <= 3)) singles.push(c); else if (inV(c.x, c.y, u(40))) groups.push([c, ci]); });
     // keep group circles apart (neighbouring small cantons, districts): push overlapping ones, a few rounds in screen space
-    const G = groups.map(([c, ci]) => ({ c, ci, x: c.x, y: c.y, r: u(Math.min(30, 11 + 2.6 * Math.sqrt(c.m.length))) }));
+    // circle size grows with the zoom (k: 1 in the full view, up to 1.9 deep inside), and relative to the largest group in view,
+    // so that the few groups of a small region stay as visible as the big ones of the full view
+    const zk = Math.min(1.9, 1 + 0.22 * Math.log2(B0[2] / VB[2])), nmax = Math.max(1, ...groups.map(([c]) => c.m.length));
+    const G = groups.map(([c, ci]) => ({ c, ci, x: c.x, y: c.y, r: u(zk * (13 + 19 * Math.sqrt(c.m.length / nmax))) }));
     for (let it = 0; it < 40; it++) { let mv = 0; for (let i = 0; i < G.length; i++) for (let j = i + 1; j < G.length; j++) { const a = G[i], b = G[j];
       const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1e-6, m = a.r + b.r + u(3) - d; if (m > 0) { mv++; const ux = dx / d, uy = dy / d; a.x -= ux * m / 2; a.y -= uy * m / 2; b.x += ux * m / 2; b.y += uy * m / 2; } } if (!mv) break; }
     const gOf = new Map(); G.forEach(({ c, ci }) => c.m.forEach((t) => gOf.set(t.o.id, ci)));
@@ -2814,9 +2817,13 @@ async function pmMap(el, K, byId, PR, api) {
       const fs = n >= 1000 ? 0.46 : n >= 100 ? 0.56 : 0.66;
       out += `<g class="pm-cl" data-c="${ci}" transform="translate(${x.toFixed(2)},${y.toFixed(2)}) scale(${r.toFixed(3)})" data-tip="${esc(tip)}" tabindex="0"><circle r="1" class="pm-clbg"/><g transform="rotate(-90)">${segs}</g><text class="pm-cn" y="${(fs * 0.36).toFixed(2)}" style="font-size:${fs}px">${fmt(n)}</text></g>`; });
     // single partners: logo circles packed around the centre of their municipality
-    singles.forEach((c) => { const rmx = Math.min(20, 7 + 2 * Math.sqrt(c.m[0].n)), d = u(rmx * 1.9) * 0.62;
-      c.m.forEach((t, k) => { const rr = d * Math.sqrt(k), an = k * 2.399963, x = c.x + rr * Math.cos(an), y = c.y + rr * Math.sin(an), r = u(Math.min(20, 7 + 2 * Math.sqrt(t.n)));
-        if (inV(x, y, r)) out += bubble(t, x, y, r); }); });
+    const rs = (n) => zk * Math.min(24, 10 + 2.2 * Math.sqrt(n)); // single partners: logo circle, larger when zoomed in
+    // packed around the municipality centre: biggest first, each at the first point of a fine spiral where it touches no other
+    singles.forEach((c) => { const placed = [];
+      c.m.forEach((t) => { const r = u(rs(t.n)); let x = c.x, y = c.y;
+        for (let k = 0; k < 4000; k++) { const rr = u(1.5) * Math.sqrt(k) * 2.2, an = k * 2.399963; x = c.x + rr * Math.cos(an); y = c.y + rr * Math.sin(an);
+          if (placed.every((q) => Math.hypot(q[0] - x, q[1] - y) >= q[2] + r + u(2))) break; }
+        placed.push([x, y, r]); if (inV(x, y, r)) out += bubble(t, x, y, r); }); });
     lay.innerHTML = out; lay._C = C; lay._gOf = gOf; mark();
     const lvl = el.querySelector('.pm-lvl'); if (lvl) lvl.textContent = lv >= 4 ? 'einzelne Partner' : `gruppiert nach ${LV[lv][1]}${lv === 3 ? ' (bis 3 Partner einzeln)' : ''}`;
     // Hochschulen: plates on the frame of the view, each with a line to its seat; in the full view the frame lies outside Switzerland
