@@ -2031,3 +2031,6 @@ html .pv-ks .pv-k small { display: inline-flex; font-size: .68rem; color: var(--
 .tk-reset:hover svg { transform: rotate(-60deg); } .tk-reset svg { transition: transform .25s; }
 .tk-reset i { font-style: normal; min-width: 16px; height: 16px; border-radius: 8px; background: #8d2f50; color: #fff; font-size: .66rem; display: inline-grid; place-items: center; padding: 0 4px; }
 .tk-reset[hidden] { display: none; }
+.pm-flt { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 0; } .pm-flt span { background: #eef3f9; color: var(--ink); border-radius: 999px; padding: 1px 8px; font-size: .7rem; } .pm-flt small { color: var(--muted); font-size: .64rem; }
+.pm-yr { display: block; } .pm-yr rect { fill: #9db4ca; } .pm-yr rect.mx { fill: #1f5fa8; } .pm-yr line { stroke: #cfd8e0; } .pm-yr text { font-size: 9px; fill: var(--muted); }
+.pm-yn { text-transform: none; letter-spacing: 0; font-weight: 400; margin-left: 6px; }

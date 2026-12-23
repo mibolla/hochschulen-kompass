@@ -2544,7 +2544,9 @@ async function pagePartner(id) {
     $('#pa-kl').innerHTML = `<button type="button" class="pa-kt all" data-k="" aria-pressed="${!F.k}"><b>${fmt(base.length)}</b> alle Partner</button>${Object.entries(PA_K).map(([k, [l, c, d]]) =>
       `<button type="button" class="pa-kt" data-k="${k}" aria-pressed="${F.k === k}" style="--c:${c}" title="${esc(d)}"><svg viewBox="0 0 24 24" aria-hidden="true">${PA_ICON[k]}</svg><b>${fmt(cnt[k])}</b> ${esc(l)}</button>`).join('')}`;
     const ctx = [F.fb ? FBL[F.fb] : '', F.per ? `Projekte ab ${PERY[F.per]}` : ''].filter(Boolean).join(' · ');
-    map?.update(L.map(([o, n]) => ({ o, n })), { hostOk, okP, sel: F.hs.startsWith('g:') ? null : F.hs, txt: `${fmt(L.length)} ${esc(hsTitel(F.hs))}${ctx ? ` · ${esc(ctx)}` : ''}` });
+    const flt = [['Hochschule', hsTitel(F.hs).replace(/^Partner (der |des |von )?/, '')], ['Fachbereich', F.fb ? FBL[F.fb] : 'alle'], ['Zeitraum', F.per ? `ab ${PERY[F.per]}` : 'alle Jahre'],
+      ...(F.k ? [['Art', PA_K[F.k][0]]] : []), ...(F.q ? [['Suche', `«${F.q}»`]] : [])];
+    map?.update(L.map(([o, n]) => ({ o, n })), { hostOk, okP, flt, sel: F.hs.startsWith('g:') ? null : F.hs, txt: `${fmt(L.length)} ${esc(hsTitel(F.hs))}${ctx ? ` · ${esc(ctx)}` : ''}` });
     // co-operating Hochschulen of a chosen one: other FH, universities, ETH domain in the same projects
     const co = {}; if (!F.hs.startsWith('g:')) PR.forEach((q, i) => { if (okP[i]) q[3].forEach((h) => { if (h !== F.hs && orgById(h)) co[h] = (co[h] || 0) + 1; }); });
     const coL = Object.entries(co).sort((a, b) => b[1] - a[1]).slice(0, 12);
@@ -2794,6 +2796,13 @@ async function pmMap(el, K, byId, PR, api) {
       : `<circle class="pm-c" r="1" style="fill:${col}"/><text class="pm-t" y=".3">${esc((o.n || '?').replace(/^[^A-Za-zÀ-ÿ]+/, '').slice(0, 2))}</text>`}<circle class="pm-ring" r="1" style="stroke:${col}" vector-effect="non-scaling-stroke"/></g>`; }
   // hover of a group: partners, distinct projects and CHF volume in the selection, share per class, the five most active partners
   let TIPS = new Map();
+  // projects per start year as thin columns, 2000 → today; the busiest year is named
+  const yrs = (pj) => { const by = {}; pj.forEach((i) => { const y = +PR[i][4]; if (y) by[y] = (by[y] || 0) + 1; }); const ks = Object.keys(by); if (!ks.length) return '';
+    const Y1 = new Date().getFullYear(), Y0 = Math.min(2000, ...ks.map(Number)), W = 300, H = 30, bw = W / (Y1 - Y0 + 1), mx = Math.max(...Object.values(by));
+    const top = ks.reduce((a, b) => (by[b] > by[a] ? b : a));
+    return `<div class="tv-t">Projekte nach Startjahr <span class="pm-yn">am meisten ${top}: ${by[top]}</span></div><svg class="pm-yr" viewBox="0 0 ${W} ${H + 12}" width="${W}" height="${H + 12}" aria-hidden="true">
+      ${Object.entries(by).map(([y, v]) => { const h = Math.max(2, H * v / mx); return `<rect x="${((y - Y0) * bw + 0.5).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${Math.max(1.5, bw - 1.5).toFixed(1)}" height="${h.toFixed(1)}" rx="1"${+y === +top ? ' class="mx"' : ''}/>`; }).join('')}
+      <line x1="0" x2="${W}" y1="${H + 0.5}" y2="${H + 0.5}"/><text x="0" y="${H + 11}">${Y0}</text><text x="${W}" y="${H + 11}" text-anchor="end">${Y1}</text></svg>`; };
   function clTip(c, where, key, cnt) {
     const ck = `${key}|${c.rk}`; if (TIPS.has(ck)) return TIPS.get(ck);
     const n = c.m.length, pj = new Set(); c.m.forEach((t) => (t.o.p || []).forEach((i) => { if (!st.okP || st.okP[i]) pj.add(i); }));
@@ -2801,8 +2810,10 @@ async function pmMap(el, K, byId, PR, api) {
     const lvl = { gr: 'Grossregion', kt: 'Kanton', bz: 'Bezirk', gm: 'Gemeinde' }[key];
     const top = c.m.slice(0, 5), tmx = top[0]?.n || 1;
     const lg = (o) => (o.logo ? `<img class="pac-logo${o.logo_hell ? ' dark' : ''}" src="${esc(o.logo)}" alt="" style="width:34px;height:18px;object-fit:contain">` : `<i class="pac-k" style="background:${PA_K[paK(o)][1]};margin:0 13px"></i>`);
-    const html = `<div class="ttv pm-tt"><div class="tv-h"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.8"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><div><b>${esc(where)}</b><span>${lvl} · in der aktuellen Auswahl</span></div></div>
+    const html = `<div class="ttv pm-tt"><div class="tv-h"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.8"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><div><b>${esc(where)}</b><span>${lvl}</span></div></div>
+      ${st.flt ? `<div class="pm-flt">${st.flt.map(([k, v]) => `<span><small>${esc(k)}</small> ${esc(v)}</span>`).join('')}</div>` : ''}
       <div class="pm-kpi"><div><b>${fmt(n)}</b><span>Partner</span></div><div><b>${fmt(pj.size)}</b><span>Projekte</span></div><div><b>${chf >= 1e6 ? `${fmt(chf / 1e6, 1)} Mio.` : `${fmt(Math.round(chf / 1e3))}'000`}</b><span>CHF bewilligt</span></div></div>
+      ${yrs(pj)}
       <div class="tv-t">Art der Partner</div><span class="pkc-bar">${Object.keys(PA_K).filter((k) => cnt[k]).map((k) => `<i style="flex:${cnt[k]};background:${PA_K[k][1]}"></i>`).join('')}</span>
       <span class="pkc-lg">${Object.keys(PA_K).filter((k) => cnt[k]).map((k) => `<span><i style="background:${PA_K[k][1]}"></i>${esc(PA_K[k][0])} ${fmt(cnt[k])}</span>`).join('')}</span>
       <div class="tv-t">aktivste Partner · gemeinsame Projekte</div>${top.map((t) => `<div class="tv-fh ofb"><span class="tv-lg">${lg(t.o)}<small>${esc(t.o.n)}</small></span><div class="tv-fb"><i style="width:${(100 * t.n / tmx).toFixed(0)}%;background:${PA_K[paK(t.o)][1]}"></i></div><b>${fmt(t.n)}</b><em></em></div>`).join('')}
