@@ -32,7 +32,32 @@
 .nw .fdet { border-left: 1px solid #eef1f4; padding-left: 22px; }
 .nw .fdet h4 { margin: 4px 0 2px; font-size: 1rem; }
 .nw .fcg thead th { position: sticky; top: 0; background: #fff; }
-@media (max-width: 960px) {.nw .fcg { grid-template-columns: minmax(0, 1fr); }
+.nw .flg { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 26px; align-items: start; }
+.nw .flk { border-left: 1px solid #eef1f4; padding-left: 22px; }
+.nw .flm .row:hover .flh { fill: #e3ebf4; }
+.nw .flk h4 { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; font-size: .95rem; }
+.nw .flk h4 i { font-style: normal; font-size: .72rem; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; }
+.nw .flk h4.fl2 { margin-top: 16px; padding-top: 14px; border-top: 1px solid #eef1f4; }
+.nw .flk .ctl { margin-bottom: 8px; }
+.nw .flb { display: flex; gap: 2px; height: 12px; }
+.nw .flb i { border-radius: 3px; min-width: 2px; }
+.nw .flk .cs { margin: 5px 0 8px; }
+.nw .flk .cs b { color: var(--ink); }
+.nw .flr { display: grid; grid-template-columns: 92px 1fr; gap: 8px; font-size: .8rem; margin: 5px 0; }
+.nw .flr > span { color: var(--muted); padding-top: 2px; }
+.nw .flr > div { display: flex; flex-wrap: wrap; gap: 4px; }
+.nw .flc { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #e1e7ec; border-radius: 9px; padding: 1px 7px; white-space: nowrap; }
+.nw .flc.mu, .nw .flf.mu { color: var(--muted); }
+.nw .flf { display: grid; grid-template-columns: 62px 1fr 42px 48px; gap: 8px; align-items: center; font-size: .82rem; padding: 1.5px 4px; border-radius: 4px; }
+.nw .flf u { height: 10px; }
+.nw .flf u i { display: block; height: 100%; border-radius: 0 3px 3px 0; background: #1b2a3a; }
+.nw .flf b, .nw .flf em { text-align: right; font-style: normal; font-variant-numeric: tabular-nums; }
+.nw .flf em { color: var(--muted); }
+.nw .flf.on { background: #eef4fc; font-weight: 700; }
+.nw .flf.on u i { background: #1f5fa8; }
+@media (max-width: 960px) {.nw .flg { grid-template-columns: minmax(0, 1fr); }
+.nw .flk { border-left: 0; padding-left: 0; }
+.nw .fcg { grid-template-columns: minmax(0, 1fr); }
 .nw .fdet { border-left: 0; padding-left: 0; }}
 @media (max-width: 960px) {.nw .grid2, .nw .grid3, .nw .g2-1 { grid-template-columns: 1fr; }}
 .nw .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--gap); margin: var(--gap) 0; }

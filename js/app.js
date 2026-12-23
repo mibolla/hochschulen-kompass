@@ -4483,19 +4483,20 @@ function subDrawer(d, x, from) {
 }
 // offers of a topic or field, narrowed by stage and FH (buttons switch the filter in the same card)
 async function anThOpen(id, f0, from) {
-  const d = drawer(), body = $('.dbody', d), F = { st: '', fh: '', ...f0 }, key = d._key = `ang:${id}`; d._from = from; d._partner = null; tip.hidden = true;
+  const d = drawer(), body = $('.dbody', d), F = { st: '', fh: '', n: 150, ...f0 }, key = d._key = `ang:${id}`; d._from = from; d._partner = null; tip.hidden = true;
   body.innerHTML = '<p class="muted small">Lädt …</p>'; const D = await anLoad(); if (!d.isConnected || d._key !== key) return;
-  const name = D.themen[id]?.[0] || D.themenfelder[id] || id, all = D.rows.map((r, i) => [r, i]).filter(([r]) => !r.uh && (r.th.includes(id) || r.felder.includes(id))), ord = Object.fromEntries(AN_ST.map(([k], i) => [k, i]));
+  const fbk = id.startsWith('fb:') ? id.slice(3) : '', name = fbk ? fbLabel(fbk) : id ? D.themen[id]?.[0] || D.themenfelder[id] || id : '', all = D.rows.map((r, i) => [r, i]).filter(([r]) => !!r.uh === !!F.uh && (fbk ? r.fb === fbk : !id || r.th.includes(id) || r.felder.includes(id))), ord = Object.fromEntries(AN_ST.map(([k], i) => [k, i]));
   all.sort((a, b) => (ord[a[0].stufe] ?? 99) - (ord[b[0].stufe] ?? 99) || a[0].titel.localeCompare(b[0].titel, 'de'));
   const draw = () => { const L = all.filter(([r]) => (!F.st || r.stufe === F.st) && (!F.fh || r.org === F.fh));
     const cSt = AN_ST.map(([k, c]) => [k, c, all.filter(([r]) => r.stufe === k && (!F.fh || r.org === F.fh)).length]).filter((x) => x[2] || x[0] === F.st), cF = {}; all.forEach(([r]) => { if (!F.st || r.stufe === F.st) cF[r.org] = (cF[r.org] || 0) + 1; }); if (F.fh) cF[F.fh] ??= 0;
-    body.innerHTML = `<p class="eyebrow">Studienangebot · im Thema</p><h2 id="drawer-h">${esc([F.fh && anKurz(F.fh), F.st, name].filter(Boolean).join(' · '))}</h2>
-      <div class="pd-k sp-keep"><span><b>${fmt(L.length)}</b>${F.st || F.fh ? `von ${fmt(all.length)} Angeboten` : 'Angebote'}</span><a class="pd-prof sp-go" href="#/angebote/${esc(F.fh || '-')}/${esc(id)}">Im Katalog öffnen →</a></div>
+    body.innerHTML = `<p class="eyebrow">Studienangebot · ${fbk ? 'im Fachbereich' : id ? 'im Thema' : 'nach Stufe'}</p><h2 id="drawer-h">${esc([F.fh && anKurz(F.fh), F.st, name].filter(Boolean).join(' · ') || (F.uh ? 'Universitäre Hochschulen' : 'Fachhochschulen'))}</h2>
+      <div class="pd-k sp-keep"><span><b>${fmt(L.length)}</b>${F.st || F.fh ? `von ${fmt(F.fh && F.st ? all.filter(([r]) => r.org === F.fh).length : all.length)} Angeboten${F.fh && F.st ? ` der ${esc(anKurz(F.fh))}` : ''}` : 'Angebote'}</span>${F.apply && !fbk && !F.uh ? '<button type="button" class="pd-prof an-flt">In der Liste filtern ↓</button>' : F.uh ? '' : `<a class="pd-prof sp-go" href="#/angebote/${esc(F.fh || '-')}${id ? `/${esc(id)}` : ''}">Im Katalog öffnen →</a>`}</div>
       <h3 class="an-h3">Stufe</h3><div class="tkq-f">${cSt.map(([k, c, n]) => `<button type="button" data-st="${esc(k)}" aria-pressed="${F.st === k}"><i class="tk-dot" style="background:${c}"></i>${esc(k)}<em>${fmt(n)}</em></button>`).join('')}</div>
       <h3 class="an-h3">Hochschulen</h3><div class="tkq-f">${Object.entries(cF).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<button type="button" data-f="${esc(k)}" aria-pressed="${F.fh === k}" title="${esc(anKurz(k))}: ${fmt(n)}">${signetImg(`org:${k}`, 30) || esc(anKurz(k))}<em>${fmt(n)}</em></button>`).join('')}</div>
-      <h3 class="an-h3">Angebote (${fmt(L.length)})</h3><ul class="an-pl">${L.map(([r, i]) => `<li data-i="${i}" tabindex="0" role="button"><span class="an-st" style="background:${AN_COL[r.stufe] || '#c3cad1'}">${esc(r.stufe)}</span><span><b>${esc(r.titel)}</b><small>${esc([anKurz(r.org), D.deps[r.dep] ? D.deps[r.dep].replace(/^(Departement|Dipartimento|Département)\s+/, '') : '', r.ort].filter(Boolean).join(' · '))}</small></span></li>`).join('')}</ul>
+      <h3 class="an-h3">Angebote (${fmt(L.length)})</h3><ul class="an-pl">${L.slice(0, F.n).map(([r, i]) => `<li data-i="${i}" tabindex="0" role="button"><span class="an-st" style="background:${AN_COL[r.stufe] || '#c3cad1'}">${esc(r.stufe)}</span><span><b>${esc(r.titel)}</b><small>${esc([anKurz(r.org), D.deps[r.dep] ? D.deps[r.dep].replace(/^(Departement|Dipartimento|Département)\s+/, '') : '', r.ort].filter(Boolean).join(' · '))}</small></span></li>`).join('')}</ul>${L.length > F.n ? `<button type="button" class="btn an-more">weitere zeigen (${fmt(L.length - F.n)} übrig)</button>` : ''}
       <p class="srcline">Quelle: studyprogrammes.ch (swissuniversities) und berufsberatung.ch (SDBB); Zuordnung zu Themen über die Ontologie (ADR-014).</p>`;
-    body.querySelectorAll('.tkq-f button').forEach((b) => (b.onclick = () => { const k = b.dataset.st ? 'st' : 'fh', v = b.dataset.st || b.dataset.f; F[k] = F[k] === v ? '' : v; draw(); }));
+    body.querySelectorAll('.tkq-f button').forEach((b) => (b.onclick = () => { const k = b.dataset.st ? 'st' : 'fh', v = b.dataset.st || b.dataset.f; F[k] = F[k] === v ? '' : v; F.n = 150; draw(); }));
+    { const m = $('.an-more', body), g = $('.an-flt', body); if (m) m.onclick = () => { F.n += 300; draw(); }; if (g) g.onclick = () => F.apply({ org: F.fh, stufe: F.st, grp: '', feld: D.themenfelder[id] ? id : '', th: D.themen[id] ? id : '' }); }
     body.querySelectorAll('.an-pl li[data-i]').forEach((li) => { const go = () => { body.querySelectorAll('.an-pl li.sel').forEach((y) => y.classList.remove('sel')); li.classList.add('sel'); anOpen(D, D.rows[+li.dataset.i], li); }; li.onclick = go; li.onkeydown = (e) => { if (e.key === 'Enter') go(); }; }); };
   draw();
 }
@@ -4978,9 +4979,9 @@ async function pageAngebote(a, b2) {
   const fb0 = b2 && b2.startsWith('fb:') ? b2.slice(3) : ''; if (fb0) b2 = GS.th;
   const S = { fb: fb0, org: a && a !== '-' ? a : '', th: b2 && !b2.startsWith('kompass-') ? b2 : '', feld: b2 && b2.startsWith('kompass-') ? b2 : '', stufe: '', grp: '', spr: '', form: '', zeit: '', q: '', n: 40, uh: false };
   const SRCL = `Quellen: swissuniversities (studyprogrammes.ch) und SDBB (berufsberatung.ch) · Katalog vom ${esc((D.stand || '').split('-').reverse().join('.'))}`;
-  card($('#an-c1'), { title: 'Angebot je Hochschule', sub: 'Studiengänge, Weiterbildungen und Kurse nach Stufe. Hover zeigt die Departemente, Klick öffnet das Seitenfenster unten.', kz: ['K-ANG-01'], src: ['studyprogrammes', 'sdbb-weiterbildung'], srcline: SRCL,
+  card($('#an-c1'), { title: 'Angebot je Hochschule', sub: 'Studiengänge, Weiterbildungen und Kurse nach Stufe. Klick auf eine Farbe zeigt die Angebote dieser Stufe, Klick auf die Hochschule das ganze Angebot.', kz: ['K-ANG-01'], src: ['studyprogrammes', 'sdbb-weiterbildung'], srcline: SRCL,
     draw: (b) => anByOrg(b, D, S, apply), table: () => { const O = anOrgs(R, S.uh); return tableHtml(['Hochschule', ...AN_ST.map((x) => x[0]), 'Total'], O.map(([f, L]) => [anKurz(f), ...AN_ST.map(([k]) => L.filter((r) => r.stufe === k).length), L.length])); } });
-  card($('#an-c1b'), { title: 'Angebot je Fachbereich', sub: 'Fachbereiche des BFS, wie bei Studierenden und Finanzen. Zuordnung über das Departement, sonst über die Themen des Angebots. Klick öffnet das Seitenfenster.', kz: ['K-ANG-01'], src: ['studyprogrammes', 'sdbb-weiterbildung'], srcline: SRCL,
+  card($('#an-c1b'), { title: 'Angebot je Fachbereich', sub: 'Fachbereiche des BFS, wie bei Studierenden und Finanzen. Zuordnung über das Departement, sonst über die Themen des Angebots. Klick auf eine Farbe zeigt die Angebote dieser Stufe, sonst den ganzen Fachbereich.', kz: ['K-ANG-01'], src: ['studyprogrammes', 'sdbb-weiterbildung'], srcline: SRCL,
     draw: (b) => anFbBars(b, D, S, apply), table: () => tableHtml(['Fachbereich', ...AN_ST.map((x) => x[0]), 'Total'], anFbs(D).map(([k]) => { const L = FH.filter((r) => r.fb === k); return [fbLabel(k), ...AN_ST.map(([st]) => L.filter((r) => r.stufe === st).length), L.length]; })) });
   card($('#an-c2'), { title: 'Wo wird welches Themenfeld gelehrt?', sub: 'Angebote je Themenfeld und Fachhochschule. Farbe = Anteil am Angebot der Hochschule (Spalte), so werden Schwerpunkte sichtbar. Klick auf eine Zelle öffnet das Seitenfenster.', kz: ['K-ANG-02'], src: ['studyprogrammes', 'sdbb-weiterbildung'], srcline: `${SRCL} · Themen: Ontologie (ADR-014)`,
     draw: (b) => anMatrix(b, D, S, apply), table: () => { const O = anOrgs(FH, false).slice(0, 12); return tableHtml(['Themenfeld', ...O.map(([f]) => anKurz(f))], Object.entries(D.themenfelder).map(([k, l]) => [l, ...O.map(([, L]) => L.filter((r) => r.felder.includes(k)).length)])); } });
@@ -4997,7 +4998,7 @@ function anFbBars(b, D, S, apply) {
   const none = FH.filter((r) => !r.fb), multi = none.filter((r) => r.fbk?.length > 1).length;
   b.innerHTML = `<div class="an-bars an-fbb">${G.map(([k, n]) => { const L = FH.filter((r) => r.fb === k);
     return `<button type="button" class="an-br an-fbr" data-fb="${esc(k)}"><span class="an-bl">${fbIcon(k, 18)}<span>${esc(fbLabel(k))}</span></span>
-      <span class="an-bt" style="width:${(100 * n / mx).toFixed(1)}%">${AN_ST.map(([st, col]) => { const v = L.filter((r) => r.stufe === st).length; return v ? `<i style="flex:${v};background:${col}"></i>` : ''; }).join('')}</span><em>${fmt(n)}</em></button>`; }).join('')}</div>
+      <span class="an-bt" style="width:${(100 * n / mx).toFixed(1)}%">${AN_ST.map(([st, col]) => { const v = L.filter((r) => r.stufe === st).length; return v ? `<i data-st="${esc(st)}" style="flex:${v};background:${col}"></i>` : ''; }).join('')}</span><em>${fmt(n)}</em></button>`; }).join('')}</div>
     <p class="tk-note">${fmt(FH.length - none.length)} von ${fmt(FH.length)} Angeboten (${fmt(100 * (FH.length - none.length) / Math.max(1, FH.length))} %) einem Fachbereich zugeordnet; ${fmt(multi)} passen zu mehreren, ${fmt(none.length - multi)} ohne Hinweis (meist Kurse ohne Departement). Farben = Stufe wie oben.</p>`;
   b.addEventListener('mousemove', (e) => { const r = e.target.closest('.an-fbr'); if (!r) { tip.hidden = true; return; } const k = r.dataset.fb, L = FH.filter((x) => x.fb === k);
     const fh = {}; L.forEach((x) => { fh[x.org] = (fh[x.org] || 0) + 1; }); const fl = Object.entries(fh).sort((a, c) => c[1] - a[1]).slice(0, 6), fmx = fl[0]?.[1] || 1;
@@ -5006,10 +5007,12 @@ function anFbBars(b, D, S, apply) {
     showTip(`<div class="tk-tip"><div class="tk-tip-h">${fbIcon(k, 22)}<span><b>${esc(fbLabel(k))}</b></span><em>${fmt(L.length)}</em></div>
       <span class="tk-tip-bar">${sc.map(([, col, n]) => `<i style="flex:${n};background:${col}"></i>`).join('')}</span><div class="tk-tip-lg">${sc.map(([st, col, n]) => `<span><i style="background:${col}"></i>${esc(st)} <b>${fmt(n)}</b></span>`).join('')}</div>
       <div class="tk-tip-t">Fachhochschulen</div>${fl.map(([f, n]) => `<div class="tk-tip-sp"><span>${esc(anKurz(f))}</span><i><b style="width:${(100 * n / fmx).toFixed(0)}%"></b></i><em>${fmt(n)}</em></div>`).join('')}
-      <div class="tk-tip-s" style="margin-top:6px">Zuordnung: ${Object.entries(rg).sort((a, c) => c[1] - a[1]).map(([k2, n]) => `${esc(AN_FBR[k2] || k2)} ${fmt(n)}`).join(' · ')}</div></div>`, e); });
+      <div class="tk-tip-s" style="margin-top:6px">Zuordnung: ${Object.entries(rg).sort((a, c) => c[1] - a[1]).map(([k2, n]) => `${esc(AN_FBR[k2] || k2)} ${fmt(n)}`).join(' · ')}</div>${anSegHint(e, L, fbLabel(k))}</div>`, e); });
   b.addEventListener('mouseleave', () => { tip.hidden = true; });
-  b.addEventListener('click', (e) => { const r = e.target.closest('.an-fbr'); if (!r) return; tip.hidden = true; b.querySelectorAll('.an-fbr.on').forEach((x) => x.classList.remove('on')); r.classList.add('on'); anFbOpen(D, r.dataset.fb, apply, r); });
+  b.addEventListener('click', (e) => { const r = e.target.closest('.an-fbr'); if (!r) return; tip.hidden = true; b.querySelectorAll('.an-fbr.on').forEach((x) => x.classList.remove('on')); r.classList.add('on'); const st = e.target.closest('[data-st]')?.dataset.st; if (st) anThOpen(`fb:${r.dataset.fb}`, { st, apply }, r); else anFbOpen(D, r.dataset.fb, apply, r); });
 }
+// what a click does under the pointer: a colour segment opens the offers of that stage, the rest of the row the whole card
+const anSegHint = (e, L, wer) => { const st = e.target.closest('[data-st]')?.dataset.st; return `<div class="an-seg">Klick: ${st ? `<i style="background:${AN_COL[st]}"></i><b>${fmt(L.filter((x) => x.stufe === st).length)} × ${esc(st)}</b> · ${esc(wer)}` : `alle Angebote · ${esc(wer)}`}</div>`; };
 // side panel of a Fachbereich in the offer: stages, FH, topics fields, offers
 function anFbOpen(D, k, apply, from) {
   const d = drawer(), body = $('.dbody', d); d._from = from;
@@ -5023,13 +5026,14 @@ function anFbOpen(D, k, apply, from) {
     <div class="pd-k"><span><b>${fmt(L.length)}</b>Angebote</span><span><b>${fmt(100 * L.length / all)} %</b>des FH-Angebots</span><span><b>${fh.length}</b>Fachhochschulen</span></div>
     <div class="pd-go"><button type="button" class="btn an-flt">In der Liste filtern ↓</button><a class="btn" href="#/thema/${esc(k)}">Fachbereich: Studierende und Finanzen →</a></div>
     <h3 class="an-h3">Nach Stufe</h3><span class="tk-tip-bar" style="height:10px">${c.map(([, col, v]) => `<i style="flex:${v};background:${col}"></i>`).join('')}</span>
-    <div class="tk-tip-lg" style="margin:6px 0 4px">${c.map(([st, col, v]) => `<span><i style="background:${col}"></i>${esc(st)} <b>${fmt(v)}</b></span>`).join('')}</div>
+    <div class="tk-tip-lg" style="margin:6px 0 4px">${c.map(([st, col, v]) => `<button type="button" class="tka-st" data-st="${esc(st)}"><i style="background:${col}"></i>${esc(st)} <b>${fmt(v)}</b></button>`).join('')}</div>
     <h3 class="an-h3">Fachhochschulen</h3><div class="an-pb">${bars(fh, (f) => `<a href="#/org/${esc(f)}">${signetImg(`org:${f}`, 24) || ''} ${esc(anKurz(f))}</a>`, 12)}</div>
     ${fe.length ? `<h3 class="an-h3">Themenfelder</h3><div class="an-pb">${bars(fe, (x) => `<a href="#/themenkarte/${esc(x)}">${esc(D.themenfelder[x] || x)}</a>`, 6)}</div>` : ''}
     <h3 class="an-h3">Angebote (${fmt(L.length)})</h3>
     <ul class="an-pl">${rows.map(([r, i]) => `<li data-i="${i}" tabindex="0" role="button"><span class="an-st" style="background:${AN_COL[r.stufe] || '#c3cad1'}">${esc(r.stufe)}</span><span><b>${esc(r.titel)}</b><small>${esc([anKurz(r.org), D.deps[r.dep] ? D.deps[r.dep].replace(/^(Departement|Dipartimento|Département)\s+/, '') : '', r.ort].filter(Boolean).join(' · '))}</small></span></li>`).join('')}</ul>
     <p class="srcline">Quelle: studyprogrammes.ch (swissuniversities) und berufsberatung.ch (SDBB). Fachbereich nach BFS; Zuordnung ${rg.map(([x, v]) => `${esc(AN_FBR[x] || x)} ${fmt(v)}`).join(' · ')} (Regeln R-ANG-03 bis R-ANG-06).</p>`;
   d.hidden = false; $('#drawer-bg').hidden = false; d.scrollTop = 0;
+  body.querySelectorAll('.tka-st').forEach((x) => (x.onclick = () => anThOpen(`fb:${k}`, { st: x.dataset.st, apply }, x)));
   $('.an-flt', body).onclick = () => { apply({ fb: k }); document.getElementById('an-c3')?.scrollIntoView({ behavior: 'smooth' }); };
   body.querySelectorAll('.an-pl li[data-i]').forEach((li) => { const go = () => { body.querySelectorAll('.an-pl li.sel').forEach((y) => y.classList.remove('sel')); li.classList.add('sel'); anOpen(D, D.rows[+li.dataset.i], li); };
     li.onclick = go; li.onkeydown = (e) => { if (e.key === 'Enter') go(); }; });
@@ -5056,14 +5060,15 @@ function anByOrg(b, D, S, apply) {
   const draw = () => {
     const O = anOrgs(D.rows, S.uh), mx = Math.max(1, ...O.map(([, L]) => L.length));
     b.innerHTML = `<div class="an-top"><div class="seg" role="group" aria-label="Hochschultyp"><button type="button" data-uh="0" aria-pressed="${!S.uh}">Fachhochschulen</button><button type="button" data-uh="1" aria-pressed="${S.uh}">Universitäre Hochschulen</button></div>
-      <div class="an-lg">${AN_ST.map(([k, c]) => `<span><i style="background:${c}"></i>${esc(k)}</span>`).join('')}</div></div>
+      <div class="an-lg">${AN_ST.filter(([k]) => O.some(([, L]) => L.some((r) => r.stufe === k))).map(([k, c]) => `<button type="button" class="tka-st" data-lg="${esc(k)}"><i style="background:${c}"></i>${esc(k)}</button>`).join('')}</div></div>
       <div class="an-bars">${O.map(([f, L]) => { const c = Object.fromEntries(AN_ST.map(([k]) => [k, L.filter((r) => r.stufe === k).length]));
         return `<button type="button" class="an-br${S.org === f ? ' on' : ''}" data-f="${f}"><span class="an-bn">${signetImg(`org:${f}`, 40) || ''}<b>${esc(anKurz(f))}</b></span>
-          <span class="an-bt" style="width:${(100 * L.length / mx).toFixed(1)}%">${AN_ST.map(([k, col]) => (c[k] ? `<i style="flex:${c[k]};background:${col}"></i>` : '')).join('')}</span><em>${fmt(L.length)}</em></button>`; }).join('')}</div>`;
+          <span class="an-bt" style="width:${(100 * L.length / mx).toFixed(1)}%">${AN_ST.map(([k, col]) => (c[k] ? `<i data-st="${esc(k)}" style="flex:${c[k]};background:${col}"></i>` : '')).join('')}</span><em>${fmt(L.length)}</em></button>`; }).join('')}</div>`;
   };
   draw();
   b.addEventListener('click', (e) => { const u = e.target.closest('[data-uh]'); if (u) { S.uh = u.dataset.uh === '1'; draw(); return; }
-    const r = e.target.closest('.an-br'); if (r) { tip.hidden = true; anOrgOpen(D, r.dataset.f, apply, r); } });
+    const g = e.target.closest('[data-lg]'); if (g) { anThOpen('', { st: g.dataset.lg, uh: S.uh, apply }, g); return; }
+    const r = e.target.closest('.an-br'), st = e.target.closest('[data-st]')?.dataset.st; if (r) { tip.hidden = true; if (st) anThOpen('', { st, fh: r.dataset.f, uh: S.uh, apply }, r); else anOrgOpen(D, r.dataset.f, apply, r); } });
   b.addEventListener('mousemove', (e) => { const r = e.target.closest('.an-br'); if (!r) { tip.hidden = true; return; }
     const L = D.rows.filter((x) => x.org === r.dataset.f), dep = {}; L.forEach((x) => { if (x.dep) dep[x.dep] = (dep[x.dep] || 0) + 1; });
     const dl = Object.entries(dep).sort((x, y) => y[1] - x[1]).slice(0, 7), dmx = Math.max(1, ...dl.map((x) => x[1]));
@@ -5072,7 +5077,7 @@ function anByOrg(b, D, S, apply) {
       <span class="tk-tip-bar">${c.map(([, col, n]) => `<i style="flex:${n};background:${col}"></i>`).join('')}</span>
       <div class="tk-tip-lg">${c.map(([k, col, n]) => `<span><i style="background:${col}"></i>${esc(k)} <b>${fmt(n)}</b></span>`).join('')}</div>
       ${dl.length ? `<div class="tk-tip-t">Departemente</div>${dl.map(([k, n]) => `<div class="tk-tip-sp"><span>${esc(D.deps[k] || k)}</span><i><b style="width:${(100 * n / dmx).toFixed(0)}%"></b></i><em>${fmt(n)}</em></div>`).join('')}` : ''}
-      ${L.length - L.filter((x) => x.dep).length ? `<div class="tk-tip-s">${fmt(L.length - L.filter((x) => x.dep).length)} ohne Departement</div>` : ''}</div>`, e); });
+      ${L.length - L.filter((x) => x.dep).length ? `<div class="tk-tip-s">${fmt(L.length - L.filter((x) => x.dep).length)} ohne Departement</div>` : ''}${anSegHint(e, L, anKurz(r.dataset.f))}</div>`, e); });
   b.addEventListener('mouseleave', () => { tip.hidden = true; });
 }
 // side panel for one university (UC-ST-01, M-11): levels, departments, subject areas, all offers; a click on an offer
@@ -5096,7 +5101,7 @@ function anOrgOpen(D, f, apply, from, ctx) {
     <div class="pd-k"><span><b>${fmt(n)}</b>Angebote</span><span><b>${fmt(100 * n / allF)} %</b>des Angebots der FH</span><span><b>${fmt(100 * n / allK)} %</b>aller Angebote im Feld</span></div>
     <div class="pd-go"><button type="button" class="btn an-flt">In der Liste filtern ↓</button><a class="btn" href="#/themenkarte/${esc(ctx.feld)}">Themenfeld →</a>${org ? `<a class="btn" href="#/org/${short(`org:${f}`)}">Hochschulseite →</a>` : ''}</div>
     <h3 class="an-h3">Nach Stufe</h3><span class="tk-tip-bar" style="height:10px">${c.map(([, col, v]) => `<i style="flex:${v};background:${col}"></i>`).join('')}</span>
-    <div class="tk-tip-lg" style="margin:6px 0 4px">${c.map(([k, col, v]) => `<span><i style="background:${col}"></i>${esc(k)} <b>${fmt(v)}</b></span>`).join('')}</div>
+    <div class="tk-tip-lg" style="margin:6px 0 4px">${c.map(([k, col, v]) => `<button type="button" class="tka-st" data-st="${esc(k)}"><i style="background:${col}"></i>${esc(k)} <b>${fmt(v)}</b></button>`).join('')}</div>
     ${thm.length ? `<h3 class="an-h3">Themen im Feld</h3><div class="an-pb">${(() => { const mx = Math.max(1, ...thm.map((x) => x[1])); return thm.slice(0, 8).map(([t, v]) => `<div class="tk-tip-sp"><span><a href="#/themenkarte/${esc(t)}">${esc(D.themen[t][0])}</a></span><i><b style="width:${(100 * v / mx).toFixed(0)}%"></b></i><em>${fmt(v)}</em></div>`).join(''); })()}</div>` : ''}
     ${dep.length ? `<h3 class="an-h3">Departemente</h3><div class="an-pb" data-uf="${esc(f)}">${bars(dep, (k) => `<button type="button" class="pv-u" data-lv="dep" data-v="${esc(D.deps[k] || k)}">${esc((D.deps[k] || k).replace(/^(Departement|Dipartimento|Département)\s+/, ''))}</button>`)}</div>` : ''}
     <h3 class="an-h3">Angebote (${fmt(n)})</h3>
@@ -5107,13 +5112,14 @@ function anOrgOpen(D, f, apply, from, ctx) {
     <div class="pd-k"><span><b>${fmt(n)}</b>Angebote</span><span><b>${fmt(c.filter(([k]) => AN_ST.find((x) => x[0] === k)?.[2] === 'S').reduce((a, x) => a + x[2], 0))}</b>Studium</span><span><b>${fmt(c.filter(([k]) => AN_ST.find((x) => x[0] === k)?.[2] === 'W').reduce((a, x) => a + x[2], 0))}</b>Weiterbildung</span><span><b>${fmt(dep.length)}</b>Departemente</span></div>
     <div class="pd-go"><button type="button" class="btn an-flt">In der Liste filtern ↓</button>${org ? `<a class="btn" href="#/org/${short(`org:${f}`)}">Hochschulseite →</a>` : ''}</div>
     <h3 class="an-h3">Nach Stufe</h3><span class="tk-tip-bar" style="height:10px">${c.map(([, col, v]) => `<i style="flex:${v};background:${col}"></i>`).join('')}</span>
-    <div class="tk-tip-lg" style="margin:6px 0 4px">${c.map(([k, col, v]) => `<span><i style="background:${col}"></i>${esc(k)} <b>${fmt(v)}</b></span>`).join('')}</div>
+    <div class="tk-tip-lg" style="margin:6px 0 4px">${c.map(([k, col, v]) => `<button type="button" class="tka-st" data-st="${esc(k)}"><i style="background:${col}"></i>${esc(k)} <b>${fmt(v)}</b></button>`).join('')}</div>
     ${dep.length ? `<h3 class="an-h3">Departemente</h3><div class="an-pb" data-uf="${esc(f)}">${bars(dep, (k) => `<button type="button" class="pv-u" data-lv="dep" data-v="${esc(D.deps[k] || k)}">${esc((D.deps[k] || k).replace(/^(Departement|Dipartimento|Département)\s+/, ''))}</button>`)}</div>` : ''}
     ${fe.length ? `<h3 class="an-h3">Themenfelder</h3><div class="an-pb">${bars(fe, (k) => `<a href="#/themenkarte/${esc(k)}">${esc(D.themenfelder[k] || k)}</a>`, 6)}</div>` : ''}
     <p class="small muted" style="margin:8px 0 0">${esc([sp.length ? `Sprachen: ${sp.map(([k, v]) => `${(AN_LANG[k] || k)} ${fmt(v)}`).join(', ')}` : '', orte.length ? `Orte: ${orte.slice(0, 5).map(([k]) => k).join(', ')}${orte.length > 5 ? ' …' : ''}` : ''].filter(Boolean).join(' · '))}</p>
     <h3 class="an-h3">Alle Angebote (${fmt(n)})</h3>
     <ul class="an-pl">${rows.map(([r, i]) => `<li data-i="${i}" tabindex="0" role="button"><span class="an-st" style="background:${AN_COL[r.stufe] || '#c3cad1'}">${esc(r.stufe)}</span><span><b>${esc(r.titel)}</b><small>${esc([D.deps[r.dep] ? D.deps[r.dep].replace(/^(Departement|Dipartimento|Département)\s+/, '') : '', r.ort, r.spr.map((x) => x.toUpperCase()).join('/')].filter(Boolean).join(' · '))}</small></span></li>`).join('')}</ul>
     <p class="srcline">Quelle: <a href="https://www.studyprogrammes.ch" target="_blank" rel="noopener">studyprogrammes.ch</a> (swissuniversities) und <a href="https://www.berufsberatung.ch" target="_blank" rel="noopener">berufsberatung.ch</a> (SDBB), Stand siehe Methode; Zuordnung zu Departement und Thema abgeleitet.</p>`;
+  body.querySelectorAll('.tka-st').forEach((x) => (x.onclick = () => anThOpen(ctx?.feld || '', { st: x.dataset.st, fh: f, uh: !org || !!L[0]?.[0].uh, apply }, x)));
   $('.an-flt', body).onclick = () => { apply(ctx?.feld ? { org: f, feld: ctx.feld, th: '' } : { org: f }); document.getElementById('an-c3')?.scrollIntoView({ behavior: 'smooth' }); };
   body.querySelectorAll('.an-pl li[data-i]').forEach((li) => { const go = () => { body.querySelectorAll('.an-pl li.sel').forEach((y) => y.classList.remove('sel')); li.classList.add('sel'); anOpen(D, D.rows[+li.dataset.i], li); };
     li.onclick = go; li.onkeydown = (e) => { if (e.key === 'Enter') go(); }; });
