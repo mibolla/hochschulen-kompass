@@ -1971,19 +1971,25 @@ const pxHasProf = (P, f) => (PXPROF[f] ??= P.some((x) => x.fh === f && x.prof));
 const pxCur = (P, f, ps) => (pxHasProf(P, f) ? ps.filter((x) => x.prof) : ps);
 const pxCurLb = (P, f) => (pxHasProf(P, f) ? 'mit Profil (aktuell)' : 'aus Projektdaten (kein Profilverzeichnis)');
 // hover card of an organisational unit (FH, Departement, Institut, Kompetenzzentrum) from the person index
+let PUT = null; const putLoad = () => (PUT ? Promise.resolve() : Promise.all([ethLoad(), gsTopics()]).then(([E, T]) => { PUT = [E, Object.fromEntries(T.nodes.map((n) => [n.id, n]))]; }).catch(() => {}));
+// five largest topics of the unit (K-ORG-08; the side card shows eight)
+const puTh = (f, lv, v) => { const L = (PUT?.[0][f]?.[lv]?.[v]?.[0] || []).filter((t) => PUT[1][t[0]]).slice(0, 5), mx = L[0]?.[1] || 1;
+  return L.length ? `<div class="puc-t">Wichtigste Themen</div>${L.map(([id, p]) => `<div class="puc-b th"><span>${esc(PUT[1][id].l)}</span><i><em style="width:${(100 * p / mx).toFixed(0)}%"></em></i><b>${fmt(p, mx < 10 ? 1 : 0)} %</b></div>`).join('')}` : ''; };
 function puCard(P, f, lv, v) {
   const all = P.filter((x) => x.fh === f && (lv === 'fh' || (lv === 'dep' ? x.dep === v : lv === 'inst' ? x.inst === v : x.cc === v))), ps = pxCur(P, f, all), hp = pxHasProf(P, f);
   const one = ps[0] || {}, path = lv === 'inst' ? [one.dep] : lv === 'cc' ? [one.dep, one.inst] : lv === 'dep' ? [PFHN[f]] : [];
   const sub = lv === 'fh' ? 'dep' : lv === 'dep' ? 'inst' : lv === 'inst' ? 'cc' : null, cnt = {};
-  ps.forEach((x) => { const k = sub ? x[sub] : x.name; if (k) cnt[k] = (cnt[k] || 0) + (sub ? 1 : x.n); });
-  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 5), mx = top[0]?.[1] || 1;
+  const zaehl = (L) => L.forEach((x) => { const k = sub ? x[sub] : x.name; if (k) cnt[k] = (cnt[k] || 0) + (sub ? 1 : x.n); });
+  zaehl(ps); const nurPrj = sub && !Object.keys(cnt).length; if (nurPrj) zaehl(all); // sub-units known only from project data
+  const nSub = Object.keys(cnt).length, top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 5), mx = top[0]?.[1] || 1;
   const cm = {}; ps.forEach((x) => { const c = x.campus && !/ %|mehrere/.test(x.campus) ? x.campus : ''; cm[c] = (cm[c] || 0) + 1; });
   const cs = Object.entries(cm).filter((z) => z[0]).sort((a, b) => b[1] - a[1]), CP = ['#1f5fa8', '#c2410c', '#14683a', '#7c3aed', '#64748b'];
   const lb = { fh: 'Fachhochschule', dep: 'Departement', inst: 'Institut', cc: 'Kompetenzzentrum' }[lv];
   return `<div class="puc-h"><span class="puc-ic">${pkIc(lv)}</span><div><small>${lb}</small><b>${esc(lv === 'fh' ? orgById(`org:${f}`)?.name || PFHN[f] : v)}</b>${path.filter(Boolean).length ? `<span>${path.filter(Boolean).map(esc).join(' › ')}</span>` : ''}</div></div>
     <div class="puc-k"><div><b>${fmt(ps.length)}</b><span>Personen ${hp ? 'mit Profil' : '(Projektdaten)'}</span></div><div><b>${hp ? fmt(all.length - ps.length) : '–'}</b><span>${hp ? 'nur aus Projekten (früher)' : 'kein Profilverzeichnis'}</span></div><div><b>${fmt(all.reduce((a, x) => a + x.n, 0))}</b><span>Projekt­beteiligungen seit 2000</span></div></div>
     ${cs.length ? `<div class="puc-t">Campus</div><span class="pkc-bar">${cs.slice(0, 5).map(([c, n], k) => `<i style="flex:${n};background:${CP[k]}"></i>`).join('')}${cm[''] ? `<i style="flex:${cm['']};background:#e6eaee"></i>` : ''}</span><span class="pkc-lg">${cs.slice(0, 3).map(([c, n], k) => `<span><i style="background:${CP[k]}"></i>${esc(c)} ${n}</span>`).join('')}</span>` : ''}
-    ${top.length ? `<div class="puc-t">${sub ? { dep: 'Departemente', inst: 'Institute', cc: 'Kompetenzzentren' }[sub] + ` · Personen ${hp ? 'mit Profil' : ''}` : 'Personen mit den meisten Projekten'}</div>${top.map(([k, n]) => `<div class="puc-b"><span>${esc(sub && sub !== 'dep' ? uKurz(top.map((x) => x[0]))[k] : k)}</span><i><em style="width:${(100 * n / mx).toFixed(0)}%"></em></i><b>${n}</b></div>`).join('')}` : ''}
+    ${puTh(f, lv, lv === 'fh' ? f : v)}
+    ${top.length ? `<div class="puc-t">${sub ? { dep: 'Departemente', inst: 'Institute', cc: 'Kompetenzzentren' }[sub] + ` · Personen ${nurPrj ? 'aus Projektdaten' : hp ? 'mit Profil' : ''}` : 'Personen mit den meisten Projekten'}</div>${top.map(([k, n]) => `<div class="puc-b"><span>${esc(sub && sub !== 'dep' ? uKurz(top.map((x) => x[0]))[k] : k)}</span><i><em style="width:${(100 * n / mx).toFixed(0)}%"></em></i><b>${n}</b></div>`).join('')}${sub && nSub > 5 ? `<div class="puc-m">und ${nSub - 5} weitere</div>` : ''}` : ''}
     <div class="puc-go">Klick: ${lv === 'fh' ? 'Hochschule' : { dep: 'Departement', inst: 'Institut', cc: 'Kompetenzzentrum' }[lv]} im Seitenfenster →</div>`;
 }
 
@@ -2044,9 +2050,9 @@ async function unitDrawer(f, lv, v, from) {
     if (C.size) { const [k] = [...C].sort((a, c) => c[1] - a[1])[0]; return (b._ur = k.split('\u0001')); }
     return (b._ur = [lv0 === 'auto' ? 'inst' : lv0, v]); };
   const lvOf = (b, f) => uRes(b, f)[0], vOf = (b, f) => uRes(b, f)[1];
-  document.addEventListener('mouseover', async (e) => { const b = e.target.closest?.(SEL); if (!b) return; clearTimeout(uT); const f = fOf(b); if (!f) return; await pxLoad();
+  document.addEventListener('mouseover', async (e) => { const b = e.target.closest?.(SEL); if (!b) return; clearTimeout(uT); const f = fOf(b); if (!f) return; await Promise.all([pxLoad(), putLoad()]); if (!b.matches(':hover')) return; clearTimeout(uT);
     uT = setTimeout(() => { const ub = PUC(); ub.innerHTML = puCard(PX.P, f, lvOf(b, f), vOf(b, f)); ub.hidden = false; const r = b.getBoundingClientRect();
-      ub.style.left = `${Math.min(Math.max(8, r.left), innerWidth - ub.offsetWidth - 8)}px`; ub.style.top = `${r.bottom + ub.offsetHeight + 8 > innerHeight ? Math.max(8, r.top - ub.offsetHeight - 8) : r.bottom + 8}px`; ub.classList.add('in'); }, 180); });
+      pucPos(ub, r); ub.classList.add('in'); }, 180); });
   document.addEventListener('mouseout', (e) => { const b = e.target.closest?.(SEL); if (b && !b.contains(e.relatedTarget)) { clearTimeout(uT); PUC().hidden = true; PUC().classList.remove('in'); } });
   document.addEventListener('click', async (e) => { const b = e.target.closest?.(SEL); if (!b) return; const f = fOf(b); if (!f) return; e.preventDefault(); clearTimeout(uT); PUC().hidden = true;
     if (b.dataset.lv === 'fh') { fhDrawer(`org:${f}`, b); return; } await pxLoad(); unitDrawer(f, lvOf(b, f), vOf(b, f), b); });
@@ -2136,11 +2142,11 @@ async function pagePersons(fh, key) {
     c.querySelectorAll('.hl').forEach((x) => x.classList.remove('hl')); if (t) c.querySelectorAll(`.pv-sq[data-p="${t.dataset.p}"], .pv-l li[data-p="${t.dataset.p}"]`).forEach((x) => x.classList.add('hl')); });
   // unit card on hover, click: FH page or the unit opened in the tree below
   const ub = PUC();
-  const unitCard = (f, lv, v) => puCard(P, f, lv, v);
+  putLoad(); const unitCard = (f, lv, v) => puCard(P, f, lv, v);
   let uT = null;
   $('#ps-card').addEventListener('mouseover', (e) => { const b = e.target.closest('.pv-u'); if (!b || !cur) return; clearTimeout(uT);
     uT = setTimeout(() => { ub.innerHTML = unitCard(cur.slice(0, cur.indexOf('|')), b.dataset.lv, b.dataset.v); ub.hidden = false; const r = b.getBoundingClientRect();
-      ub.style.left = `${Math.min(Math.max(8, r.left), innerWidth - ub.offsetWidth - 8)}px`; ub.style.top = `${r.bottom + ub.offsetHeight + 8 > innerHeight ? Math.max(8, r.top - ub.offsetHeight - 8) : r.bottom + 8}px`; ub.classList.add('in'); }, 180); });
+      pucPos(ub, r); ub.classList.add('in'); }, 180); });
   $('#ps-card').addEventListener('mouseout', (e) => { const b = e.target.closest('.pv-u'); if (b && !b.contains(e.relatedTarget)) { clearTimeout(uT); ub.hidden = true; ub.classList.remove('in'); } });
   $('#ps-card').addEventListener('click', (e) => { const b = e.target.closest('.pv-u'); if (!b || !cur) return; ub.hidden = true; const f = cur.slice(0, cur.indexOf('|'));
     if (b.dataset.lv === 'fh') { fhDrawer(`org:${f}`, b); return; }
@@ -4221,6 +4227,9 @@ document.addEventListener('mouseover', (e) => { const t = e.target.closest?.('[t
   t.dataset.tip = esc(t.title).replace(/ · | – /, (m) => `${m}`); t.removeAttribute('title'); }, true);
 
 // unit hover card box (person page)
+// below the link, else above, else beside it: the card never covers the link
+const pucPos = (c, r) => { const w = c.offsetWidth, h = c.offsetHeight, x = Math.min(Math.max(8, r.left), innerWidth - w - 8), un = r.bottom + h + 8 <= innerHeight, ob = r.top - h - 8 >= 0;
+  c.style.left = `${un || ob ? x : r.right + w + 16 <= innerWidth ? r.right + 8 : Math.max(8, r.left - w - 8)}px`; c.style.top = `${un ? r.bottom + 8 : ob ? r.top - h - 8 : Math.max(8, Math.min(r.top - 40, innerHeight - h - 8))}px`; };
 let PUC_ = null; const PUC = () => { if (!PUC_) { PUC_ = document.createElement('div'); PUC_.className = 'pkc puc'; PUC_.hidden = true; document.body.append(PUC_); addEventListener('hashchange', () => { PUC_.hidden = true; }); } return PUC_; };
 
 // project hover card (UC-KO-01): title, year, funder, amount, area, FH, partners; a click opens the project panel
