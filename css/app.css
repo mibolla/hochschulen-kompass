@@ -2220,3 +2220,4 @@ img.signet.uni.hell { background: #1b2a3a; border-radius: 4px; padding: 2px 4px;
 .tk-fb button { min-width: 2px; padding: 0; border: 0; border-radius: 0; cursor: pointer; transition: opacity .12s; } .tk-fb button:first-child { border-radius: 4px 0 0 4px; } .tk-fb button:last-child { border-radius: 0 4px 4px 0; } .tk-fb button:only-child { border-radius: 4px; } .tk-fb button:hover { filter: brightness(1.1); }
 .tk-fu.sel .tk-fb button:not(.on) { opacity: .22; } .tk-fu.sel .tk-fb button:not(.on):hover { opacity: .6; }
 .puc-b span, .sp .un-sub .pv-u span { white-space: normal; text-overflow: clip; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; }
+.pv-th-r { line-height: 1.25; padding: 1px 0; } .ev-th.pv-th { margin-bottom: 6px; } .sp .ev-th .an-h3 { margin-bottom: 2px; line-height: 1.25; } .ev-src { margin: 0 0 3px; line-height: 1.3; }
