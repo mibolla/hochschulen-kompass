@@ -2820,8 +2820,8 @@ function fhDrawer(id, from, partner) {
     ${partner ? `<h3 class="an-h3">Gemeinsam mit ${esc(partner.n.replace(/&amp;/g, '&'))} <span class="sp-n">${fmt(mine.length)}</span></h3>${mine.length > 1 ? '<div class="pd-gg"></div>' : ''}
       <ul class="pd-pl">${mine.map((i) => { const q = PR[i]; return `<li class="pd-pj" data-prj="${i}" tabindex="0" role="button"><span class="pd-y">${esc(q[4] || '–')}</span><div><b>${esc(q[2] || q[0])}</b><span class="pd-m">${q[6] ? `<span>${esc(q[6])}</span>` : ''}${q[5] ? `<span>${chfR(+q[5])}</span>` : ''}</span></div></li>`; }).join('') || '<li class="muted small">Keine gemeinsamen Projekte in den Daten.</li>'}</ul>` : ''}
     ${evTH(short(o.id), 'fh', short(o.id))}
-    <h3 class="an-h3">Studierende</h3>${inner}
-    <p class="srcline">Quellen: BFS (Studierende, Finanzen), ARAMIS · Details und alle Zeitreihen auf der Hochschulseite</p>`;
+    ${isUH(o) ? `<h3 class="an-h3">Projekte seit 2000</h3><dl class="facts2">${[['SNF, mit Beteiligung', META.uh_snf?.[o.id]], ['EU-Programme', META.uh_cordis?.[o.id]], ['ARAMIS (Bund)', META.uh_aramis?.[o.id]]].map(([a, n]) => `<div><dt>${a}</dt><dd>${fmt(n || 0)}</dd></div>`).join('')}</dl>${uhBfsLine(o)}` : `<h3 class="an-h3">Studierende</h3>${inner}`}
+    <p class="srcline">Quellen: ${isUH(o) ? 'SNF-Datenportal, CORDIS, ARAMIS, BFS' : 'BFS (Studierende, Finanzen), ARAMIS'} · Details und alle Zeitreihen auf der Hochschulseite</p>`;
   { const lis = [...body.querySelectorAll('.pd-pj')], cnt = body.querySelector('.sp-n'), qs = mine.map((i) => PR[i]);
     const go = (k) => { let n = 0; lis.forEach((li, j) => { li.hidden = !!k && agK(qs[j]) !== k; if (!li.hidden) n++; }); if (cnt && partner) cnt.textContent = k ? `${fmt(n)} von ${fmt(qs.length)}` : fmt(n); agFilter($('.pd-gg', body), qs, agK, k, go); };
     if (mine.length > 1) go(partner._ag && qs.some((q) => agK(q) === partner._ag) ? partner._ag : null); }
