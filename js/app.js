@@ -1906,7 +1906,7 @@ async function evThFill(el) {
   el.dataset.done = '1'; const [f, lv, v] = JSON.parse(el.dataset.e), [E, T] = await Promise.all([ethLoad(), gsTopics()]), z = E[f]?.[lv]?.[v], N = Object.fromEntries(T.nodes.map((n) => [n.id, n]));
   const L = (z?.[0] || []).filter((t) => N[t[0]]); if (!L.length) return el.remove();
   const mx = L[0][1], aus = ['Projekt|e', 'Publikation|en', 'Abschlussarbeit|en', 'Angebot|e'].map((w, i) => z[1][i] && `${fmt(z[1][i])} ${w.split('|')[0]}${z[1][i] === 1 ? '' : w.split('|')[1]}`).filter(Boolean).join(' · '), rest = 100 - L.reduce((a, t) => a + t[1], 0);
-  const wie = z[1][3] ? 'Nur Studien- und Weiterbildungsangebote in den Daten: jedes Angebot zählt 1.' : 'Gewicht wie beim Themenindex: Projekte 60 %, Publikationen 25 %, Abschlussarbeiten 15 % (auf vorhandene Arten umgerechnet; Arten mit wenigen Objekten zählen weniger). Projekte aus ARAMIS, SNF und CORDIS zählen dreifach.';
+  const wie = z[1][3] ? 'Nur Studien- und Weiterbildungsangebote in den Daten: jedes Angebot zählt 1.' : 'Gewicht wie beim Themenindex: Projekte 60 %, Publikationen 25 %, Abschlussarbeiten 15 % (auf vorhandene Arten umgerechnet; Arten mit wenigen Objekten zählen weniger). Projekte aus ARAMIS, SNF und CORDIS zählen dreifach, solche von Stiftungen doppelt.';
   el.innerHTML = `<h3 class="an-h3">Wichtigste Themen</h3><p class="ev-src"><span data-tip="${esc(`${wie}<br>Jedes Objekt verteilt sich nach Passung auf seine Themen; bei ${fmt(z[2])} Objekten ist das Thema sicher genug.<br><span class=tmuted>Zugeordnet über die Einheit in der Quelle oder über beteiligte Personen; alle Jahre ab 2000. Übrige Themen: ${fmt(rest)} % · K-ORG-08</span>`)}" tabindex="0">aus ${aus} ⓘ</span></p>${L.map(([id, p, m]) =>
     `<a class="pv-th-r" href="#/themenkarte/${esc(id)}" data-tip="${esc(`<b>${esc(N[id].l)}</b><br>${fmt(p, 1)} % Gewicht · ${fmt(m)} ${m === 1 ? 'Objekt' : 'Objekte'}`)}"><span data-l="${esc(N[id].l)}" data-k="${esc(N[id].k || N[id].l)}">${esc(N[id].l)}</span><i><em style="width:${(100 * p / mx).toFixed(0)}%"></em></i><b>${fmt(p, mx < 10 ? 1 : 0)} %</b></a>`).join('')}`;
   thKurz.observe(el); const sp = el.closest('.sp'); if (sp) spToc?.(sp);
@@ -4536,7 +4536,7 @@ async function tkDetail(id, byId) {
   const sdg = (d.sdg || []).map((s) => `<span class="tk-sdg" title="Ziel ${s} für nachhaltige Entwicklung der UNO">SDG ${s}</span>`).join('');
   const kpi = (v, l, s = '') => `<div class="tk-k"><b>${v}</b><span>${l}</span>${s ? `<small>${s}</small>` : ''}</div>`;
   const HI = { trend: '↗', fh: '◎', neu: '✦', einheit: '⇄', nachbar: '⋈', geld: '¤' };
-  box.innerHTML = `<section class="tk-head"><div><p class="eyebrow">${d.e === 'F' ? 'Themenfeld' : `Thema${feld ? ` · <a href="#/themenkarte/${feld.id}">${esc(feld.l)}</a>` : ''}`} · <span data-tip="${esc(`Themenindex ${fmt(d.ix, 2)} %: Anteil an den Projekten (Gewicht 60 %), Publikationen (25 %) und Abschlussarbeiten (15 %) der FH, 2021–26. Projekte aus ARAMIS, SNF und EU zählen dreifach gegenüber solchen, die nur auf der FH-Seite stehen.`)}">Rang ${d.rang[0]} von ${d.rang[1]} nach Themenindex ⓘ</span></p>
+  box.innerHTML = `<section class="tk-head"><div><p class="eyebrow">${d.e === 'F' ? 'Themenfeld' : `Thema${feld ? ` · <a href="#/themenkarte/${feld.id}">${esc(feld.l)}</a>` : ''}`} · <span data-tip="${esc(`Themenindex ${fmt(d.ix, 2)} %: Anteil an den Projekten (Gewicht 60 %), Publikationen (25 %) und Abschlussarbeiten (15 %) der FH, 2021–26. Projekte aus ARAMIS, SNF und EU zählen dreifach, von Stiftungen geförderte doppelt, solche nur von der FH-Seite einfach.`)}">Rang ${d.rang[0]} von ${d.rang[1]} nach Themenindex ⓘ</span></p>
       <h2>${esc(d.l)}</h2>${tkAbout(d, byId, feld)}<p class="tk-lang">${['fr', 'it', 'en'].map((k) => d.lang?.[k] ? `<span>${k.toUpperCase()} ${esc(d.lang[k])}</span>` : '').join('')}${sdg}</p></div>
       <div class="tk-ks">${kpi(fmt(typ.Projekt || 0), 'Projekte')}${kpi(fmt(typ.Publikation || 0), 'Publikationen')}${kpi(fmt(typ.Abschlussarbeit || 0), 'Abschlussarbeiten')}
       ${kpi(d.m == null ? '–' : `${d.m >= 0 ? '+' : '−'}${fmt(Math.abs(d.m) * 100)} %`, 'Trend', `Anteil ${tkTP()} · je Objektart`)}${kpi(chf ? `${fmt(chf / 1e6, chf >= 1e8 ? 0 : 1)} Mio.` : '–', 'CHF bewilligt', 'nur Projekte mit Betrag')}</div></section>
@@ -4546,7 +4546,7 @@ async function tkDetail(id, byId) {
   const srcl = 'Ontologie (ADR-014), Zuordnung mit Konfidenz ≥ 0.7, je Objekt einmal gezählt';
   // ① activity per year by source
   card($('#tk-r1'), { title: 'Aktivität seit 2000', sub: 'Projekte je Startjahr nach Quelle, Publikationen und studentische Abschlussarbeiten je Jahr', kz: ['K-THM-01'], src: ['aramis'], srcline: srcl,
-    draw: (b) => tkYears(b, d), table: () => tableHtml(['Jahr', ...PKSRC.map((s) => s[0]), 'Publikationen', 'Abschlussarbeiten'], Y.map((y, i) => [String(y), ...PKSRC.map((s) => d.y_src[s[0]]?.[i] || 0), d.y_typ.Publikation?.[i] || 0, d.y_typ.Abschlussarbeit?.[i] || 0])) });
+    draw: (b) => tkYears(b, d), table: () => tableHtml(['Jahr', ...PKSRC5.map((s) => s[0]), 'Publikationen', 'Abschlussarbeiten'], Y.map((y, i) => [String(y), ...PKSRC5.map((s) => d.y_src[s[0]]?.[i] || 0), d.y_typ.Publikation?.[i] || 0, d.y_typ.Abschlussarbeit?.[i] || 0])) });
   // ② share of all FH projects
   card($('#tk-r1'), { title: 'Anteil an der Tätigkeit der FH', sub: 'Projekte, Publikationen und Abschlussarbeiten, je Objektart; gleitender Dreijahresschnitt – wächst das Thema schneller als die FH insgesamt?', kz: ['K-THM-02'], src: ['aramis'], srcline: srcl,
     draw: (b) => tkShare(b, d), table: () => tableHtml(['Jahr', 'Anteil % (je Objektart)', 'Anteil % nur Projekte'], Y.map((y, i) => [String(y), fmt(100 * (d.share_w || d.share)[i], 2), fmt(100 * d.share[i], 2)])) });
@@ -4786,7 +4786,7 @@ function tkAng(b, d) {
 }
 // activity per year (UC-FO-01): one panel per kind of object under a shared time axis, each with its own scale (V-02: never two
 // y-axes in one chart), so that many publications do not flatten the projects
-const PKSRC_ALL = PKSRC;
+const PKSRC_ALL = PKSRC5;
 function tkYears(b, d, sel = '') {
   b.classList.add('hover-zone'); const PKSRC = PKSRC_ALL.filter((s) => !sel || s[0] === sel); // one kind of project selected: only this one, on its own scale
   const Y = d.jahre, W = 560, L = 42, n = Y.length, bw = (W - L) / n, col = (t) => Y.map((_, i) => d.y_typ[t]?.[i] || 0);
@@ -4813,13 +4813,13 @@ function tkYears(b, d, sel = '') {
     showTip(`<b>${Y[i]}</b><br>${P.map((p) => `${p.l}: <b>${fmt(p.tot[i])}</b>${p.l === 'Projekte' ? PKSRC.map(([l, c], k) => (st[i][k] ? `<br>&nbsp;&nbsp;<i class="tk-dot" style="background:${c}"></i>${l}: ${fmt(st[i][k])}` : '')).join('') : ''}`).join('<br>')}`, e); });
   svg.addEventListener('mouseleave', off);
 }
-// all projects of one kind (FH-Seite, ARAMIS, SNF, EU) in a topic as a side card (UC-FO-01, M-11); the FH buttons filter the list
+// all projects of one kind (FH-Seite, ARAMIS, SNF, EU, Stiftung) in a topic as a side card (UC-FO-01, M-11); the FH buttons filter the list
 async function tkSrcOpen(d, src, from, lvl = 2, fund = null, per = '') {
-  const dr = drawer(lvl), body = $('.dbody', dr), c = fund ? '#2f7a6e' : PKSRC.find((s) => s[0] === src)[1]; dr._from = from; dr.hidden = false;
-  const NAME = { 'FH-Seite': 'von den Projektseiten der FH', ARAMIS: 'aus ARAMIS (Bund, Innosuisse)', SNF: 'des SNF', EU: 'der EU (CORDIS)' };
+  const dr = drawer(lvl), body = $('.dbody', dr), c = fund ? '#2f7a6e' : PKSRC5.find((s) => s[0] === src)[1]; dr._from = from; dr.hidden = false;
+  const NAME = { 'FH-Seite': 'von den Projektseiten der FH', ARAMIS: 'aus ARAMIS (Bund, Innosuisse)', SNF: 'des SNF', EU: 'der EU (CORDIS)', Stiftung: 'von Stiftungen, die in keiner anderen Quelle stehen' };
   body.innerHTML = '<p class="muted">Lädt …</p>';
   const PL = (d._prj ??= await fetch(`data/themen/p/${d.id}.json`).then((r) => r.json()).catch(() => null)) || {};
-  const all = fund ? (Object.keys(PL).length ? PKSRC.flatMap(([s]) => (PL[s] || []).filter((z) => String(z[6] || '').split('|').includes(fund) && (!per || (z[1] >= +per.slice(0, 4) && z[1] <= +per.slice(-4)))).map((z) => [...z.slice(0, 7), s])).sort((a, b2) => b2[1] - a[1]) : null) : PL[src];
+  const all = fund ? (Object.keys(PL).length ? PKSRC5.flatMap(([s]) => (PL[s] || []).filter((z) => String(z[6] || '').split('|').includes(fund) && (!per || (z[1] >= +per.slice(0, 4) && z[1] <= +per.slice(-4)))).map((z) => [...z.slice(0, 7), s])).sort((a, b2) => b2[1] - a[1]) : null) : PL[src];
   if (!all) { body.innerHTML = '<p class="muted">Projektliste nicht verfügbar.</p>'; return; }
   const byF = {}; all.forEach((z) => (byF[z[4]] = (byF[z[4]] || 0) + 1)); const fs = Object.entries(byF).sort((a, b2) => b2[1] - a[1]); let fh = '', n = 40;
   const draw = () => { const L = all.filter((z) => !fh || z[4] === fh), chf = L.reduce((a, z) => a + (z[5] || 0), 0), ys = L.map((z) => z[1]);
@@ -4828,7 +4828,7 @@ async function tkSrcOpen(d, src, from, lvl = 2, fund = null, per = '') {
       <h3 class="an-h3">Hochschulen</h3><div class="tkq-f">${fs.map(([f, v]) => `<button type="button" data-f="${esc(f)}" aria-pressed="${fh === f}" title="${esc(orgById(`org:${f}`)?.kurz || f)}: ${fmt(v)} Projekte">${signetImg(`org:${f}`, 30) || esc(orgById(`org:${f}`)?.kurz || f)}<em>${fmt(v)}</em></button>`).join('')}</div>
       <h3 class="an-h3">Projekte</h3><ul class="tkc-ex">${L.slice(0, n).map((z, i) => `<li><button type="button" class="tkc-exb" data-x="${i}">${esc(z[0] || '(ohne Titel)')}</button> <span class="small muted">${z[1]} · ${esc(orgById(`org:${z[4]}`)?.kurz || z[4])}${z[5] ? ` · ${chfR(z[5])}` : ''}</span></li>`).join('')}</ul>
       ${L.length > n ? `<button type="button" class="btn tkq-m">${fmt(Math.min(40, L.length - n))} weitere zeigen (${fmt(L.length - n)} übrig)</button>` : ''}
-      <p class="srcline">Ontologie (ADR-014), Zuordnung mit Konfidenz ≥ 0.7. Ein Projekt, das in mehreren Quellen steht, zählt einmal; ein Projekt kann zu mehreren Themen gehören. Projekte ohne Startjahr fehlen.${chf ? ' Beträge: ganzes Projekt.' : ''}</p>`;
+      <p class="srcline">Ontologie (ADR-014), Zuordnung mit Konfidenz ≥ 0.7. Ein Projekt, das in mehreren Quellen steht, zählt einmal, Stiftungsprojekte dann bei der anderen Quelle; ein Projekt kann zu mehreren Themen gehören. Projekte ohne Startjahr fehlen.${chf ? ' Beträge: ganzes Projekt.' : ''}</p>`;
     body.querySelectorAll('.tkq-f button').forEach((x) => (x.onclick = () => { fh = fh === x.dataset.f ? '' : x.dataset.f; n = 40; draw(); }));
     const m = body.querySelector('.tkq-m'); if (m) m.onclick = () => { n += 40; draw(); };
     body.querySelectorAll('.tkc-exb').forEach((x) => (x.onclick = () => { const z = L[+x.dataset.x]; if (z[3]) openPersonProject([z[0], z[1], z[7] || src, z[2], '', z[3], z[4]], z[4], x.closest('li')); else if (z[2]) window.open(z[2], '_blank', 'noopener'); })); };
@@ -4900,7 +4900,7 @@ function tkCellOpen(d, f, i, from, lvl) {
   body.querySelectorAll('.tkc-exb').forEach((bt) => (bt.onclick = () => { const z = exU[+bt.dataset.x], li = bt.closest('li');
     if (z[8] === 'Projekt' && z[5]) openPersonProject(z, z[6], li); else if (z[8] === 'Publikation') openPub(z, li); else if (z[3]) window.open(z[3], '_blank', 'noopener'); }));
 }
-const TK_CAT = { 'FH-Seite': ['Projekt (FH-Seite)', '#7d8790'], ARAMIS: ['Projekt (ARAMIS)', '#3d7bbf'], SNF: ['Projekt (SNF)', '#d07a35'], EU: ['Projekt (EU)', '#8a5cc4'], Publikation: ['Publikation', '#2f8a57'], Abschlussarbeit: ['Abschlussarbeit', '#c9a227'], andere: ['andere', '#c3cad1'] };
+const TK_CAT = { 'FH-Seite': ['Projekt (FH-Seite)', '#7d8790'], ARAMIS: ['Projekt (ARAMIS)', '#3d7bbf'], SNF: ['Projekt (SNF)', '#d07a35'], EU: ['Projekt (EU)', '#8a5cc4'], Stiftung: ['Projekt (Stiftung)', '#2f7a6e'], Publikation: ['Publikation', '#2f8a57'], Abschlussarbeit: ['Abschlussarbeit', '#c9a227'], andere: ['andere', '#c3cad1'] };
 function tkCellTip(d, f, i) {
   const n = f.per[i], bd = f.bd?.[i] || [], C = d.cat || Object.keys(TK_CAT), all = d.fhs.reduce((a, x) => a + (x.per[i] || 0), 0);
   const segs = C.map((k, j) => [k, bd[j] || 0]).filter(([, v]) => v);
@@ -4964,7 +4964,7 @@ function tkKids(b, d, byId) {
 }
 function tkItems(b, d) {
   const tabs = [['newest', 'Neueste Projekte'], ['big', 'Grösste Projekte'], ['pubs', 'Neueste Publikationen']].filter(([k]) => d[k]?.length);
-  const row = (z, i, k) => `<li data-k="${k}" data-i="${i}"><span class="tk-fh">${signetImg(`org:${z[6]}`, 44) || esc(z[6] || '')}</span><span class="tk-y">${z[1] || ''}</span><span class="tk-src" style="--c:${(PKSRC.find((s) => s[0] === z[2]) || [, '#5b6b2f'])[1]}">${esc(z[2] === 'repo' ? 'Publikation' : z[2])}</span><span class="tk-ti">${esc(z[0])}</span><span class="tk-chf">${z[7] ? (z[7] >= 1e6 ? `${fmt(z[7] / 1e6, 2)} Mio.` : `${fmt(Math.round(z[7] / 1e3))}'000`) : ''}</span></li>`;
+  const row = (z, i, k) => `<li data-k="${k}" data-i="${i}"><span class="tk-fh">${signetImg(`org:${z[6]}`, 44) || esc(z[6] || '')}</span><span class="tk-y">${z[1] || ''}</span><span class="tk-src" style="--c:${(PKSRC5.find((s) => s[0] === z[2]) || [, '#5b6b2f'])[1]}">${esc(z[2] === 'repo' ? 'Publikation' : z[2])}</span><span class="tk-ti">${esc(z[0])}</span><span class="tk-chf">${z[7] ? (z[7] >= 1e6 ? `${fmt(z[7] / 1e6, 2)} Mio.` : `${fmt(Math.round(z[7] / 1e3))}'000`) : ''}</span></li>`;
   b.innerHTML = `<div class="tk-tabs" role="tablist">${tabs.map(([k, l], i) => `<button type="button" role="tab" data-t="${k}" aria-selected="${!i}">${l}</button>`).join('')}</div><ul class="tk-it"></ul>`;
   const ul = $('.tk-it', b), show = (k) => { ul.innerHTML = d[k].map((z, i) => row(z, i, k)).join(''); b.querySelectorAll('.tk-tabs button').forEach((x) => x.setAttribute('aria-selected', x.dataset.t === k)); };
   b.querySelector('.tk-tabs').onclick = (e) => { const t = e.target.closest('button'); if (t) show(t.dataset.t); };
