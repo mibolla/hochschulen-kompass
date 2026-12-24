@@ -2671,8 +2671,10 @@ function paFacts(o, ps) {
   return `<div class="pa-facts"><dl>${reg || '<dt>Register</dt><dd class="muted">kein Eintrag im UID-Register gefunden</dd>'}</dl><dl>${co}</dl></div>`;
 }
 
+let PQN = null; // projects per Hochschule, source and start year (K-PRJ-09)
 async function pagePartner(id) {
-  PART ??= await fetch('data/partner.json').then((r) => r.json());
+  const pq = PQN ? null : fetch('data/projekt_quellen.json').then((r) => r.json()).catch(() => null);
+  PART ??= await fetch('data/partner.json').then((r) => r.json()); if (pq) PQN = await pq;
   const O = PART.orgs, PR = PART.projekte, byId = Object.fromEntries(O.map((o) => [o.id, o]));
   const TY = { Firma: 'Firma · UID', 'Hochschule/Forschung': 'Hochschule / Forschung', Andere: 'Organisation' };
   const ini = (o) => `<span class="pa-ini">${esc((o.n || '?').replace(/^[^A-Za-zÀ-ÿ]+/, '').slice(0, 2))}</span>`;
@@ -2792,7 +2794,7 @@ async function pagePartner(id) {
     const stat = (h) => { const ok = new Uint8Array(PR.length), pj = []; PR.forEach((q, i) => { if (q[3].includes(h) && okB(q)) { ok[i] = 1; pj.push(i); } });
       const L = inQ.filter((o) => (!F.k || paK(o) === F.k) && inReg(o.id)).map((o) => [o, nOf(o, ok, (x) => x === h)]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
       const co = {}; pj.forEach((i) => PR[i][3].forEach((x) => { if (x !== h && orgById(x)) co[x] = (co[x] || 0) + 1; }));
-      return { pj: [...mitP(L, ok)], L, co: Object.entries(co).sort((a, b) => b[1] - a[1]), typ: HSG[h] }; };
+      return { pj: [...mitP(L, ok)], L, co: Object.entries(co).sort((a, b) => b[1] - a[1]), typ: HSG[h], y0, fbOn: !!(F.fb || F.pq) }; };
     const cnt = { F: 0, H: 0, A: 0, O: 0 }; base.forEach(([o]) => { if (inReg(o.id)) cnt[paK(o)]++; }); const nAll = base.filter(([o]) => inReg(o.id)).length;
     const L = (F.k ? base.filter(([o]) => paK(o) === F.k) : base).filter(([o]) => inReg(o.id)).sort((a, b) => b[1] - a[1]);
     // classification panel: one tile per class, also the legend of the map colours; click = only this class
@@ -3120,7 +3122,10 @@ async function pmMap(el, K, byId, PR, api) {
     return `<div class="tv-t">Projekte nach Startjahr${mx > 1 ? ` <span class="pm-yn">am meisten ${top}: ${by[top]}</span>` : ''}</div><svg class="pm-yr" viewBox="0 0 ${W} ${H + 12}" width="${W}" height="${H + 12}" aria-hidden="true">
       ${Object.entries(by).map(([y, v]) => { const h = Math.max(2, H * v / mx); return `<rect x="${((y - Y0) * bw + 0.5).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${Math.max(1.5, bw - 1.5).toFixed(1)}" height="${h.toFixed(1)}" rx="1"${mx > 1 && +y === +top ? ' class="mx"' : ''}/>`; }).join('')}
       <line x1="0" x2="${W}" y1="${H + 0.5}" y2="${H + 0.5}"/><text x="0" y="${H + 11}">${Y0}</text><text x="${W}" y="${H + 11}" text-anchor="end">${Y1}</text></svg>`; };
-  const ags = (pj) => { const L = [...pj].map((i) => PR[i]); return L.length ? `<div class="tv-t">Fördernde Stelle <span class="pm-yn">Projekte</span></div>${agBar(L)}` : ''; };
+  const ags = (pj) => { const L = [...pj].map((i) => PR[i]); return L.length ? `<div class="tv-t">Fördernde Stelle <span class="pm-yn">Projekte mit Partnern, laut ARAMIS</span></div>${agBar(L)}` : ''; };
+  // all projects of the Hochschule by source: SNF, EU and foundations name no partners we can place on the map, so they are not in the figures above
+  const qus = (h, D) => { const N = PQN?.n[short(h)]; if (!N || D.fbOn) return ''; const v = N.map((c) => Object.entries(c).reduce((a, [y, k]) => a + (!D.y0 || +y >= D.y0 ? k : 0), 0)); if (!v.some(Boolean)) return ''; const C = [...PKSRC5.map((x) => x[1]), '#b8901f'];
+    return `<div class="tv-t">Alle Projekte nach Quelle <span class="pm-yn">auch ohne Partner</span></div><span class="pkc-bar">${v.map((k, i) => (k ? `<i style="flex:${k};background:${C[i]}"></i>` : '')).join('')}</span><span class="pkc-lg">${v.map((k, i) => (k ? `<span><i style="background:${C[i]}"></i>${['FH-Seite', 'ARAMIS', 'SNF', 'EU', 'Stiftungen', 'Aufträge (simap)'][i]} ${fmt(k)}</span>` : '')).join('')}</span>`; };
   // hover over the plate of a Hochschule: who it is, how much, with whom; built on first hover, same count as the list after a click
   const HTY = { FH: 'Fachhochschule', UH: 'Universität', ETH: 'ETH-Bereich' };
   function hsTip(h) {
@@ -3132,9 +3137,10 @@ async function pmMap(el, K, byId, PR, api) {
     const plg = (x) => (x.logo ? `<img class="pac-logo${x.logo_hell ? ' dark' : ''}" src="${esc(x.logo)}" alt="" style="width:34px;height:18px;object-fit:contain">` : `<i class="pac-k" style="background:${PA_K[paK(x)][1]};margin:0 13px"></i>`);
     const html = `<div class="ttv pm-tt pm-ht2"><div class="pm-hh">${lg ? `<span class="pm-hl${lg.dark ? ' dark' : ''}"><img src="${esc(lg.src)}" alt=""></span>` : ''}<div><b>${esc(o.name || o.kurz)}</b><span>${HTY[D.typ] || 'Hochschule'}${o.name && o.name !== o.kurz ? ` · ${esc(o.kurz)}` : ''}</span></div></div>
       ${fl.length ? `<div class="pm-flt">${fl.map(([k, v]) => `<span><small>${esc(k)}</small> ${esc(v)}</span>`).join('')}</div>` : ''}
-      ${np ? `<div class="pm-kpi"><div><b>${fmt(n)}</b><span>Partner</span></div><div><b>${fmt(np)}</b><span>Projekte</span></div><div><b>${chf >= 1e6 ? `${fmt(chf / 1e6, 1)} Mio.` : `${fmt(Math.round(chf / 1e3))}'000`}</b><span>CHF bewilligt</span></div></div>
+      ${np ? `<div class="pm-kpi"><div><b>${fmt(n)}</b><span>Partner</span></div><div><b>${fmt(np)}</b><span>Projekte mit Partnern</span></div><div><b>${chf >= 1e6 ? `${fmt(chf / 1e6, 1)} Mio.` : `${fmt(Math.round(chf / 1e3))}'000`}</b><span>CHF bewilligt</span></div></div>
       ${yrs(D.pj)}
       ${ags(D.pj)}
+      ${qus(h, D)}
       ${n ? `<div class="tv-t">Art der Partner</div><span class="pkc-bar">${ks.map((k) => `<i style="flex:${cnt[k]};background:${PA_K[k][1]}"></i>`).join('')}</span><span class="pkc-lg">${ks.map((k) => `<span><i style="background:${PA_K[k][1]}"></i>${esc(PA_K[k][0])} ${fmt(cnt[k])}</span>`).join('')}</span>` : ''}
       ${D.co.length ? `<div class="tv-t">Andere Hochschulen <span class="pm-yn">gemeinsame Projekte</span></div><div class="pm-co">${D.co.slice(0, 6).map(([x, v]) => `<span>${signetImg(x, 30) || esc(orgById(x).kurz)}<b>${fmt(v)}</b></span>`).join('')}${D.co.length > 6 ? `<span class="m">+${D.co.length - 6}</span>` : ''}</div>` : ''}
       ${top.length ? `<div class="tv-t">Aktivste weitere Partner <span class="pm-yn">gemeinsame Projekte</span></div>${top.map(([x, v]) => `<div class="tv-fh ofb"><span class="tv-lg">${plg(x)}<small>${esc(x.n)}</small></span><div class="tv-fb"><i style="width:${(100 * v / tmx).toFixed(0)}%;background:${PA_K[paK(x)][1]}"></i></div><b>${fmt(v)}</b><em></em></div>`).join('')}` : ''}` : '<p class="pkc-none">Keine Projekte für diese Filter.</p>'}
