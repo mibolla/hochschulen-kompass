@@ -2217,3 +2217,6 @@ img.signet.uni.hell { background: #1b2a3a; border-radius: 4px; padding: 2px 4px;
 .st-hl { flex: 0 0 auto; display: flex; align-items: center; } .st-hl img { width: 64px; height: 32px; object-fit: contain; } .st-tt .tv-lg img { max-width: 44px; max-height: 18px; width: auto; height: auto; object-fit: contain; flex: none; } .st-tt .pm-kpi span { line-height: 1.25; display: block; }
 .st-ti { display: block; margin-top: 2px; } .pmeta.st-gm { margin-top: 4px; } .plist .pt .pl-src + .pl-src { margin-left: 4px; }
 .srcsw .srcb.z.on { color: #0f6b74; border-color: #1c8a94; background: #eaf6f7; } .pf-hist .stk i.z, .hist-leg i.z { background: #1c8a94; } .pl-src.z { background: #eaf6f7; color: #0f6b74; }
+.tk-fb button { min-width: 2px; padding: 0; border: 0; border-radius: 0; cursor: pointer; transition: opacity .12s; } .tk-fb button:first-child { border-radius: 4px 0 0 4px; } .tk-fb button:last-child { border-radius: 0 4px 4px 0; } .tk-fb button:only-child { border-radius: 4px; } .tk-fb button:hover { filter: brightness(1.1); }
+.tk-fu.sel .tk-fb button:not(.on) { opacity: .22; } .tk-fu.sel .tk-fb button:not(.on):hover { opacity: .6; }
+.puc-b span, .sp .un-sub .pv-u span { white-space: normal; text-overflow: clip; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; }
