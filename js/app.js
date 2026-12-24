@@ -1971,6 +1971,11 @@ let PUT = null; const putLoad = () => (PUT ? Promise.resolve() : Promise.all([et
 // five largest topics of the unit (K-ORG-08; the side card shows eight)
 const puTh = (f, lv, v) => { const L = (PUT?.[0][f]?.[lv]?.[v]?.[0] || []).filter((t) => PUT[1][t[0]]).slice(0, 5), mx = L[0]?.[1] || 1;
   return L.length ? `<div class="puc-t">Wichtigste Themen</div>${L.map(([id, p]) => `<div class="puc-b th"><span>${esc(PUT[1][id].l)}</span><i><em style="width:${(100 * p / mx).toFixed(0)}%"></em></i><b>${fmt(p, mx < 10 ? 1 : 0)} %</b></div>`).join('')}` : ''; };
+// projects of a unit by funder, each project once (K-ORG-09); order as GG in tools/build_einheit_themen.py
+const PUG = [['Innosuisse', '#3d7bbf'], ['Bund', '#2f8a57'], ['SNF', '#d07a35'], ['EU', '#8a5cc4'], ['Kantone, Gemeinden', '#c9a227'], ['Stiftungen, Firmen', '#c04f7d'], ['Hochschule intern', '#7d8790'], ['ohne Angabe', '#d9dee3']];
+const puGg = (f, lv, v) => { const c = PUT?.[0][f]?.[lv]?.[v]?.[3] || [], n = c.reduce((a, x) => a + x, 0); if (!n) return '';
+  const L = c.map((k, i) => [k, i]).filter((z) => z[0]).sort((a, b) => (a[1] === 7) - (b[1] === 7) || b[0] - a[0]);
+  return `<div class="puc-t">${fmt(n)} ${n === 1 ? 'Projekt' : 'Projekte'} nach Geldgeber</div><span class="pkc-bar">${L.map(([k, i]) => `<i style="flex:${k};background:${PUG[i][1]}"></i>`).join('')}</span><span class="pkc-lg">${L.map(([k, i]) => `<span><i style="background:${PUG[i][1]}"></i>${PUG[i][0]} ${fmt(k)}</span>`).join('')}</span>`; };
 function puCard(P, f, lv, v) {
   const all = P.filter((x) => x.fh === f && (lv === 'fh' || (lv === 'dep' ? x.dep === v : lv === 'inst' ? x.inst === v : x.cc === v))), ps = pxCur(P, f, all), hp = pxHasProf(P, f);
   const one = ps[0] || {}, path = lv === 'inst' ? [one.dep] : lv === 'cc' ? [one.dep, one.inst] : lv === 'dep' ? [PFHN[f]] : [];
@@ -1984,6 +1989,7 @@ function puCard(P, f, lv, v) {
   return `<div class="puc-h"><span class="puc-ic">${pkIc(lv)}</span><div><small>${lb}</small><b>${esc(lv === 'fh' ? orgById(`org:${f}`)?.name || PFHN[f] : v)}</b>${path.filter(Boolean).length ? `<span>${path.filter(Boolean).map(esc).join(' › ')}</span>` : ''}</div></div>
     <div class="puc-k"><div><b>${fmt(ps.length)}</b><span>Personen ${hp ? 'mit Profil' : '(Projektdaten)'}</span></div><div><b>${hp ? fmt(all.length - ps.length) : '–'}</b><span>${hp ? 'nur aus Projekten (früher)' : 'kein Profilverzeichnis'}</span></div><div><b>${fmt(all.reduce((a, x) => a + x.n, 0))}</b><span>Projekt­beteiligungen seit 2000</span></div></div>
     ${cs.length ? `<div class="puc-t">Campus</div><span class="pkc-bar">${cs.slice(0, 5).map(([c, n], k) => `<i style="flex:${n};background:${CP[k]}"></i>`).join('')}${cm[''] ? `<i style="flex:${cm['']};background:#e6eaee"></i>` : ''}</span><span class="pkc-lg">${cs.slice(0, 3).map(([c, n], k) => `<span><i style="background:${CP[k]}"></i>${esc(c)} ${n}</span>`).join('')}</span>` : ''}
+    ${puGg(f, lv, lv === 'fh' ? f : v)}
     ${puTh(f, lv, lv === 'fh' ? f : v)}
     ${top.length ? `<div class="puc-t">${sub ? { dep: 'Departemente', inst: 'Institute', cc: 'Kompetenzzentren' }[sub] + ` · Personen ${nurPrj ? 'aus Projektdaten' : hp ? 'mit Profil' : ''}` : 'Personen mit den meisten Projekten'}</div>${top.map(([k, n]) => `<div class="puc-b"><span>${esc(sub && sub !== 'dep' ? uKurz(top.map((x) => x[0]))[k] : k)}</span><i><em style="width:${(100 * n / mx).toFixed(0)}%"></em></i><b>${n}</b></div>`).join('')}${sub && nSub > 5 ? `<div class="puc-m">und ${nSub - 5} weitere</div>` : ''}` : ''}
     <div class="puc-go">Klick: ${lv === 'fh' ? 'Hochschule' : { dep: 'Departement', inst: 'Institut', cc: 'Kompetenzzentrum' }[lv]} im Seitenfenster →</div>`;
