@@ -184,6 +184,8 @@ const fbIconSvg = (id, x, y, size = 18) => (FB_ICON[id] ? `<svg x="${x}" y="${y}
 
 // signet (uniform 2:1 crop of the official logo) for an org id – inside SVG charts or as HTML
 const signetSvg = (id, x, y, w = 40) => { const o = orgById(id); return o?.signet ? `<image href="${esc(o.signet.datei)}" x="${x}" y="${y}" width="${w}" height="${w / 2}" preserveAspectRatio="xMidYMid meet"><title>Signet ${esc(o.kurz)} (Ausschnitt des offiziellen Logos)</title></image>` : ''; };
+// one row of a list of study offers in a side card: level and logo of the institution on the left, title and unit on the right (as in the project lists)
+const anLi = (D, r, i, ext = '') => { const lg = signetImg(`org:${String(r.org).replace("org:", "")}`, 40); return `<li data-i="${i}" tabindex="0" role="button"><span class="an-l"><span class="an-st" style="background:${AN_COL[r.stufe] || '#c3cad1'}">${esc(r.stufe)}</span><span class="pd-f">${lg}</span></span><span><b>${esc(r.titel)}</b><small>${esc([lg ? '' : anKurz(r.org), D.deps[r.dep] ? D.deps[r.dep].replace(/^(Departement|Dipartimento|Département)\s+/, '') : '', r.ort, ext].filter(Boolean).join(' · '))}</small></span></li>`; };
 const signetImg = (id, w = 40) => { const o = orgById(id); if (o?.signet) return `<img class="signet" src="${esc(o.signet.datei)}" width="${w}" height="${w / 2}" alt="" title="Signet ${esc(o.kurz)}">`;
   // universities: official logo (ADR-016), fitted into the same 2:1 box as the FH signets
   const u = META?.uni_logos?.[String(id).split(':').pop()]; return u ? `<img class="signet uni${u.hell ? ' hell' : ''}" src="${esc(u.datei)}" width="${w}" height="${w / 2}" alt="" title="${esc(u.name)}">` : ''; };
@@ -1141,6 +1143,7 @@ async function openFhProject(o, key, li) {
 }
 
 const EXTD = {};
+let STF = null;
 // project details, one small file by project number (tools/verkleinern.py); «_o» holds what differs per university
 const PJT = { snf: 160, aramis: 80, cordis: 32 }, PJD = {};
 async function pjDet(src, k, nr) {
@@ -1214,31 +1217,36 @@ async function projectList(el, o) {
       status: st === 'laufend' ? 'In Bearbeitung' : 'Abgeschlossen', _y: +String(start).slice(0, 4) || null, _b: null, _src: x, _dep: dep || 'nicht zuordenbar',
       instr: x === 'e' ? `${geb} · ${instr}` : instr, rolle, konf, geb, _r: /Haupt|^Gesuchsteller|Koordination/.test(rolle) ? 'leitend' : 'beteiligt' })));
   }
+  // foundations' own lists; a project that also has a page at the FH appears only there
+  const SF = await (STF ??= fetch('data/stiftungen.json').then((r) => r.json()).catch(() => { STF = null; return { projekte: [] }; }));
+  const heute = new Date().toISOString().slice(0, 10), stRows = SF.projekte.filter((z) => z[3] >= 2000 && z[5].some(([x]) => x === o.id) && !z[9]).map((z) => ({ _st: z[8], titel: z[2], nr: z[1], start: z[10] || String(z[3]), ende: z[11] || '', chf: z[4], geldgeber: z[0], _g: 'Stiftungen', _y: z[3], _b: null, _src: 't',
+    status: !z[11] ? 'Ende unbekannt' : z[11] >= heute ? 'In Bearbeitung' : 'Abgeschlossen', _dep: 'nicht zuordenbar', _r: z[5].find(([x]) => x === o.id)[1] ? 'leitend' : 'beteiligt' }));
   const all = [...ARP[k].map((p) => ({ ...p, _y: +String(p.start).slice(0, 4) || null, _b: (p.bereich || '').replace(/^\d+\s*/, '').replace('Förderbereich ', '') || 'ohne Angabe', _src: 'a',
-    _g: gA(p.geldgeber), _dep: p.dep || 'nicht zuordenbar' })), ...extRows, ...fhRows]
-    .map((p) => ({ ...p, _s: p.status === 'In Bearbeitung' ? 'laufend' : 'abgeschlossen', _c: p.chf == null ? 'ohne Betrag' : p.chf < 100000 ? '< 100\'000' : p.chf < 1e6 ? '100\'000 – 1 Mio.' : '> 1 Mio.',
+    _g: gA(p.geldgeber), _dep: p.dep || 'nicht zuordenbar' })), ...extRows, ...stRows, ...fhRows]
+    .map((p) => ({ ...p, _s: p.status === 'In Bearbeitung' ? 'laufend' : p.status === 'Ende unbekannt' ? 'Ende unbekannt' : 'abgeschlossen', _c: p.chf == null ? 'ohne Betrag' : p.chf < 100000 ? '< 100\'000' : p.chf < 1e6 ? '100\'000 – 1 Mio.' : '> 1 Mio.',
       _q: `${p.titel} ${p.nr || ''} ${p.kurz || ''}`.toLowerCase() }))
     .sort((a, b) => String(b.start || '').localeCompare(String(a.start || '')));
   const nAr = ARP[k].length, nFh = fhRows.length;
-  const NS = { a: nAr, f: nFh }; Object.keys(EXT).forEach((x) => (NS[x] = extRows.filter((p) => p._src === x).length));
-  const SORD = ['a', ...Object.keys(EXT), 'f'].filter((x) => NS[x]);
+  const NS = { a: nAr, f: nFh, t: stRows.length }; Object.keys(EXT).forEach((x) => (NS[x] = extRows.filter((p) => p._src === x).length));
+  const SORD = ['a', ...Object.keys(EXT), 't', 'f'].filter((x) => NS[x]);
   const F = { q: '', y0: null, y1: null, s: null, d: null, r: null, p: null, b: null, g: null, c: null };
   const SRC = Object.fromEntries(SORD.map((x) => [x, true])); // all sources on; each can be switched off (at least one stays on)
-  const SRCL = { a: 'ARAMIS (Bund)', f: `${o.kurz}-Seite`, ...Object.fromEntries(Object.entries(EXT).map(([x, E]) => [x, E.lab])) };
+  const SRCL = { a: 'ARAMIS (Bund)', t: 'Stiftungen', f: `${o.kurz}-Seite`, ...Object.fromEntries(Object.entries(EXT).map(([x, E]) => [x, E.lab])) };
   const STIP = { a: 'ARAMIS, Forschungsdatenbank des Bundes: vom Bund geförderte Projekte (u. a. Innosuisse), mit Beträgen',
     s: `SNF-Datenportal: vom Schweizerischen Nationalfonds geförderte Projekte, an denen die ${o.kurz} beteiligt ist – als Hauptinstitution oder über Gesuchstellende, Partner und Mitarbeitende (diese nach heutiger Zugehörigkeit der Person), mit bewilligtem Betrag des ganzen Projekts`,
     e: `CORDIS, Projektdatenbank der EU-Kommission: EU-Forschungsrahmenprogramme FP5 bis Horizon Europe, an denen die ${o.kurz} beteiligt ist – als Koordination, Partner oder assoziierter Partner, mit EU-Beitrag an die ${o.kurz} in EUR`,
+    t: `Projektlisten der Stiftungen (Gebert Rüf, Age, Mercator Schweiz, Hasler, Biäsch): Projekte mit der ${o.kurz} in der Leitung oder als Beteiligte, mit dem Beitrag an das ganze Projekt. Projekte, die auch auf der Projektseite der FH stehen, erscheinen nur dort.`,
     f: `Projektdatenbank der ${o.kurz}: auch Auftrags-, Dienstleistungs- und intern finanzierte Projekte, ohne Beträge. Projekte, die schon in ARAMIS, beim SNF oder in CORDIS verknüpft sind, erscheinen nur einmal.` };
   // common facets for both sources first; ARAMIS-only facets marked and hidden when ARAMIS is off
-  const FACETS = [['s', 'Status', '_s'], ['d', 'Departement', '_dep'], ['g', 'Geldgeber', '_g'], ['r', 'Rolle', '_r', ['s', 'e']], ['p', 'Programm', 'geb', ['e']], ['b', 'Bereich', '_b', ['a']], ['c', 'Bewilligt CHF', '_c', ['a', 's']]];
+  const FACETS = [['s', 'Status', '_s'], ['d', 'Departement', '_dep'], ['g', 'Geldgeber', '_g'], ['r', 'Rolle', '_r', ['s', 'e', 't']], ['p', 'Programm', 'geb', ['e']], ['b', 'Bereich', '_b', ['a']], ['c', 'Bewilligt CHF', '_c', ['a', 's', 't']]];
   const onlyLab = (only) => `nur ${only.map((x) => (x === 'a' ? 'ARAMIS' : SRCL[x])).join(', ')}`;
   const C_ORDER = ['< 100\'000', '100\'000 – 1 Mio.', '> 1 Mio.', 'ohne Betrag'];
   const pass = (p, skip) => SRC[p._src] && (!F.q || p._q.includes(F.q)) && (skip === 'y' || F.y0 == null || (p._y >= F.y0 && p._y <= F.y1))
     && FACETS.every(([key, , fld]) => skip === key || F[key] == null || p[fld] === F[key]);
   const years = [...new Set(all.map((p) => p._y).filter(Boolean))].sort((a, b) => a - b);
   let f = all, shown = 0, lastY = null;
-  card(el, { title: `Projekte der ${o.kurz}`, sub: `${fmt(all.length)} Projekte seit 2000: ${fmt(nAr)} in ARAMIS (Bund)${NS.s ? `, ${fmt(NS.s)} beim SNF` : ''}${NS.e ? `, ${fmt(NS.e)} in EU-Programmen` : ''}${nFh ? `, ${fmt(nFh)} weitere von der Projektseite der ${o.kurz}` : ''} · Maus über ein Projekt für das Wichtigste, Klick für Details`,
-    kz: ['K-PRJ-06'], src: ['aramis'], srcline: `${AR_SRC}${NS.s ? ` · SNF: <a href="https://data.snf.ch" target="_blank" rel="noopener">SNF-Datenportal</a> (Export via opendata.swiss, abgerufen ${dat(META.snf_stand || '')})` : ''}${NS.e ? ` · EU: <a href="https://cordis.europa.eu" target="_blank" rel="noopener">CORDIS</a> © Europäische Union, CC BY 4.0 (abgerufen ${dat(META.cordis_stand || '')}; Beträge in EUR)` : ''}${nFh ? ' · weitere Projekte: Projektseiten bzw. Forschungsportal der Hochschule (ohne Beträge)' : ''}`,
+  card(el, { title: `Projekte der ${o.kurz}`, sub: `${fmt(all.length)} Projekte seit 2000: ${fmt(nAr)} in ARAMIS (Bund)${NS.s ? `, ${fmt(NS.s)} beim SNF` : ''}${NS.e ? `, ${fmt(NS.e)} in EU-Programmen` : ''}${NS.t ? `, ${fmt(NS.t)} aus Projektlisten von Stiftungen` : ''}${nFh ? `, ${fmt(nFh)} weitere von der Projektseite der ${o.kurz}` : ''} · Maus über ein Projekt für das Wichtigste, Klick für Details`,
+    kz: ['K-PRJ-06'], src: ['aramis'], srcline: `${AR_SRC}${NS.s ? ` · SNF: <a href="https://data.snf.ch" target="_blank" rel="noopener">SNF-Datenportal</a> (Export via opendata.swiss, abgerufen ${dat(META.snf_stand || '')})` : ''}${NS.e ? ` · EU: <a href="https://cordis.europa.eu" target="_blank" rel="noopener">CORDIS</a> © Europäische Union, CC BY 4.0 (abgerufen ${dat(META.cordis_stand || '')}; Beträge in EUR)` : ''}${NS.t ? ' · Stiftungen: eigene Projektlisten der Stiftungen (Seite «Finanzierung»)' : ''}${nFh ? ' · weitere Projekte: Projektseiten bzw. Forschungsportal der Hochschule (ohne Beträge)' : ''}`,
     draw: (b) => {
       b.innerHTML = `<div class="pf2"><div class="pf2-top"><label class="pf2-q"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2"/></svg>
             <input type="search" placeholder="Titel, Nummer oder Stichwort …" aria-label="Projekte durchsuchen"></label>
@@ -1251,6 +1259,8 @@ async function projectList(el, o) {
       const ul = $('.plist', b), hist = $('.pf-hist', b), fac = $('.pf-facets', b), nEl = $('.pf-n', b), reset = $('.pf-reset', b), sw = $('.srcsw', b);
       const item = (p, i) => (p._ext
         ? `<li tabindex="0" role="button" data-i="${i}" data-tip="${esc(`<b>${esc(p.titel)}</b><br><span class=tmuted>${esc(SRCL[p._src])} · ${esc(p.instr)} · ${esc(o.kurz)}: ${esc(p.rolle)}${p.konf < 1 ? ' (laut heutiger Zugehörigkeit)' : ''}</span><br>${dat(p.start)} – ${dat(p.ende)} · ${p._s}${p.chf ? ` · CHF ${fmt(p.chf)}` : ''}<br><span class=tmuted>Klicken für Details</span>`)}"><div class="pt"><b>${esc(p.titel || '(ohne Titel)')}</b><span class="pl-src ${p._src}">${esc(SRCL[p._src])}</span></div><span>${p._dep !== 'nicht zuordenbar' ? `${esc(p._dep)} · ` : ''}${esc(p.instr)} · ${esc(p.rolle)} · ${dat(p.start)} – ${dat(p.ende)}${p.chf ? ` · <b class="pa-chf">${chf(p.chf)}</b>` : ''}${p.eur ? ` · EU-Beitrag EUR ${fmt(p.eur)}` : ''} · ${p._s}</span></li>`
+        : p._st
+        ? `<li tabindex="0" role="button" data-i="${i}" data-stp="${esc(p._st)}"><div class="pt"><b>${esc(p.titel || '(ohne Titel)')}</b><span class="pl-src t">Stiftung</span></div><span>${esc(p.geldgeber)} · ${p._r === 'leitend' ? 'Leitung' : 'beteiligt'} · ${p._y}${p.chf ? ` · <b class="pa-chf">${chf(p.chf)}</b>` : ''}</span></li>`
         : p._fh
         ? `<li tabindex="0" role="button" data-i="${i}" data-tip="${esc(`<b>${esc(p.titel)}</b><br><span class=tmuted>Projektseite der ${esc(o.kurz)} · ${esc(p.geldgeber)}</span><br>${p.start ? dat(p.start) : '–'} – ${p.ende ? dat(p.ende) : '–'} · ${p._s}<br><span class=tmuted>Klicken für Details</span>`)}"><div class="pt"><b>${esc(p.titel || '(ohne Titel)')}</b><span class="pl-src f">${esc(o.kurz)}-Seite</span></div><span>${p._dep !== 'nicht zuordenbar' ? `${esc(p._dep)} · ` : ''}${esc(p.geldgeber)} · ${p.start ? dat(p.start) : '–'} – ${p.ende ? dat(p.ende) : '–'} · ${p._s}</span></li>`
         : `<li tabindex="0" role="button" data-i="${i}" data-tip="${esc(pTip(p))}"><div class="pt"><b>${esc(p.titel || '(ohne Titel)')}</b><span class="pl-src a">ARAMIS</span>${arLink(p, '↗')}</div><span>${p._dep !== 'nicht zuordenbar' ? `${esc(p._dep)} · ` : ''}${esc(p.geldgeber)} · ${dat(p.start)} – ${dat(p.ende)}${p.chf ? ` · <b class="pa-chf">${chf(p.chf)}</b>` : ''} · ${esc(p.status || '')}${p.konf === 'medium' ? ' · Zuordnung mittel' : ''}</span></li>`);
@@ -1300,7 +1310,7 @@ async function projectList(el, o) {
       reset.onclick = () => { Object.keys(F).forEach((x) => (F[x] = x === 'q' ? '' : null)); $('input', b).value = ''; lastY = null; render(); };
       $('input', b).oninput = (e) => { F.q = e.target.value.toLowerCase(); render(); };
       ul.onscroll = () => { if (ul.scrollTop + ul.clientHeight > ul.scrollHeight - 200) more(); };
-      const pick = (e) => { const li = e.target.closest('li[data-i]'); if (!li || e.target.closest('a')) return; const p = f[+li.dataset.i]; if (p._ext === 'e') openEuProject(o, p, li); else if (p._ext) openExtProject(o, p, li); else if (p._fh) openFhProject(o, p._fh, li); else openProject(o, p, li); };
+      const pick = (e) => { const li = e.target.closest('li[data-i]'); if (!li || e.target.closest('a')) return; const p = f[+li.dataset.i]; if (p._ext === 'e') openEuProject(o, p, li); else if (p._ext) openExtProject(o, p, li); else if (p._st) openStiProject(p._st, li); else if (p._fh) openFhProject(o, p._fh, li); else openProject(o, p, li); };
       ul.onclick = pick; ul.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(e); } };
       render();
     },
@@ -1507,21 +1517,33 @@ let STI = null;
 const stiLoad = () => (STI ??= Promise.all(['stiftungen', 'stiftung_projekte'].map((f) => fetch(`data/${f}.json`).then((r) => r.json()))).then(([s, d]) => ({ q: Object.fromEntries(s.quellen.map((x) => [x[0], x])), logos: s.logos || {}, by: Object.fromEntries(s.projekte.map((z) => [z[8], z])), d })).catch(() => { STI = null; return null; }));
 const stiLogo = (S, n) => { const l = S.logos?.[n]; return l ? `<img class="fi-lg${l[2] ? ' hell' : ''}" src="${esc(l[0])}" alt="" loading="lazy">` : ''; };
 const stiZeit = (x) => { const a = (x[2] || '').slice(0, 4), b = (x[3] || '').slice(0, 4); return a && b ? (a === b ? a : `${a}–${b}`) : ''; };
+const stLk = (h, L, tipT = '') => (L.length ? `<h3 class="an-h3"${tipT ? ` data-tip="${esc(tipT)}"` : ''}>${h} <span class="sp-n">${L.length}</span></h3><ul class="pd-pl st-lk">${L.map(([i, [src, o, , t, y]]) => `<li class="pd-pj" data-l="${i}" tabindex="0" role="button" aria-label="Projekt öffnen: ${esc(t)}"><span class="pd-y">${esc(y || '–')}<span class="pd-f">${signetImg(`org:${o}`, 40)}</span></span><div><b>${esc(t)}</b><span class="pd-m"><span>${src === 'FH-Seite' ? `Projektseite der ${esc(orgById(`org:${o}`)?.kurz || o)}` : esc(src)}</span></span></div></li>`).join('')}</ul>` : '');
+// way back: foundation projects that equal or belong to a project of another source (stiftung_links.json)
+let STL = null;
+async function stRvFill(el) {
+  el.dataset.done = '1'; STL ??= fetch('data/stiftung_links.json').then((r) => r.json()).catch(() => ({})); const R = await STL, S0 = new Set();
+  const L = JSON.parse(el.dataset.k || '[]').flatMap((k) => R[k] || []).filter((x) => !S0.has(x[0]) && S0.add(x[0])); if (!L.length) return;
+  const S = await stiLoad(); if (!S) return;
+  el.innerHTML = `<h3 class="an-h3">Von Stiftungen gefördert <span class="sp-n">${L.length}</span></h3><ul class="pd-pl st-lk">${L.map(([k, st, t, y, g]) => `<li class="pd-pj" data-stp="${esc(k)}" tabindex="0" role="button" aria-label="Projekt öffnen: ${esc(t)}"><span class="pd-y">${y || '–'}<span class="pd-f">${stiLogo(S, st)}</span></span><div><b>${esc(t)}</b><span class="pd-m"><span>${esc(st)}</span><span>${g ? 'dasselbe Projekt' : 'verwandtes Projekt'}</span></span></div></li>`).join('')}</ul>`;
+  el.querySelectorAll('li').forEach((e) => { e.onclick = () => openStiProject(e.dataset.stp, e); e.onkeydown = (v) => { if (v.key === 'Enter' || v.key === ' ') { v.preventDefault(); e.onclick(); } }; });
+}
+new MutationObserver(() => document.querySelectorAll('.st-rv:not([data-done])').forEach(stRvFill)).observe(document.body, { childList: true, subtree: true });
 async function openStiProject(key, li) {
   const d = drawer(), body = $('.dbody', d); d._from = li; tip.hidden = true;
   body.innerHTML = '<p class="muted">Lädt …</p>'; d.hidden = false;
   const S = await stiLoad(), z = S?.by[key]; if (!z) { body.innerHTML = '<p class="muted">Details nicht verfügbar.</p>'; return; }
-  const [st, nr, titel, jahr, chf, orgs, url, uf] = z, x = S.d[key] || [], [ab, prog, , , empf, fo, fk, th] = x, zeit = stiZeit(x), Q = S.q[st], fhs = orgs.map(([o]) => o).filter((o) => orgById(o) && !isUH(orgById(o)));
+  const [st, nr, titel, jahr, chf, orgs, url, uf] = z, x = S.d[key] || [], [ab, prog, , , empf, fo, fk, th, up = [], lk = []] = x, zeit = stiZeit(x), Q = S.q[st], fhs = orgs.map(([o]) => o).filter((o) => orgById(o) && !isUH(orgById(o)));
   const F = [[zeit ? 'Laufzeit' : 'Bewilligt', zeit || jahr || '–'], ['Beitrag der Stiftung', chf ? `CHF ${fmt(chf)}` : '<span class="muted">nicht veröffentlicht</span>'],
     ['Hochschulen', orgs.map(([o, l]) => `<a href="#/org/${short(o)}">${esc(orgById(o)?.kurz || o)}</a> <span class="muted">${l ? 'Leitung' : 'beteiligt'}</span>`).join(' · '), 'w'],
     ...(empf ? [['Empfänger laut Stiftung', esc(empf), 'w']] : []),
-    ...(fk ? [['Auch auf der Projektseite der FH', `<button type="button" class="pd-prof st-fh">Projekt bei der ${esc(orgById(`org:${fo}`)?.kurz || fo)} öffnen →</button>`, 'w']] : uf ? [['Auch auf der Projektseite der FH', `<a href="${esc(uf)}" target="_blank" rel="noopener">Projektseite ↗</a>`, 'w']] : [])];
+    ...(!lk.length && uf ? [['Auch auf der Projektseite der FH', `<a href="${esc(uf)}" target="_blank" rel="noopener">Projektseite ↗</a>`, 'w']] : [])];
   body.innerHTML = `<p class="eyebrow">Projekt · ${esc(orgs.map(([o]) => orgById(o)?.kurz || o).join(', '))} · Stiftung</p><h2 id="drawer-h">${esc(titel)}</h2>
     <p class="pmeta">${stiLogo(S, st)}<span class="pm-c">${esc(st)}</span>${nr ? `<span class="pm-nr">${esc(nr)}</span>` : ''}${prog ? `<span class="pm-c">${esc(prog)}</span>` : ''}${url ? `<a class="arl" href="${esc(url)}" target="_blank" rel="noopener">Seite der Stiftung ↗</a>` : ''}</p>
     <dl class="facts2">${F.map(([a, b, w]) => `<div class="${w || ''}"><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
     ${th ? pjTH({ th }) : ''}<h3>Zusammenfassung</h3>${ab ? `<div class="pabs-w"><p class="pabs">${esc(ab)}</p></div>` : '<p class="muted">Die Stiftung veröffentlicht zu diesem Projekt keine Beschreibung.</p>'}
-    ${fhs.length ? pjPP(fhs, [key]) : ''}<p class="srcline">Quelle: <a href="${esc(Q?.[3] || url)}" target="_blank" rel="noopener">${esc(st)}</a>${Q ? `, abgerufen ${esc(dat(Q[4]))}` : ''} · Beitrag an das ganze Projekt, nicht der Anteil der Hochschule</p>`;
-  const b = body.querySelector('.st-fh'); if (b) b.onclick = () => openFhProject(orgById(`org:${fo}`), fk, b);
+    ${stLk('Dasselbe Projekt in anderen Quellen', lk.map((l, i) => [i, l]).filter(([, l]) => l[5]))}${stLk('Verwandte Projekte', lk.map((l, i) => [i, l]).filter(([, l]) => !l[5]), 'Gleiche Personen und ähnliches Thema oder dieselbe Idee, aber eine andere Förderung oder Phase.')}
+    ${fhs.length ? pjPP(fhs, [key]) : ''}${up.length ? `<h3 class="an-h3">Personen der Universitäten und des ETH-Bereichs <span class="sp-n">${up.length}</span></h3><ul class="pj-pl pj-uh">${up.map(([o, n, fn, eh, u, r]) => { const h = `<span class="un-av">${esc(n.split(/\s+/).filter((w) => /^\p{Lu}/u.test(w)).map((w) => w[0]).slice(0, 2).join(''))}</span><span><b>${esc(n)}</b><small>${esc([orgById(`org:${o}`)?.kurz, fn, eh].filter(Boolean).join(' · '))}</small></span>${r === 'Leitung' ? '<em class="pj-rl r-leitung">Leitung</em>' : ''}`; return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${h}</a>` : `<div>${h}</div>`}</li>`; }).join('')}</ul>` : ''}<p class="srcline">Quelle: <a href="${esc(Q?.[3] || url)}" target="_blank" rel="noopener">${esc(st)}</a>${Q ? `, abgerufen ${esc(dat(Q[4]))}` : ''} · Beitrag an das ganze Projekt, nicht der Anteil der Hochschule</p>`;
+  body.querySelectorAll('.st-lk li[data-l]').forEach((e) => { const l = lk[+e.dataset.l]; e.onclick = () => openPersonProject([l[3], '', l[0], '', '', l[2]], l[1], e); e.onkeydown = (v) => { if (v.key === 'Enter' || v.key === ' ') { v.preventDefault(); e.onclick(); } }; });
 }
 async function stiCard(key) {
   const S = await stiLoad(), z = S?.by[key]; if (!z) return ''; const x = S.d[key] || [];
@@ -1796,7 +1818,7 @@ async function tkUnitsFill(el) {
 }
 new MutationObserver(() => document.querySelectorAll('.tk-units:not([data-done])').forEach(tkUnitsFill)).observe(document.body, { childList: true, subtree: true });
 // FH people of a project (P-09: name, function, role, link to the person card) – placeholder filled once the person data is loaded
-const pjPP = (fhs, keys) => `<div class="pj-pp" data-f="${esc(fhs.map((f) => short(f)).join(','))}" data-k="${esc(JSON.stringify(keys.filter(Boolean).map(String)))}"></div>`;
+const pjPP = (fhs, keys) => `<div class="st-rv" data-k="${esc(JSON.stringify(keys.filter(Boolean).map(String)))}"></div><div class="pj-pp" data-f="${esc(fhs.map((f) => short(f)).join(','))}" data-k="${esc(JSON.stringify(keys.filter(Boolean).map(String)))}"></div>`;
 const PJIX = {};
 async function pjFill(el) {
   el.dataset.done = '1'; const keys = new Set(JSON.parse(el.dataset.k || '[]')); if (!keys.size) return; await pxLoad();
@@ -4532,7 +4554,7 @@ async function anThOpen(id, f0, from) {
       <div class="pd-k sp-keep"><span><b>${fmt(L.length)}</b>${F.st || F.fh ? `von ${fmt(F.fh && F.st ? all.filter(([r]) => r.org === F.fh).length : all.length)} Angeboten${F.fh && F.st ? ` der ${esc(anKurz(F.fh))}` : ''}` : 'Angebote'}</span>${F.apply && !fbk && !F.uh ? '<button type="button" class="pd-prof an-flt">In der Liste filtern ↓</button>' : F.uh ? '' : `<a class="pd-prof sp-go" href="#/angebote/${esc(F.fh || '-')}${id ? `/${esc(id)}` : ''}">Im Katalog öffnen →</a>`}</div>
       <h3 class="an-h3">Stufe</h3><div class="tkq-f">${cSt.map(([k, c, n]) => `<button type="button" data-st="${esc(k)}" aria-pressed="${F.st === k}"><i class="tk-dot" style="background:${c}"></i>${esc(k)}<em>${fmt(n)}</em></button>`).join('')}</div>
       <h3 class="an-h3">Hochschulen</h3><div class="tkq-f">${Object.entries(cF).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<button type="button" data-f="${esc(k)}" aria-pressed="${F.fh === k}" title="${esc(anKurz(k))}: ${fmt(n)}">${signetImg(`org:${k}`, 30) || esc(anKurz(k))}<em>${fmt(n)}</em></button>`).join('')}</div>
-      <h3 class="an-h3">Angebote (${fmt(L.length)})</h3><ul class="an-pl">${L.slice(0, F.n).map(([r, i]) => `<li data-i="${i}" tabindex="0" role="button"><span class="an-st" style="background:${AN_COL[r.stufe] || '#c3cad1'}">${esc(r.stufe)}</span><span><b>${esc(r.titel)}</b><small>${esc([anKurz(r.org), D.deps[r.dep] ? D.deps[r.dep].replace(/^(Departement|Dipartimento|Département)\s+/, '') : '', r.ort].filter(Boolean).join(' · '))}</small></span></li>`).join('')}</ul>${L.length > F.n ? `<button type="button" class="btn an-more">weitere zeigen (${fmt(L.length - F.n)} übrig)</button>` : ''}
+      <h3 class="an-h3">Angebote (${fmt(L.length)})</h3><ul class="an-pl">${L.slice(0, F.n).map(([r, i]) => `${anLi(D, r, i)}`).join('')}</ul>${L.length > F.n ? `<button type="button" class="btn an-more">weitere zeigen (${fmt(L.length - F.n)} übrig)</button>` : ''}
       <p class="srcline">Quelle: studyprogrammes.ch (swissuniversities) und berufsberatung.ch (SDBB); Zuordnung zu Themen über die Ontologie (ADR-014).</p>`;
     body.querySelectorAll('.tkq-f button').forEach((b) => (b.onclick = () => { const k = b.dataset.st ? 'st' : 'fh', v = b.dataset.st || b.dataset.f; F[k] = F[k] === v ? '' : v; F.n = 150; draw(); }));
     { const m = $('.an-more', body), g = $('.an-flt', body); if (m) m.onclick = () => { F.n += 300; draw(); }; if (g) g.onclick = () => F.apply({ org: F.fh, stufe: F.st, grp: '', feld: D.themenfelder[id] ? id : '', th: D.themen[id] ? id : '' }); }
@@ -5069,7 +5091,7 @@ function anFbOpen(D, k, apply, from) {
     <h3 class="an-h3">Fachhochschulen</h3><div class="an-pb">${bars(fh, (f) => `<a href="#/org/${esc(f)}">${signetImg(`org:${f}`, 24) || ''} ${esc(anKurz(f))}</a>`, 12)}</div>
     ${fe.length ? `<h3 class="an-h3">Themenfelder</h3><div class="an-pb">${bars(fe, (x) => `<a href="#/themenkarte/${esc(x)}">${esc(D.themenfelder[x] || x)}</a>`, 6)}</div>` : ''}
     <h3 class="an-h3">Angebote (${fmt(L.length)})</h3>
-    <ul class="an-pl">${rows.map(([r, i]) => `<li data-i="${i}" tabindex="0" role="button"><span class="an-st" style="background:${AN_COL[r.stufe] || '#c3cad1'}">${esc(r.stufe)}</span><span><b>${esc(r.titel)}</b><small>${esc([anKurz(r.org), D.deps[r.dep] ? D.deps[r.dep].replace(/^(Departement|Dipartimento|Département)\s+/, '') : '', r.ort].filter(Boolean).join(' · '))}</small></span></li>`).join('')}</ul>
+    <ul class="an-pl">${rows.map(([r, i]) => `${anLi(D, r, i)}`).join('')}</ul>
     <p class="srcline">Quelle: studyprogrammes.ch (swissuniversities) und berufsberatung.ch (SDBB). Fachbereich nach BFS; Zuordnung ${rg.map(([x, v]) => `${esc(AN_FBR[x] || x)} ${fmt(v)}`).join(' · ')} (Regeln R-ANG-03 bis R-ANG-06).</p>`;
   d.hidden = false; $('#drawer-bg').hidden = false; d.scrollTop = 0;
   body.querySelectorAll('.tka-st').forEach((x) => (x.onclick = () => anThOpen(`fb:${k}`, { st: x.dataset.st, apply }, x)));
@@ -5144,7 +5166,7 @@ function anOrgOpen(D, f, apply, from, ctx) {
     ${thm.length ? `<h3 class="an-h3">Themen im Feld</h3><div class="an-pb">${(() => { const mx = Math.max(1, ...thm.map((x) => x[1])); return thm.slice(0, 8).map(([t, v]) => `<div class="tk-tip-sp"><span><a href="#/themenkarte/${esc(t)}">${esc(D.themen[t][0])}</a></span><i><b style="width:${(100 * v / mx).toFixed(0)}%"></b></i><em>${fmt(v)}</em></div>`).join(''); })()}</div>` : ''}
     ${dep.length ? `<h3 class="an-h3">Departemente</h3><div class="an-pb" data-uf="${esc(f)}">${bars(dep, (k) => `<button type="button" class="pv-u" data-lv="dep" data-v="${esc(D.deps[k] || k)}">${esc((D.deps[k] || k).replace(/^(Departement|Dipartimento|Département)\s+/, ''))}</button>`)}</div>` : ''}
     <h3 class="an-h3">Angebote (${fmt(n)})</h3>
-    <ul class="an-pl">${rows.map(([r, i]) => `<li data-i="${i}" tabindex="0" role="button"><span class="an-st" style="background:${AN_COL[r.stufe] || '#c3cad1'}">${esc(r.stufe)}</span><span><b>${esc(r.titel)}</b><small>${esc([D.deps[r.dep] ? D.deps[r.dep].replace(/^(Departement|Dipartimento|Département)\s+/, '') : '', r.ort].filter(Boolean).join(' · '))}</small></span></li>`).join('')}</ul>
+    <ul class="an-pl">${rows.map(([r, i]) => `${anLi(D, r, i)}`).join('')}</ul>
     <p class="srcline">Quelle: studyprogrammes.ch (swissuniversities) und berufsberatung.ch (SDBB); Zuordnung zu Themenfeldern über die Ontologie (ADR-014). Ein Angebot kann zu mehreren Themenfeldern gehören.</p>`
   : `<p class="eyebrow">Studienangebot · ${org ? 'Hochschule' : 'Universitäre Hochschule'}</p>
     <div class="pd-h">${signetImg(`org:${f}`, 48) || ''}<h2 id="drawer-h">${esc(org?.name || anKurz(f))}</h2></div>
@@ -5156,7 +5178,7 @@ function anOrgOpen(D, f, apply, from, ctx) {
     ${fe.length ? `<h3 class="an-h3">Themenfelder</h3><div class="an-pb">${bars(fe, (k) => `<a href="#/themenkarte/${esc(k)}">${esc(D.themenfelder[k] || k)}</a>`, 6)}</div>` : ''}
     <p class="small muted" style="margin:8px 0 0">${esc([sp.length ? `Sprachen: ${sp.map(([k, v]) => `${(AN_LANG[k] || k)} ${fmt(v)}`).join(', ')}` : '', orte.length ? `Orte: ${orte.slice(0, 5).map(([k]) => k).join(', ')}${orte.length > 5 ? ' …' : ''}` : ''].filter(Boolean).join(' · '))}</p>
     <h3 class="an-h3">Alle Angebote (${fmt(n)})</h3>
-    <ul class="an-pl">${rows.map(([r, i]) => `<li data-i="${i}" tabindex="0" role="button"><span class="an-st" style="background:${AN_COL[r.stufe] || '#c3cad1'}">${esc(r.stufe)}</span><span><b>${esc(r.titel)}</b><small>${esc([D.deps[r.dep] ? D.deps[r.dep].replace(/^(Departement|Dipartimento|Département)\s+/, '') : '', r.ort, r.spr.map((x) => x.toUpperCase()).join('/')].filter(Boolean).join(' · '))}</small></span></li>`).join('')}</ul>
+    <ul class="an-pl">${rows.map(([r, i]) => `${anLi(D, r, i, r.spr.map((x) => x.toUpperCase()).join('/'))}`).join('')}</ul>
     <p class="srcline">Quelle: <a href="https://www.studyprogrammes.ch" target="_blank" rel="noopener">studyprogrammes.ch</a> (swissuniversities) und <a href="https://www.berufsberatung.ch" target="_blank" rel="noopener">berufsberatung.ch</a> (SDBB), Stand siehe Methode; Zuordnung zu Departement und Thema abgeleitet.</p>`;
   body.querySelectorAll('.tka-st').forEach((x) => (x.onclick = () => anThOpen(ctx?.feld || '', { st: x.dataset.st, fh: f, uh: !org || !!L[0]?.[0].uh, apply }, x)));
   $('.an-flt', body).onclick = () => { apply(ctx?.feld ? { org: f, feld: ctx.feld, th: '' } : { org: f }); document.getElementById('an-c3')?.scrollIntoView({ behavior: 'smooth' }); };

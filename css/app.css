@@ -2098,12 +2098,12 @@ img.signet.uni.hell { background: #1b2a3a; border-radius: 4px; padding: 2px 4px;
 /* side card: the link to the full or official page sits in the head line beside the ×, never in a row of its own */
 .sp .dbody > .pd-k .pd-prof { position: absolute; top: 14px; right: 48px; margin: 0; padding: 3px 8px; border: 0; border-radius: 6px; background: none; font-size: .78rem; line-height: 1.3; }
 .sp .dbody > .pd-k .pd-prof:hover { background: #f6eef1; text-decoration: underline; }
-.sp .dbody:has(> .pd-k .pd-prof) > .eyebrow:first-child { max-width: calc(100% - 180px); }
+.sp .dbody:has(> .pd-k .pd-prof) > .eyebrow:first-child { max-width: calc(100% - 166px); }
 /* small Hochschule cards: as many columns as fit, also beside an open side card */
 #main .orgs { grid-template-columns: repeat(auto-fill, minmax(min(100%, 255px), 1fr)); }
 /* the small curve only where it fits; a cut curve would show a wrong trend */
 .orgcard { container-type: inline-size; } @container (max-width: 264px) { .orgcard .spk svg { display: none; } }
-@media (max-width: 520px) { .sp .dbody:has(> .pd-k .pd-prof) > .eyebrow:first-child { max-width: calc(100% - 140px); overflow: hidden; white-space: nowrap; } }
+@media (max-width: 520px) { .sp .dbody:has(> .pd-k .pd-prof) > .eyebrow:first-child { max-width: calc(100% - 132px); overflow: hidden; white-space: nowrap; } }
 /* main header (M-12): one compact row, all names visible, coloured line icons, thin dividers between groups */
 .topbar-in { container: hd / inline-size; height: var(--hd); max-width: calc(var(--max) + 40px); gap: 14px; }
 .brand { flex: none; gap: 8px; font-size: .95rem; line-height: 1.08; } .brand span { width: min-content; } .brand-mark { width: 41px; height: 41px; margin: 0; }
@@ -2188,3 +2188,8 @@ img.signet.uni.hell { background: #1b2a3a; border-radius: 4px; padding: 2px 4px;
 .fi-yr .pf-hist { margin-top: 6px; } .fi-stf .fi-stm { margin-top: 0; }
 @media (max-width: 760px) { .fi-pl { grid-template-columns: minmax(0, 1fr); gap: 12px; } .fi-yr { order: -1; } .fi-stb > div { grid-template-columns: 158px 1fr 30px; } .fi-bars .fi-fhs { grid-column: 1 / -1; padding: 0 0 4px 50px; gap: 3px 12px; } }
 .fi-yr .hist-leg { flex-wrap: wrap; gap: 2px 12px; } .fi-yr .hist-leg span { white-space: nowrap; } .fi-yr .pf-hist .stk { gap: 1px; } .fi-yr .pf-hist .stk i { border-radius: 0; } .facts2 .st-fh { margin: 2px 0 0; background: #fff; cursor: pointer; font-family: inherit; }
+.srcsw .srcb.t.on { color: #9c3a5b; border-color: #c04f7d; background: #fbeff4; } .pf-hist .stk i.t, .hist-leg i.t { background: #c04f7d; } .pl-src.t { background: #fbeff4; color: #9c3a5b; }
+.an-pl .an-l { display: flex; flex-direction: column; gap: 4px; } .an-pl .an-l .an-st { margin: 0; }
+.pj-pl li > div { display: flex; align-items: center; gap: 8px; padding: 5px 6px; font-size: .8rem; line-height: 1.25; } .st-lk .fi-lg { height: 15px; width: auto; max-width: 56px; object-fit: contain; }
+.pf2-y .hist-leg { flex-wrap: wrap; gap: 2px 12px; } .pf2-y .hist-leg span { white-space: nowrap; }
+.plist li > span .pa-chf { display: inline; }
