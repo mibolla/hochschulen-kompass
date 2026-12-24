@@ -834,7 +834,7 @@ function drawer(level) {
           bt.innerHTML = open ? 'Weniger anzeigen <span aria-hidden="true">▴</span>' : 'Weiterlesen <span aria-hidden="true">▾</span>'; };
       });
       spToc(d);
-      spLayout(); }); }).observe($('.dbody', d), { childList: true, subtree: true });
+      spLayout(); window.HKT?.karte(d); }); }).observe($('.dbody', d), { childList: true, subtree: true });
   }
   const b0 = $('.dbody', d); b0.onclick = b0.onkeydown = null; delete b0.dataset.uf; // a reused panel must not keep the handlers of the card before
   SP.focus = L; d.scrollTop = 0; spLayout();
@@ -1790,6 +1790,8 @@ function pageData() {
         <p class="small">In Diagrammen erscheinen <b>Signets</b>: Ausschnitte der offiziellen Logos in einem einheitlichen Rahmen (Seitenverhältnis 2 : 1), Farben und Formen unverändert, nur zugeschnitten – damit die Hochschulen auch in kleinen Grössen erkennbar sind.</p>
         <ul class="signets">${META.orgs.filter((o) => o.signet).map((o) => `<li>${signetImg(o.id, 48)} ${esc(o.kurz)} – ${esc(o.signet.teil)}</li>`).join('')}</ul></div>` : ''}
       <div class="src"><h3>Grundsätze</h3><ul><li>Offizielle Statistik vor eigenen Erhebungen.</li><li>Jede Zahl mit Quelle, Stand und Berechnung (ⓘ).</li><li>Zeitreihen ab 2000; Hochschulen, die fusioniert oder aufgeteilt wurden, bleiben als frühere Hochschulen sichtbar.</li><li>Personendaten: nur berufliche Angaben aus öffentlichen Quellen (Name, Funktion, Organisation, Projekte, Link zum offiziellen Profil); nie E-Mail, Telefon, Adresse oder Foto.</li></ul></div>
+      ${window.HKT?.aktiv ? `<div class="src" id="statistik"><h3>Nutzungsstatistik</h3><p class="small">Die App zählt ohne Cookies, wie sie genutzt wird (Umami Cloud, Umami Software Inc.). Erfasst werden aufgerufene Seiten, die Art geöffneter Seitenfenster, gewählte Filter, Klicks auf andere Websites, die Verweildauer, die verweisende Website sowie Gerätetyp, Browser, Sprache und ungefähre Region.</p>
+        <p class="small">Nicht übermittelt werden Suchtexte und die Namen von Personen, deren Profil geöffnet wird. Die Statistik dient nur dazu, die App zu verbessern. Browser mit «Do Not Track» werden nicht gezählt. <a href="?notrack#/daten">In diesem Browser nicht mehr zählen</a></p></div>` : ''}
       <div class="src" id="personen-korrektur"><h3>Personen: Korrektur oder Entfernung</h3><p class="small">Bei einem Projekt stehen die Personen, die ARAMIS, der SNF, die Projektseite der Hochschule oder der Projektbericht nennt – auch Personen von Firmen und Ämtern. Bei der ETH Zürich kommen Funktion, Einheit und Profil-Link aus den öffentlichen Personenlisten der Departemente dazu, auch bei Doktorierenden. Einträge werden auf Wunsch korrigiert oder entfernt; entfernte Namen bleiben auch bei künftigen Aktualisierungen weg.</p>
         <p class="small"><a href="https://github.com/mibolla/hochschulen-kompass/issues/new?title=Personeneintrag" target="_blank" rel="noopener">Korrektur oder Entfernung verlangen ↗</a> (öffentliches Formular auf GitHub: bitte nur die Projektnummer und das Anliegen nennen, keine privaten Angaben)</p></div></div>`;
 }
@@ -2130,7 +2132,7 @@ async function pagePersons(fh, key) {
   const show = async (id) => {
     cur = id; const [f, k] = [id.slice(0, id.indexOf('|')), id.slice(id.indexOf('|') + 1)];
     const p = P.find((x) => x.fh === f && x.k === k); if (!p) return;
-    if (location.hash !== `#/personen/${f}/${encodeURIComponent(k)}`) history.replaceState(null, '', `#/personen/${f}/${encodeURIComponent(k)}`);
+    if (location.hash !== `#/personen/${f}/${encodeURIComponent(k)}`) { history.replaceState(null, '', `#/personen/${f}/${encodeURIComponent(k)}`); window.HKT?.person(); }
     document.querySelectorAll('#ps-list button').forEach((b) => b.setAttribute('aria-current', b.dataset.id === id));
     const card = $('#ps-card'); card.innerHTML = '<p class="muted">lädt …</p>';
     PXF[f] ??= await fetch(`data/personen/${f}.json`).then((r) => r.json());
@@ -4031,7 +4033,7 @@ const gsRgLab = (rg = GS.rg) => (rg.startsWith('R:') ? rg.slice(2) : GS_KTN[rg] 
 const gsSave = () => sessionStorage.setItem('gs', JSON.stringify(GS));
 function gsSet(patch, { silent = false } = {}) {
   const ch = Object.keys(patch).some((k) => (patch[k] || '') !== GS[k]); if (!ch) return;
-  Object.entries(patch).forEach(([k, v]) => { GS[k] = v || ''; }); gsSave(); gsBar(); if (!silent) gsOn?.(patch);
+  Object.entries(patch).forEach(([k, v]) => { GS[k] = v || ''; }); window.HKT?.auswahl(patch); gsSave(); gsBar(); if (!silent) gsOn?.(patch);
 }
 // place name → canton: (ZG)-style suffix, the place list of the map, a few aliases; else null
 const GS_ALIAS = { lausanne: 'VD', lucerne: 'LU', luzern: 'LU', zurich: 'ZH', 'zürich': 'ZH', genève: 'GE', geneva: 'GE', genf: 'GE', 'st. gallen': 'SG', 'st.gallen': 'SG', windisch: 'AG', brugg: 'AG', olten: 'SO', muttenz: 'BL', basel: 'BS', bern: 'BE', biel: 'BE', bienne: 'BE', lugano: 'TI', viganello: 'TI', manno: 'TI', mendrisio: 'TI', locarno: 'TI', carouge: 'GE', 'yverdon-les-bains': 'VD', fribourg: 'FR', freiburg: 'FR', sion: 'VS', sitten: 'VS', brig: 'VS', chur: 'GR', zug: 'ZG', rotkreuz: 'ZG', emmenbrücke: 'LU', horw: 'LU', winterthur: 'ZH', wädenswil: 'ZH', 'rapperswil-jona': 'SG', buchs: 'SG', neuchâtel: 'NE', delémont: 'JU', 'la chaux-de-fonds': 'NE', aarau: 'AG', 'eth zürich': 'ZH', 'eth zurich': 'ZH', epfl: 'VD', unil: 'VD', 'universität luzern': 'LU' };
@@ -4087,7 +4089,7 @@ function route() {
   const cur = p === 'org' ? 'hochschulen' : p === 'thema' ? 'themen' : p || '';
   document.querySelectorAll('.pnav .pn').forEach((x) => x.classList.toggle('on', x.dataset.id === cur));
   { const nv = $('#pnav'), on = nv?.querySelector('.pn.on'); if (nv && nv.scrollWidth > nv.clientWidth + 2) nv.scrollLeft = on ? on.offsetLeft - nv.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2 : 0; }
-  document.documentElement.dataset.page = cur || 'start';
+  document.documentElement.dataset.page = cur || 'start'; window.HKT?.view();
   tip.hidden = true; gsOn = p === 'themenkarte' ? gsTk : p === 'nachwuchs' ? gsNw : GS_PAGES[p] ? gsRerender : null; gsBar();
   if (p === 'themenkarte' && !a && GS.th && !main.querySelector('#tk-root')) { location.replace(`#/themenkarte/${GS.th}`); return; }
   if (p === 'nachwuchs' && NWI && main.querySelector('#nwroot .nw-in')) { NWI.go(a, b2); return; } // section jump inside the loaded page
