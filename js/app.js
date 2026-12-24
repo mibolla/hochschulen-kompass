@@ -306,112 +306,14 @@ const secLeist = () => `
 `;
 
 function pageHome() {
-  const y = lastYear(), i = yi(y), tot = series()[i], wb = series({ stufen: ['weiterbildung'] })[i], fr = series({ frauen: true })[i] / tot;
-  const nAr = arFH().reduce((a, o) => a + o.n.reduce((s, v) => s + v, 0), 0);
-  const fy = FIN.jahre.at(-1), fi = FIN.jahre.length - 1;
-  const finTot = Object.entries(FIN.werte).reduce((a, [k, v]) => a + (k.split('|')[0] === 'org:andere-fh' ? 0 : v[fi] || 0), 0);
-  main.innerHTML = `<section class="h2o"><div class="wrap h2o-g"><div class="h2o-l">
-      <div class="h2o-top"><p class="eyebrow">Offene Daten · ${currentOrgs().length} FH · seit 2000</p>
-        <div class="search sm"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2"/></svg>
+  main.innerHTML = `<section class="h2o h2o-solo"><div class="wrap h2o-g"><div class="h2o-l">
+      <div class="h2o-top"><div class="search sm"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2"/></svg>
           <input id="q" type="search" placeholder="Suchen: HSLU, Design …" autocomplete="off" aria-label="Hochschule oder Fachbereich suchen"><div class="results" id="res" hidden></div></div></div>
       <h1>Die Fachhochschulen der Schweiz in zehn Perspektiven</h1>
       <p class="lead">Offene Daten seit 2000, vergleichbar über Hochschulen, Themen, Regionen und Jahre – jede Zahl mit Quelle.</p>
       ${homeHub()}
-    </div><div class="h2o-r"><div id="hmap" class="hmap"></div><div id="hktr" class="hktr" hidden></div><div id="hfh" class="hfh"></div>
-      <p class="hcap"><b>Logo</b> zeigt Campus und Trägerkantone · <b>Punkte</b> = Studierende (geschätzt) · Karte: <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a> <a href="#/daten" class="hcap-i" data-tip="${esc('<b>So entsteht die Karte</b><br>Punktfläche: BFS-Studierende je FH und Fachbereich, auf die Einheiten und ihre Standorte verteilt (Schätzung).<br>Gestrichelt: affiliierte Schule, z. B. FFHS bei SUPSI.<br>Logos ziehen zum Verschieben, Doppelklick ordnet neu.')}">ⓘ</a></p></div></div></section>
-    <section class="wrap hkpi" id="hkpi">
-      ${[[tot, 0, '', `Studierende ${sy(y)}`, 'Bachelor, Master, Diplom', '#/hochschulen'], [wb, 0, '', 'in der Weiterbildung', 'MAS, DAS, CAS u. a.', '#/hochschulen'],
-        [fr * 100, 0, ' %', 'Frauenanteil', 'im Grundstudium', '#/themen'], [nAr, 0, '', 'Bundesprojekte mit FH', 'ARAMIS, Start seit 2000', '#/projekte'],
-        [finTot / 1e9, 2, ' Mrd.', `Erlöse ${fy} (CHF)`, 'Lehre, Forschung, WB, DL', '#/daten']].map(([v, d, u, l, s2, h]) =>
-        `<a class="hk" href="${h}"><b data-to="${v}" data-d="${d}" data-u="${u}">0</b><span>${l}</span><em>${s2}</em></a>`).join('')}
-    </section>`;
+    </div></div></section>`;
   wireSearch();
-  // ---- animated key numbers
-  const kp = $('#hkpi'), run = () => kp.querySelectorAll('b[data-to]').forEach((b) => { const to = +b.dataset.to, d = +b.dataset.d, u = b.dataset.u, t0 = performance.now();
-    const st = (t) => { const k = Math.min(1, (t - t0) / 1100), e = 1 - Math.pow(1 - k, 3); b.textContent = (d ? (to * e).toFixed(d) : fmt(Math.round(to * e))) + u; if (k < 1 && b.isConnected) requestAnimationFrame(st); };
-    requestAnimationFrame(st); });
-  run();
-  // ---- map with all campuses
-  Promise.all([loadOrg(), loadGeo()]).then(() => homeMap());
-}
-
-function homeMap() {
-  const el = $('#hmap'); if (!el || !GEO) return;
-  const g = GEO, orgs = currentOrgs(), P = {}, F = {};
-  // affiliated schools (e.g. FFHS under SUPSI, source: supsi.ch «Dipartimenti e scuole affiliate») are shown as secondary sites:
-  // own dot style, dashed link, and they do not pull the FH's logo (anchor = campuses of its own units, each unit weight 1 spread over its sites)
-  const AFF = (u) => /affili/i.test(u.typ || ''), A = {};
-  ORG.einheiten.filter((u) => !u.hist).forEach((u) => (u.standorte || []).forEach((sname) => { const o = GEO.orte[sname]; if (!o || !orgs.some((x) => x.id === u.fh)) return;
-    const p = (P[o.name] ??= { ...o, fh: new Set(), units: [], own: new Set() }); p.fh.add(u.fh); p.units.push(u); if (!AFF(u)) p.own.add(u.fh); (F[u.fh] ??= new Set()).add(o.name);
-    p.w = (p.w || 0) + 1 / u.standorte.length; }));
-  Object.values(P).forEach((p) => p.fh.forEach((f) => { if (!p.own.has(f)) (A[f] ??= new Set()).add(p.name); }));
-  const isAff = (f, nm) => !!A[f]?.has(nm);
-  // Trägerkantone from org_struktur.csv («traeger»): «Kanton Bern» or «Kantone AG, BL, …» → canton codes; private/Bund → none
-  const KTN = { Zürich: 'ZH', Bern: 'BE', Luzern: 'LU', Graubünden: 'GR', Tessin: 'TI', Aargau: 'AG', 'St. Gallen': 'SG', Wallis: 'VS', Waadt: 'VD', Freiburg: 'FR' };
-  const traeger = (f) => { const t = ORG.struktur?.[f]?.traeger || ''; if (!/^(Kanton|Konkordat)/.test(t)) return [];
-    const one = t.match(/^Kanton (\S[^(]*?)\s*$/); return one ? [KTN[one[1]]].filter(Boolean) : (t.match(/\b[A-Z]{2}\b/g) || []).filter((k) => KT_NR.includes(k)); };
-  // students per site (estimate, K-STU): BFS counts students per FH × Fachbereich, not per campus → each FH's students in a
-  // Fachbereich are split evenly over its units in that Fachbereich (all its mapped units if none), each unit's share evenly over its sites
-  const yS = lastYear(), iS = yi(yS);
-  // units without a known site keep their share off the map (no redistribution onto other campuses) → UNPL lists the FH affected
-  const UNPL = [];
-  Object.keys(F).forEach((f) => { const us = ORG.einheiten.filter((u) => !u.hist && u.fh === f && u.typ !== 'Domaine'); let tot = 0, placed = 0;
-    META.themen.forEach((t) => { const v = series({ org: f, thema: t.id })[iS]; if (!v) return; tot += v; let tu = us.filter((u) => (u.fb || []).includes(t.id)); if (!tu.length) tu = us;
-      tu.forEach((u) => { const kids = new Set(us.filter((c) => c.parent === u.id && (c.fb || []).includes(t.id)).flatMap((c) => c.standorte || [])); const sites = (u.standorte || []).filter((n) => GEO.orte[n] && !kids.has(n)); if (sites.length) placed += v / tu.length; sites.forEach((n) => { const p = P[GEO.orte[n].name]; p.stu = (p.stu || 0) + v / tu.length / sites.length; (p.sf ??= {})[f] = (p.sf[f] || 0) + v / tu.length / sites.length; }); }); });
-    if (tot && placed / tot < 0.9) UNPL.push(`${orgById(f).kurz} ${pct(placed / tot, 0)}`); });
-  const places = Object.values(P), mxS = Math.max(...places.map((p) => p.stu || 0), 1);
-  const rr = (p, a, b) => (a + b * Math.sqrt((p.stu || 0) / mxS)).toFixed(1); // area ∝ students
-  const VX = -8, VY = -8, VW = g.breite + 16, VH = g.hoehe + 16;
-  const onMap = orgs.filter((o) => F[o.id]), off = orgs.filter((o) => !F[o.id]);
-  // anchor = centroid of the FH's campuses, weighted by units
-  const B = onMap.map((o) => { let sx = 0, sy = 0, n = 0; F[o.id].forEach((nm) => { if (isAff(o.id, nm) && F[o.id].size > A[o.id].size) return; const p = P[nm], w = p.units.filter((u) => u.fh === o.id).reduce((a, u) => a + 1 / u.standorte.length, 0); sx += p.x * w; sy += p.y * w; n += w; });
-    return { o, ax: sx / n, ay: sy / n, x: sx / n, y: sy / n, fixed: false }; });
-  el.innerHTML = `<svg viewBox="${VX} ${VY} ${VW} ${VH}" role="img" aria-label="Karte der FH-Standorte">
-    ${g.kantone.map((c) => `<a href="#/nachwuchs/kantone/${KT_NR[+c.id - 1]}"><path d="${c.d}" class="hk-kt" data-kt="${KT_NR[+c.id - 1]}"><title>${KT_NR[+c.id - 1]} · Klick: Maturitäten und Lehre im Kanton (Nachwuchs)</title></path></a>`).join('')}
-    ${(g.seen || []).map((c) => `<path d="${c.d}" class="hk-see"/>`).join('')}
-    <g class="hk-links"></g><g class="hk-leads"></g>
-    ${places.sort((a, b) => (b.stu || 0) - (a.stu || 0)).map((p, k) => `<g class="hk-p" data-k="${k}" data-name="${esc(p.name)}" data-fh="${[...p.fh].join(' ')}" data-tip="${esc(`<b>${esc(p.name)}</b> (${p.kt}) · ≈ ${fmt(Math.round((p.stu || 0) / 10) * 10)} Studierende ${sy(yS)}<br>${[...p.fh].map((f) => `<b>${esc(orgById(f).kurz)}</b>${p.sf?.[f] ? ` ≈ ${fmt(Math.round(p.sf[f] / 10) * 10)}` : ''}: ${p.units.filter((u) => u.fh === f).map((u) => esc(u.kurz || u.name)).slice(0, 6).join(', ')}`).join('<br>')}`)}">
-      <circle cx="${p.x}" cy="${p.y}" r="${rr(p, 6, 22)}" class="hk-halo"/><circle cx="${p.x}" cy="${p.y}" r="${rr(p, 3, 13)}" class="hk-dot"/></g>`).join('')}
-  </svg><div class="hk-badges">${B.map((b, k) => `<a class="hk-b" href="#/org/${short(b.o.id)}" data-k="${k}" style="--d:${(k * 0.37) % 3}s" title="${esc(b.o.name)} – ziehen zum Verschieben"><span>${signetImg(b.o.id, 56) || `<b>${esc(b.o.kurz)}</b>`}</span></a>`).join('')}</div>`;
-  const ci = document.querySelector('.hcap-i'); if (ci && UNPL.length) ci.dataset.tip += `<br>Standorte teils unvollständig, auf der Karte verortet: ${UNPL.join(', ')} der Studierenden.`;
-  const fhEl = $('#hfh');
-  fhEl.innerHTML = off.length ? `<span class="hk-off-l">ohne Standortdaten:</span>${off.map((o) => `<a href="#/org/${short(o.id)}" title="${esc(o.name)}">${signetImg(o.id, 44) || `<b>${esc(o.kurz)}</b>`}</a>`).join('')}` : '';
-  const svg = $('svg', el), leads = $('.hk-leads', svg), links = $('.hk-links', svg), bd = [...el.querySelectorAll('.hk-b')];
-  const scale = () => VW / Math.max(300, el.getBoundingClientRect().width); // viewBox units per CSS pixel
-  let bw = 0, bh = 0;
-  const measure = () => { const k = scale(); bw = 70 * k; bh = 34 * k; };
-  // collision relaxation: spring to anchor, rectangles push apart, stay inside the map
-  const relax = (it = 240, hold = null) => { for (let t = 0; t < it; t++) {
-    B.forEach((b) => { if (b === hold || b.fixed) return; b.x += (b.ax - b.x) * 0.04; b.y += (b.ay - b.y) * 0.04; });
-    for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const p = B[i], q = B[j], dx = q.x - p.x, dy = q.y - p.y, ox = bw + 6 * scale() - Math.abs(dx), oy = bh + 6 * scale() - Math.abs(dy);
-      if (ox > 0 && oy > 0) { const mvP = p !== hold && !p.fixed, mvQ = q !== hold && !q.fixed, f = mvP && mvQ ? 0.5 : 1;
-        if (ox < oy) { const s2 = (dx >= 0 ? 1 : -1) * ox * f; if (mvP) p.x -= s2; if (mvQ) q.x += s2; } else { const s2 = (dy >= 0 ? 1 : -1) * oy * f; if (mvP) p.y -= s2; if (mvQ) q.y += s2; } } }
-    B.forEach((b) => { b.x = Math.max(VX + bw / 2, Math.min(VX + VW - bw / 2, b.x)); b.y = Math.max(VY + bh / 2, Math.min(VY + VH - bh / 2, b.y)); }); } };
-  const place = () => { B.forEach((b, k) => { bd[k].style.left = `${(100 * (b.x - VX) / VW).toFixed(2)}%`; bd[k].style.top = `${(100 * (b.y - VY) / VH).toFixed(2)}%`; });
-    leads.innerHTML = B.map((b) => `<line x1="${b.ax.toFixed(1)}" y1="${b.ay.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}"/><circle cx="${b.ax.toFixed(1)}" cy="${b.ay.toFixed(1)}" r="${(2.2 * scale()).toFixed(1)}"/>`).join(''); };
-  measure(); B.forEach((b) => { b.x = b.ax; b.y = b.ay; }); place();          // start on the anchor …
-  relax(); requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.add('ready'); place(); }));   // … then fly out to the free spot
-  // highlight: campuses of one FH, lines from the logo to each campus
-  const hl = (k) => { const b = k == null ? null : B[k]; el.classList.toggle('dim', !!b);
-    el.querySelectorAll('.hk-p').forEach((n) => n.classList.toggle('on', !!b && n.dataset.fh.split(' ').includes(b.o.id)));
-    bd.forEach((x, i) => x.classList.toggle('on', i === k));
-    links.innerHTML = b ? [...F[b.o.id]].map((nm) => `<line${isAff(b.o.id, nm) ? ' class="aff"' : ''} x1="${b.x.toFixed(1)}" y1="${b.y.toFixed(1)}" x2="${P[nm].x}" y2="${P[nm].y}"/>`).join('') : '';
-    el.querySelectorAll('.hk-p').forEach((n) => n.classList.toggle('aff', !!b && isAff(b.o.id, n.dataset.name)));
-    const tk = b ? traeger(b.o.id) : []; el.querySelectorAll('.hk-kt').forEach((n) => n.classList.toggle('tr', tk.includes(n.dataset.kt)));
-    const tb = b && FIN?.berichte?.traeger?.[b.o.id], box = $('#hktr');
-    if (box) { box.hidden = !b; if (b) box.innerHTML = tb ? `<b>${esc(b.o.kurz)} · Trägerkantone ${tb.jahr}</b> ${tb.items.map((x) => `<span>${esc(x.kt)} ${mio(x.chf, 1)}</span>`).join('')}<em>laut Jahresrechnung</em>` : `<b>${esc(b.o.kurz)}</b> <span>${tk.length ? `Trägerkantone: ${tk.join(', ')}` : esc(ORG.struktur?.[b.o.id]?.traeger || '')}</span>`; } };
-  bd.forEach((x, k) => { x.onmouseenter = () => !drag && hl(k); x.onmouseleave = () => !drag && hl(null); });
-  el.querySelectorAll('.hk-p').forEach((n) => { n.onmouseenter = () => { const f = n.dataset.fh.split(' '); el.classList.add('dim'); n.classList.add('on'); bd.forEach((x, i) => x.classList.toggle('on', f.includes(B[i].o.id))); };
-    n.onmouseleave = () => hl(null); n.onclick = () => { const f = n.dataset.fh.split(' '); if (f.length === 1) location.hash = `#/org/${short(f[0])}`; }; });
-  // drag a logo; the others make room live
-  let drag = null, moved = false;
-  bd.forEach((x, k) => { x.addEventListener('pointerdown', (e) => { drag = { k, x0: e.clientX, y0: e.clientY, bx: B[k].x, by: B[k].y }; moved = false; x.setPointerCapture(e.pointerId); el.classList.add('dragging'); });
-    x.addEventListener('pointermove', (e) => { if (!drag || drag.k !== k) return; const s2 = scale(), dx = (e.clientX - drag.x0) * s2, dy = (e.clientY - drag.y0) * s2; if (Math.hypot(dx, dy) > 3 * s2) moved = true;
-      B[k].x = drag.bx + dx; B[k].y = drag.by + dy; relax(6, B[k]); place(); hl(k); });
-    x.addEventListener('pointerup', () => { if (!drag) return; if (moved) { B[k].fixed = true; relax(60); place(); } drag = null; el.classList.remove('dragging'); });
-    x.addEventListener('click', (e) => { if (moved) { e.preventDefault(); moved = false; } });
-    x.addEventListener('dblclick', (e) => { e.preventDefault(); B.forEach((b) => (b.fixed = false)); relax(); place(); }); });
-  const ro = new ResizeObserver(() => { measure(); relax(80); place(); }); ro.observe(el);
 }
 
 function homeRace() {
@@ -558,8 +460,8 @@ function pageOrgs(a) {
       <div class="xorgs">${META.orgs.filter((o) => ['FH (affiliiert)', 'Forschung'].includes(o.typ)).map((o) => { const n = AR.org[o.id]?.n?.reduce((a, x) => a + x, 0) || 0;
         return `<a class="xorg" href="#/org/${short(o.id)}">${signetImg(o.id, 30) || ''}<span><b>${esc(o.kurz)}</b> ${o.name.startsWith(o.kurz) ? esc(o.name.slice(o.kurz.length).trim()) : esc(o.name)}<small>${o.typ === 'Forschung' ? 'Forschungsorganisation, keine FH' : 'affiliierte Schule der SUPSI'} · ${fmt(n)} Bundesprojekte seit 2000</small></span><i>→</i></a>`; }).join('')}</div>
       <p class="small muted">Ohne eigene BFS-Zahlen: die FFHS ist in den Zahlen der SUPSI enthalten, CSEM bildet nicht aus. Ihre Projekte zählen nicht zu den FH-Gesamtzahlen.</p>
-      <div id="c-hkm" style="margin-top:var(--gap-sec)"></div></div>`;
-  homeRace();
+      <div id="c-hkm" style="margin-top:var(--gap-sec)"></div><h2 class="h-sub">Spin-offs</h2><div id="c-spo"></div></div>`;
+  homeRace(); spoAll($('#c-spo'));
   Promise.all([loadHK(), loadOrg()]).then(() => { const el = $('#c-hkm'); if (el && !el.childElementCount) drawHerkunftMatrix(el); });
 }
 
@@ -582,7 +484,8 @@ function pageUhList(a) {
     + `<div class="wrap page">${typeSwitch(a)}
       <p class="note">Projekte aus SNF, EU-Programmen und ARAMIS; Studierende, Personal und Kosten vom BFS (nicht für die vier Forschungsanstalten). Die FH-Zahlen bleiben davon unberührt – nichts wird über die Hochschultypen hinweg addiert (ADR-016).</p>
       <div class="orgs">${L.map(oc).join('')}</div><p class="srcline">${UH_SRC}</p>
-      <h2 class="h-sub">Fachhochschulen, Universitäten und ETH-Bereich im Vergleich</h2><div id="c-tv"></div></div>`;
+      <h2 class="h-sub">Fachhochschulen, Universitäten und ETH-Bereich im Vergleich</h2><div id="c-tv"></div><h2 class="h-sub">Spin-offs</h2><div id="c-spo"></div></div>`;
+  spoAll($('#c-spo'));
   card($('#c-tv'), { title: 'Wie viele Projekte haben Beteiligte aus welchem Hochschultyp?', sub: 'Projekte mit Start ab 2000, je Quelle; ein Projekt mit mehreren Typen zählt bei jedem',
     srcline: UH_SRC,
     draw: (b) => { b.innerHTML = tableHtml(['Quelle', 'Fachhochschulen', 'Universitäten', 'ETH-Bereich', 'davon FH zusammen mit UH/ETH'],
@@ -639,8 +542,8 @@ function pageUh(o) {
       ${uhBfsTiles(o)}
       <p class="note small">Fakultäten und Publikationen folgen. Zusammenfassungen der Projekte stehen beim SNF bzw. in CORDIS (verlinkt).</p>
       <div class="grid2"><div id="c-b1"></div><div id="c-b2"></div></div><div class="grid2"><div id="c-b3"></div><div id="c-b4"></div></div>
-      <div id="c-u1"></div><div id="c4"></div></div>`;
-  uhBfsCards(o);
+      <div id="c-u1"></div><div id="c-spo"></div><div id="c4"></div></div>`;
+  uhBfsCards(o); spoOrg($('#c-spo'), o);
   const W = 760, H = 180, mx = Math.max(...o.snf_jahr, 1), bw = (W - 40) / Math.max(yrs.length, 1);
   card($('#c-u1'), { title: `Wie viele SNF-Projekte leitet die ${o.kurz}?`, sub: 'Projekte mit der Hochschule als Forschungsinstitution, nach Startjahr', srcline: 'Quelle: <a href="https://data.snf.ch" target="_blank" rel="noopener">SNF-Datenportal</a>',
     draw: (b) => { b.innerHTML = `<svg viewBox="0 0 ${W} ${H + 22}" style="width:100%" role="img" aria-label="SNF-Projekte nach Startjahr">${o.snf_jahr.map((v, i) => { const h = (H - 10) * v / mx;
@@ -670,7 +573,8 @@ function pageOrg(id) {
       <div class="tile"><div class="v">${pct(w[lastI] / s[lastI], 0)}</div><div class="l">Frauenanteil</div><div class="d">Grundstudium ${sy(STU.jahre[lastI])}</div></div>
       <div class="tile"><div class="v">${fmt(wb[lastI])}</div><div class="l">in der Weiterbildung</div><div class="d">${sy(STU.jahre[lastI])}</div></div></div>
       <p class="srcline" style="border:0;margin:0 0 14px">${STU_SRC} · <a href="#" id="ti">ⓘ Methode</a></p>${logoSrc(o)}<div id="nwbox">${nwOrgBox(o)}</div>
-      <div class="grid2"><div id="c1"></div><div id="c2"></div></div><div id="c5"></div><div id="c-hk"></div><div class="grid2"><div id="c3"></div><div id="c3b"></div></div><div id="c4"></div><div id="c-sa"></div><div id="c6"></div></div>`);
+      <div class="grid2"><div id="c1"></div><div id="c2"></div></div><div id="c5"></div><div id="c-hk"></div><div class="grid2"><div id="c3"></div><div id="c3b"></div></div><div id="c-spo"></div><div id="c4"></div><div id="c-sa"></div><div id="c6"></div></div>`);
+  spoOrg($('#c-spo'), o);
   if (aff) { if (ar) { orgArCards(o, ar); projectList($('#c4'), o); } if (o.typ === 'Forschung') researchCards(o); return; }
   finReports(null, $('#c6'), o.id);
   loadOrg().then(() => { const b = $('#nwbox'); if (b) b.innerHTML = nwOrgBox(o); });
@@ -846,7 +750,7 @@ function spLayout() {
   if (!ps.some((p) => +p.dataset.l === SP.focus)) SP.focus = +ps.at(-1).dataset.l;
   ps.forEach((p) => { const f = +p.dataset.l === SP.focus; p.classList.toggle('cmp', !f); p.setAttribute('aria-expanded', f); });
   ps.forEach((p) => { const k = (p.querySelector('.dbody > .eyebrow')?.textContent || '').trim();
-    p.dataset.kind = /^(Them|Schwerpunkt)/.test(k) ? 'thema' : /^(Projekt|Publikation)/.test(k) ? 'projekt' : /^(Partner|Hochschule \/ Forschung)/.test(k) ? 'partner'
+    p.dataset.kind = /^(Them|Schwerpunkt)/.test(k) ? 'thema' : /^(Projekt|Publikation)/.test(k) ? 'projekt' : /^(Partner|Spin-offs|Hochschule \/ Forschung)/.test(k) ? 'partner'
       : /^Fachbereich/.test(k) ? 'fb' : /^(Departement|Institut|Kompetenzzentrum)/.test(k) ? 'unit' : /^(Fachhochschule|Universität|ETH-Bereich|Hochschule im Thema|Studienangebot ·)/.test(k) ? 'hs' : /(Studium|Weiterbildung|Kurs|Angebot|Bachelor|Master)/.test(k) ? 'studium' : /Person/.test(k) ? 'person' : 'x'; });
   const page = document.querySelector('#pnav .pn.on .pn-t')?.textContent.trim() || 'Start';
   const it = ps.map((p) => { const kind = (p.querySelector('.eyebrow')?.textContent || '').split('·')[0].trim(), t = p.querySelector('.dbody h2')?.textContent.trim() || '…';
@@ -1220,10 +1124,10 @@ async function projectList(el, o) {
   // foundations' own lists; a project that also has a page at the FH appears only there
   const SF = await (STF ??= fetch('data/stiftungen.json').then((r) => r.json()).catch(() => { STF = null; return { projekte: [] }; }));
   const heute = new Date().toISOString().slice(0, 10), stRows = SF.projekte.filter((z) => z[3] >= 2000 && z[5].some(([x]) => x === o.id) && !z[9]).map((z) => ({ _st: z[8], titel: z[2], nr: z[1], start: z[10] || String(z[3]), ende: z[11] || '', chf: z[4], geldgeber: z[0], _g: 'Stiftungen', _y: z[3], _b: null, _src: 't',
-    status: !z[11] ? 'Ende unbekannt' : z[11] >= heute ? 'In Bearbeitung' : 'Abgeschlossen', _dep: 'nicht zuordenbar', _r: z[5].find(([x]) => x === o.id)[1] ? 'leitend' : 'beteiligt' }));
+    status: !z[11] ? 'unklar' : z[11] >= heute ? 'In Bearbeitung' : 'Abgeschlossen', _dep: 'nicht zuordenbar', _r: z[5].find(([x]) => x === o.id)[1] ? 'leitend' : 'beteiligt' }));
   const all = [...ARP[k].map((p) => ({ ...p, _y: +String(p.start).slice(0, 4) || null, _b: (p.bereich || '').replace(/^\d+\s*/, '').replace('Förderbereich ', '') || 'ohne Angabe', _src: 'a',
     _g: gA(p.geldgeber), _dep: p.dep || 'nicht zuordenbar' })), ...extRows, ...stRows, ...fhRows]
-    .map((p) => ({ ...p, _s: p.status === 'In Bearbeitung' ? 'laufend' : p.status === 'Ende unbekannt' ? 'Ende unbekannt' : 'abgeschlossen', _c: p.chf == null ? 'ohne Betrag' : p.chf < 100000 ? '< 100\'000' : p.chf < 1e6 ? '100\'000 – 1 Mio.' : '> 1 Mio.',
+    .map((p) => ({ ...p, _s: p.status === 'In Bearbeitung' ? 'laufend' : p.status === 'unklar' ? 'unklar' : 'abgeschlossen', _c: p.chf == null ? 'ohne Betrag' : p.chf < 100000 ? '< 100\'000' : p.chf < 1e6 ? '100\'000 – 1 Mio.' : '> 1 Mio.',
       _q: `${p.titel} ${p.nr || ''} ${p.kurz || ''}`.toLowerCase() }))
     .sort((a, b) => String(b.start || '').localeCompare(String(a.start || '')));
   const nAr = ARP[k].length, nFh = fhRows.length;
@@ -1552,6 +1456,72 @@ async function stiCard(key) {
     <div class="pkc-f"><span>Klick öffnet das Projekt</span></div>`;
 }
 const STI_COL = ['#1f5fa8', '#d9822b', '#2f8a57', '#7a5cc4', '#c04f7d'];
+
+// spin-offs and start-ups (UC-SP-01, K-SPO-01/02, ADR-026): companies on the schools' own lists; no ranking, each school counts differently
+let SPO = null;
+const spoLoad = () => (SPO ??= fetch('data/spinoffs.json').then((r) => (r.ok ? r.json() : null)).catch(() => { SPO = null; return null; }));
+const spoK = (o) => orgById(`org:${o}`)?.kurz || o.toUpperCase();
+const spoJ = (n) => `${fmt(n)} ${n === 1 ? 'Firma' : 'Firmen'}`;
+async function spoOpen(f0, from) {
+  const D = await spoLoad(); if (!D) return;
+  const d = drawer(), body = $('.dbody', d), F = { o: '', t: null, y: null, n: 100, ...f0 }; d._from = from; d._partner = null; tip.hidden = true;
+  const T = (i) => (i < 0 ? 'nicht zugeordnet' : D.felder_t[i]), hit = (r, s) => (s === 'o' || !F.o || r[1].some((x) => x[0] === F.o)) && (s === 't' || F.t == null || r[2] === F.t) && (F.y == null || r[1].some((x) => x[1] === F.y && (!F.o || x[0] === F.o)));
+  const draw = () => {
+    const yr = (r) => (r[1].find((x) => x[0] === F.o) || r[1][0])[1], L = D.firmen.filter((r) => hit(r)).sort((a, b) => (yr(b) || 0) - (yr(a) || 0)), cT = {}, cO = {}; D.firmen.forEach((r) => { if (hit(r, 't')) cT[r[2]] = (cT[r[2]] || 0) + 1; if (hit(r, 'o')) r[1].forEach((x) => { if (F.y == null || x[1] === F.y) cO[x[0]] = (cO[x[0]] || 0) + 1; }); });
+    if (F.t != null) cT[F.t] ??= 0; if (F.o) cO[F.o] ??= 0;
+    body.innerHTML = `<p class="eyebrow">Spin-offs · ${F.o ? esc(spoK(F.o)) : 'alle Listen'}</p><h2 id="drawer-h">${esc([F.t != null && T(F.t), F.y].filter(Boolean).join(' · ') || 'Spin-offs und Start-ups')}</h2>
+      <div class="pd-k sp-keep"><span><b>${fmt(L.length)}</b>${F.o ? `Firmen der Liste, ${esc(D.org[F.o][1])}` : 'verschiedene Firmen seit 2000'}</span></div>
+      ${F.y != null ? `<div class="pd-flt">Nur ${F.y} · <button type="button" class="spo-y">alle Jahre zeigen</button></div>` : ''}
+      <h3 class="an-h3">Tätigkeit</h3><div class="tkq-f">${Object.entries(cT).sort((a, b) => (+a[0] < 0) - (+b[0] < 0) || b[1] - a[1]).map(([k, n]) => `<button type="button" data-t="${k}" aria-pressed="${F.t === +k}">${esc(T(+k))}<em>${fmt(n)}</em></button>`).join('')}</div>
+      <h3 class="an-h3">Hochschulen</h3><div class="tkq-f">${Object.entries(cO).sort((a, b) => spoK(a[0]).localeCompare(spoK(b[0]))).map(([k, n]) => `<button type="button" data-o="${esc(k)}" aria-pressed="${F.o === k}" title="${esc(spoK(k))}: ${fmt(n)}">${signetImg(`org:${k}`, 30) || esc(spoK(k))}<em>${fmt(n)}</em></button>`).join('')}</div>
+      <h3 class="an-h3">Firmen <span class="sp-n">${fmt(L.length)}</span></h3><ul class="pd-pl spo-l">${L.slice(0, F.n).map((r) => `<li><span class="pd-y">${yr(r) || '–'}<span class="pd-f">${r[1].map((x) => signetImg(`org:${x[0]}`, 40) || esc(spoK(x[0]))).join('')}</span></span><div><b>${r[4] ? `<a href="${esc(r[4])}" target="_blank" rel="noopener">${esc(r[0])} ↗</a>` : esc(r[0])}</b><span class="pd-m"><span>${esc(T(r[2]))}</span>${r[3] && r[3] !== 'aktiv' ? `<span>${esc(r[3])}</span>` : ''}</span></div></li>`).join('') || '<li class="muted small">Keine Firmen für diese Auswahl.</li>'}</ul>
+      ${L.length > F.n ? `<button type="button" class="btn an-more">weitere zeigen (${fmt(L.length - F.n)} übrig)</button>` : ''}
+      <p class="srcline">Quelle: ${F.o ? `<a href="${esc(D.org[F.o][2])}" target="_blank" rel="noopener">Liste der ${esc(spoK(F.o))}</a>` : 'Listen der Hochschulen'}, abgerufen ${dat(D.stand)} · Tätigkeit abgeleitet aus Branche, Beschreibung oder Webseite (R-SPO-03); einzelne Zuordnungen können falsch sein</p>`;
+    body.querySelectorAll('.tkq-f button').forEach((b) => (b.onclick = () => { if (b.dataset.t != null) F.t = F.t === +b.dataset.t ? null : +b.dataset.t; else F.o = F.o === b.dataset.o ? '' : b.dataset.o; F.n = 100; draw(); }));
+    const m = $('.an-more', body), y = $('.spo-y', body); if (m) m.onclick = () => { F.n += 200; draw(); }; if (y) y.onclick = () => { F.y = null; draw(); };
+  };
+  draw(); d.hidden = false; $('#drawer-bg').hidden = false; d.scrollTop = 0;
+}
+const spoGo = (el, sel, fn) => el.querySelectorAll(sel).forEach((x) => { x.onclick = () => spoOpen(fn(x), x); x.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); x.onclick(); } }; });
+// one institution: new companies per year and what they do
+async function spoOrg(el, o) {
+  const D = await spoLoad(), k = short(o.id), I = D?.org[k]; if (!I || !el?.isConnected || el.childElementCount) return;
+  const rows = D.firmen.map((r) => [r, r[1].find((x) => x[0] === k)]).filter((x) => x[1]), end = 2026, Y = [...Array(end - 1999)].map((_, i) => 2000 + i), c = Object.fromEntries(Y.map((y) => [y, [0, 0]])), cT = {};
+  rows.forEach(([r, x]) => { if (x[1]) c[x[1]][x[2]]++; if (r[2] >= 0) cT[r[2]] = (cT[r[2]] || 0) + 1; });
+  const nT = Object.values(cT).reduce((a, v) => a + v, 0), top = Object.entries(cT).sort((a, b) => b[1] - a[1]), tot = (y) => c[y][0] + c[y][1], mx = Math.max(1, ...Y.map(tot)), two = Y.some((y) => c[y][1]), few = I[4] || rows.length < 25;
+  const m5 = Y.filter((y) => y > I[3] - 5 && y <= I[3]).reduce((a, y) => a + tot(y), 0) / 5;
+  card(el, { title: few ? `Welche Spin-offs hat die ${o.kurz}?` : `Wie viele Spin-offs entstehen pro Jahr aus der ${o.kurz}?`, kz: ['K-SPO-01', 'K-SPO-02'],
+    sub: `${few ? `${spoJ(rows.length)} auf der Liste` : `Im Mittel ${fmt(m5, m5 < 10 ? 1 : 0)} pro Jahr (${I[3] - 4}–${I[3]}), ${fmt(rows.length)} seit 2000`} · Gezählt: ${esc(I[1])} · nicht mit anderen Hochschulen vergleichbar`,
+    srcline: `Quelle: <a href="${esc(I[2])}" target="_blank" rel="noopener">Liste der ${esc(o.kurz)}</a>, abgerufen ${dat(D.stand)}`,
+    draw: (b) => {
+      const W = 620, H = 150, bw = (W - 30) / Y.length;
+      b.innerHTML = `<div class="spo-g${few || !nT ? ' eins' : ''}">${few ? '' : `<div><svg viewBox="0 0 ${W} ${H + 20}" role="group" aria-label="Neue Firmen pro Jahr"><text x="24" y="12" text-anchor="end">${mx}</text><line x1="30" x2="${W}" y1="${H}" y2="${H}" stroke="var(--line)"/>${Y.map((y, i) => { const [a, s] = c[y], h1 = (H - 8) * a / mx, h2 = (H - 8) * s / mx, x = 30 + i * bw; return `<g class="spo-b" data-y="${y}" ${a + s ? 'tabindex="0" role="button"' : ''} aria-label="${y}: ${spoJ(a + s)}" data-tip="${esc(`<b>${y}</b>: ${spoJ(a + s)}${two ? `<br>${a} Spin-offs · ${s} Start-ups` : ''}${y === end ? '<br><span class=tmuted>Jahr noch nicht vollständig</span>' : ''}${a + s ? '<br><span class=tmuted>Klick zeigt die Firmen</span>' : ''}`)}"><rect x="${x}" y="0" width="${bw}" height="${H}" fill="transparent"/><rect x="${x + 1}" y="${H - h1}" width="${bw - 2}" height="${h1}" fill="var(--brand)"/>${s ? `<rect x="${x + 1}" y="${H - h1 - h2 - 1}" width="${bw - 2}" height="${h2}" fill="var(--spo2)"/>` : ''}</g>${y % 5 ? '' : `<text x="${x + bw / 2}" y="${H + 15}" text-anchor="middle">${y}</text>`}`; }).join('')}</svg>${two ? '<div class="hist-leg"><span><i style="background:var(--brand)"></i>Spin-offs</span><span><i style="background:var(--spo2)"></i>Start-ups</span></div>' : ''}</div>`}
+        ${nT ? `<div><div class="pf2-lab">Tätigkeit <small>${fmt(nT)} von ${fmt(rows.length)} zugeordnet</small></div>${top.slice(0, 6).map(([t, n]) => `<button type="button" class="spo-t" data-t="${t}"><span>${esc(D.felder_t[t])}</span><i><b style="width:${(100 * n / top[0][1]).toFixed(0)}%"></b></i><em>${pct(n / nT, 0)}</em></button>`).join('')}</div>` : ''}</div>
+        <button type="button" class="pd-prof spo-all">Alle ${fmt(rows.length)} Firmen zeigen</button>`;
+      spoGo(b, '.spo-b[role]', (x) => ({ o: k, y: +x.dataset.y })); spoGo(b, '.spo-t', (x) => ({ o: k, t: +x.dataset.t })); spoGo(b, '.spo-all', () => ({ o: k })); },
+    table: () => (few ? tableHtml(['Firma', 'Jahr'], rows.map(([r, x]) => [r[0], x[1] ? String(x[1]) : '–'])) : tableHtml(['Jahr', ...(two ? ['Spin-offs', 'Start-ups'] : []), 'Firmen'], Y.map((y) => [String(y), ...(two ? c[y] : []), tot(y)]))) });
+}
+// all institutions: activity profile (shares per list) and the yearly survey of swiTT by type of institution
+async function spoAll(el) {
+  const D = await spoLoad(); if (!D || !el?.isConnected || el.childElementCount) return;
+  el.innerHTML = '<div></div><div></div>'; const [e1, e2] = el.children;
+  const cnt = {}; Object.keys(D.org).forEach((o) => (cnt[o] = { n: 0, t: {} })); const all = { n: 0, t: {} };
+  D.firmen.forEach((r) => { if (r[2] < 0) return; all.n++; all.t[r[2]] = (all.t[r[2]] || 0) + 1; r[1].forEach((x) => { const c = cnt[x[0]]; c.n++; c.t[r[2]] = (c.t[r[2]] || 0) + 1; }); });
+  const O = ['ethz', 'epfl', 'uzh', 'unisg', 'unibas', 'unibe', 'zhaw'].filter((o) => cnt[o]?.n >= 25), TT = D.felder_t.map((t, i) => [i, t]);
+  const cell = (c, i, o) => { const n = c.t[i] || 0, v = c.n ? n / c.n : 0, a = Math.min(1, v / .4); return `<td>${n ? `<button type="button" data-t="${i}" data-o="${o}" style="background:color-mix(in srgb,var(--brand) ${Math.round(100 * a)}%,#fff);color:${a > .66 ? '#fff' : 'var(--ink)'}" data-tip="${esc(`<b>${esc(D.felder_t[i])}</b><br>${o ? esc(spoK(o)) : 'Alle Listen'}: ${pct(v, 0)}, ${spoJ(n)}<br><span class=tmuted>Klick zeigt die Firmen</span>`)}">${v < .005 ? '<1' : fmt(100 * v)}</button>` : '<span>·</span>'}</td>`; };
+  card(e1, { title: 'Was tun die Spin-offs der Hochschulen?', kz: ['K-SPO-02', 'K-SPO-01'], sub: `Anteil der Firmen je Tätigkeit in Prozent, seit 2000 · ${fmt(D.firmen.length)} Firmen auf ${Object.keys(D.org).length} öffentlichen Listen, ${fmt(all.n)} davon zugeordnet · Klick zeigt die Firmen`,
+    srcline: `Quelle: Listen der Hochschulen, abgerufen ${dat(D.stand)} · Tätigkeit abgeleitet (R-SPO-03)`,
+    draw: (b) => { b.innerHTML = `<div class="spo-hs"><table class="spo-h"><thead><tr><th></th><th>alle</th>${O.map((o) => `<th><a href="#/org/${o}" title="${esc(spoK(o))}">${signetImg(`org:${o}`, 52) || esc(spoK(o))}</a></th>`).join('')}</tr></thead><tbody>${TT.map(([i, t]) => `<tr><th>${esc(t)}</th>${cell(all, i, '')}${O.map((o) => cell(cnt[o], i, o)).join('')}</tr>`).join('')}<tr class="spo-s"><th>Firmen zugeordnet</th><td>${fmt(all.n)}</td>${O.map((o) => `<td>${fmt(cnt[o].n)} von ${fmt(D.org[o][0])}</td>`).join('')}</tr></tbody></table></div>
+      <p class="small muted">Jede Hochschule zählt anders, zum Beispiel mit oder ohne Firmen von Studierenden; die Zahl der Firmen ist darum kein Vergleich. Kleine Listen: ${Object.keys(D.org).filter((o) => !O.includes(o)).map((o) => `<button type="button" class="pd-prof spo-k" data-o="${o}">${esc(spoK(o))} ${D.org[o][0]}</button>`).join(' ')}. Die übrigen Fachhochschulen und Universitäten führen keine öffentliche Liste, oder sie ist nicht automatisch lesbar (HSLU, Universität Genf).</p>`;
+      spoGo(b, '.spo-h button', (x) => ({ o: x.dataset.o, t: +x.dataset.t })); spoGo(b, '.spo-k', (x) => ({ o: x.dataset.o })); },
+    table: () => tableHtml(['Tätigkeit', 'alle', ...O.map(spoK)], TT.map(([i, t]) => [t, all.t[i] || 0, ...O.map((o) => cnt[o].t[i] || 0)])) });
+  const G = [['uni', 'Universitäten, ETH Zürich, EPFL'], ['fh', 'Fachhochschulen'], ['fa', 'Forschungsanstalten']], mx = Math.max(...G.flatMap(([g]) => D.switt[g].map((x) => x[1] || 0)));
+  card(e2, { title: 'Wie viele Firmen entstehen pro Jahr aus Schweizer Hochschulen?', kz: ['K-SPO-01'], sub: 'Neue Firmen laut Umfrage bei den Transferstellen, 2009–2025, gleiche Skala · Die Fachhochschulen melden seit 2022 keine Gründungen mehr, vorher antworteten nicht jedes Jahr dieselben',
+    srcline: 'Quelle: <a href="https://switt.ch/switt-reports" target="_blank" rel="noopener">swiTT-Reports 2010–2026</a>',
+    draw: (b) => { const W = 330, H = 100; b.innerHTML = `<div class="hist-leg"><span><i style="background:var(--brand)"></i>mit formeller Lizenz (ab 2012 ausgewiesen)</span><span><i style="background:var(--spo2)"></i>ohne Lizenz</span><span>– keine Angabe</span></div><div class="spo-3">${G.map(([g, l]) => { const R = D.switt[g], bw = W / R.length, last = R.reduce((a, x, i) => (x[1] != null ? i : a), 0);
+      return `<div><b>${l}</b><svg viewBox="0 0 ${W} ${H + 18}" role="img" aria-label="${l}: neue Firmen pro Jahr"><line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="var(--line)"/>${R.map(([y, n, z], i) => { const x = i * bw, h = (H - 16) * (n || 0) / mx, hz = (H - 16) * (z || 0) / mx; return n == null ? `<text x="${x + bw / 2}" y="${H - 4}" text-anchor="middle">–</text>` : `<g data-tip="${esc(`<b>${y}</b>: ${spoJ(n)}${z == null ? '' : `<br>davon ${z} mit formeller Lizenz`}`)}"><rect x="${x}" y="0" width="${bw}" height="${H}" fill="transparent"/><rect x="${x + 1}" y="${H - h}" width="${bw - 2}" height="${h}" fill="var(--spo2)"/><rect x="${x + 1}" y="${H - hz}" width="${bw - 2}" height="${hz}" fill="var(--brand)"/></g>${i === 0 || i === last ? `<text x="${x + bw / 2}" y="${H - h - 4}" text-anchor="middle">${n}</text>` : ''}`; }).join('')}${R.map(([y], i) => (y % 5 ? '' : `<text x="${i * bw + bw / 2}" y="${H + 14}" text-anchor="middle">${y}</text>`)).join('')}</svg></div>`; }).join('')}</div>`; },
+    table: () => tableHtml(['Jahr', ...G.map(([, l]) => l)], D.switt.uni.map(([y], i) => [String(y), ...G.map(([g]) => D.switt[g][i][1] ?? '–')])) });
+}
 
 // foundations as funders (UC-FO-02, K-FIN-06): named on the FHs' project pages; and the projects the foundations publish themselves
 async function finStiftungen(el) {

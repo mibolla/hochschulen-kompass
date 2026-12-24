@@ -2193,3 +2193,19 @@ img.signet.uni.hell { background: #1b2a3a; border-radius: 4px; padding: 2px 4px;
 .pj-pl li > div { display: flex; align-items: center; gap: 8px; padding: 5px 6px; font-size: .8rem; line-height: 1.25; } .st-lk .fi-lg { height: 15px; width: auto; max-width: 56px; object-fit: contain; }
 .pf2-y .hist-leg { flex-wrap: wrap; gap: 2px 12px; } .pf2-y .hist-leg span { white-space: nowrap; }
 .plist li > span .pa-chf { display: inline; }
+:root { --spo2: #8fb3dc; }
+.spo-g { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 28px; align-items: start; } .spo-g.eins { grid-template-columns: minmax(0, 1fr); } .spo-g svg, .spo-3 svg { display: block; width: 100%; height: auto; } .spo-g svg text, .spo-3 svg text { font-size: 11px; fill: var(--muted); }
+.spo-b[role] { cursor: pointer; outline: none; } .spo-b[role]:hover rect + rect, .spo-b[role]:focus-visible rect + rect { filter: brightness(.82); } .spo-all { margin-top: 10px; }
+.spo-t { display: grid; grid-template-columns: minmax(0, 190px) 1fr 40px; gap: 8px; align-items: center; width: 100%; border: 0; background: none; font: inherit; font-size: .8rem; color: inherit; text-align: left; padding: 4px 4px; border-radius: 6px; cursor: pointer; } .spo-t:hover { background: #f4f7fa; } .spo-t i { height: 9px; } .spo-t i b { display: block; height: 100%; background: var(--brand); border-radius: 0 3px 3px 0; } .spo-t em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
+.spo-hs { overflow-x: auto; } .spo-h { border-collapse: separate; border-spacing: 2px; width: 100%; font-size: .8rem; } .spo-h thead th { padding: 2px 4px 6px; vertical-align: bottom; text-align: center; font-weight: 600; } .spo-h tbody th { text-align: right; font-weight: 400; padding: 0 8px 0 0; white-space: nowrap; } .spo-h td { padding: 0; text-align: center; min-width: 58px; color: var(--muted); } .spo-h td button { display: block; width: 100%; height: 26px; border: 0; border-radius: 3px; font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; } .spo-h td button:hover { box-shadow: 0 0 0 2px var(--ink); } .spo-s th, .spo-s td { font-size: .7rem; color: var(--muted); padding-top: 4px !important; white-space: nowrap; }
+.spo-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; font-size: .84rem; margin-top: 6px; } .spo-k { cursor: pointer; font-family: inherit; background: #fff; margin: 2px 0; } .spo-l a { color: inherit; }
+@media (max-width: 760px) { .spo-g, .spo-3 { grid-template-columns: minmax(0, 1fr); gap: 14px; } .spo-h tbody th { white-space: normal; min-width: 118px; } .spo-h td { min-width: 46px; } }
+/* start page: only title, search and hub (user 2026-12-24) */
+.h2o-solo { min-height: calc(100vh - var(--hd, 47px) - 130px); } .h2o-solo .h2o-g { display: block; max-width: 1040px; } .h2o-solo .h2o-l { width: 100%; }
+.h2o-solo h1, .h2o-solo .lead { text-align: center; max-width: none; margin-left: auto; margin-right: auto; } .h2o-solo .lead { max-width: 62ch; text-wrap: balance; }
+.h2o-solo .hx-tease { border: 0; background: none; box-shadow: none; max-width: 760px; margin-left: auto; margin-right: auto; }
+.h2o-solo .h2o-top { order: 1; justify-content: center; margin: 6px 0 4px; } .h2o-solo .h2o-top .search { width: min(340px, 100%); } .h2o-solo .hx { order: 2; } .h2o-solo .hx-tease { order: 3; }
+.spo-all { cursor: pointer; font-family: inherit; background: #fff; }
+/* phones: wide tables scroll in their card, project filters wrap (2026-12-24) */
+@media (max-width: 640px) { #c-tv .tbl { display: block; overflow-x: auto; max-width: 100%; } #c4 .seg { flex-wrap: wrap; max-width: 100%; } }
+@media (max-width: 640px) { #c4 .pf2-grid { grid-template-columns: minmax(0, 1fr) !important; } #c4 .pf2-f { grid-template-columns: 84px minmax(0, 1fr) !important; } }
