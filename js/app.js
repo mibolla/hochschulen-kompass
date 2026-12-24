@@ -1023,6 +1023,23 @@ function personRows(ps, f) {
     ? `<li class="pb-group"><span class="pb-tags"><span class="pb-t f">${esc(r)}</span><small class="pb-n">${ns.length}</small></span><span class="pb-tx pb-many">${ns.map((n) => `<span${pn(n)}>${esc(n)}</span>`).join('')}</span></li>`
     : ns.map((n) => `<li><span class="pb-tags"><span class="pb-t f">${esc(r)}</span></span><span class="pb-tx"><span${pn(n)}>${esc(n)}</span></span></li>`).join(''))).join('');
 }
+// contracts of schools from simap.ch (K-PRJ-08, ADR-028)
+let SMP = null;
+const smLoad = () => (SMP ??= fetch('data/simap.json').then((r) => r.json()).catch(() => { SMP = null; return { z: [] }; }));
+const smBetrag = (z) => (z[5] ? `CHF ${fmt(z[5])}<br><span class="small muted">Preis wie publiziert${z[9] ? ', für die ganze Bietergemeinschaft' : ''}</span>` : '<span class="muted">nicht veröffentlicht</span>');
+async function openSimap(o, z, li) {
+  const D = await smLoad(), d = drawer(), body = $('.dbody', d), au = z[11] ? z[11].split(' ').map((x) => orgById(`org:${x}`)).filter(Boolean) : [];
+  document.querySelectorAll('.plist li.sel').forEach((x) => x.classList.remove('sel')); li?.classList.add('sel'); d._from = li; tip.hidden = true; d.hidden = false; $('#drawer-bg').hidden = false; d.scrollTop = 0;
+  body.innerHTML = `<p class="eyebrow">Auftrag · ${esc(o.kurz)} · simap</p><h2 id="drawer-h">${esc(z[2])}</h2>
+    <p class="pmeta"><span class="pm-c">${esc(z[6] === 'freihändig' ? 'freihändig vergeben' : `${z[6]}es Verfahren`)}</span>${z[8] ? `<a class="arl" href="${esc(z[8])}" target="_blank" rel="noopener">simap.ch ↗</a>` : ''}</p>
+    <dl class="facts2"><div><dt>Zuschlag</dt><dd>${dat(z[4])}</dd></div><div><dt>Betrag</dt><dd>${smBetrag(z)}</dd></div>
+      <div class="w"><dt>Auftraggeberin</dt><dd>${esc(z[3])}</dd></div>
+      <div class="w"><dt>Auftragnehmerin</dt><dd><a href="#/org/${short(o.id)}">${esc(o.kurz)}</a>${z[9] ? ` <span class="muted">in einer Bietergemeinschaft${au.length ? ` mit ${au.map((x) => `<a href="#/org/${short(x.id)}">${esc(x.kurz)}</a>`).join(', ')}` : ''}</span>` : ''}${z[10] > 1 ? `<br><span class="small muted">${fmt(z[10])} Anbieterinnen erhielten einen Zuschlag; Betrag nur für diese</span>` : ''}</dd></div>
+      <div class="w"><dt>Art der Leistung</dt><dd>${esc(z[7] || '–')}</dd></div></dl>
+    ${pjTH({ th: z[14] })}<h3>Beschreibung</h3>${z[12] ? stiAbs(z[12]) : '<p class="muted">Keine Beschreibung publiziert.</p>'}
+    <p class="srcline">Quelle: <a href="https://www.simap.ch" target="_blank" rel="noopener">simap.ch</a>, abgerufen ${dat(D.stand)} · Zuschläge für Dienstleistungen seit 1. Juli 2024 · Hochschule am Namen der Anbieterin erkannt</p>`;
+  body.querySelectorAll('.st-mz').forEach((b) => { b.onclick = () => { b.previousElementSibling.classList.remove('zu'); b.remove(); }; });
+}
 async function openFhProject(o, key, li) {
   await partIdx();
   const [rec, sh] = key.split('#'), k = short(o.id), d = drawer(), body = $('.dbody', d);
@@ -1031,7 +1048,7 @@ async function openFhProject(o, key, li) {
   body.innerHTML = '<p class="muted">Lädt …</p>'; d.hidden = false; $('#drawer-bg').hidden = false; $('.dclose', d).focus({ preventScroll: true, focusVisible: false }); d.scrollTop = 0;
   const f = `${k}_${sh}`;
   try { FHD[f] ??= await (await fetch(`data/fhprojekte/${f}.json`)).json(); } catch { body.innerHTML = '<p class="muted">Details nicht verfügbar.</p>'; return; }
-  const { S, G } = await stiGleich(rec), nm0 = (t) => String(t || '').toLowerCase().replace(/[^a-zà-ÿ0-9]+/g, '');
+  const { S, G } = await stiGleich(rec), SM = (await smLoad()).z.filter((z) => z[13] === rec), nm0 = (t) => String(t || '').toLowerCase().replace(/[^a-zà-ÿ0-9]+/g, '');
   const q = FHD[f][rec]; if (!q) { body.innerHTML = '<p class="muted">Details nicht verfügbar.</p>'; return; }
   const lauf = q.ende && q.ende >= new Date().toISOString().slice(0, 10);
   const alle = (a) => { const s = new Set(); return G.flatMap((g) => g.X[a] || []).filter(([t, u]) => { const i = u || nm0(t); return u !== q.url && !s.has(i) && s.add(i); }); };
@@ -1041,6 +1058,7 @@ async function openFhProject(o, key, li) {
   const F = [['Laufzeit', !q.start && !q.ende && z0 ? z0 : `${q.start ? dat(q.start) : '–'} – ${q.ende ? dat(q.ende) : '–'}`], ...(gName.length || !G.length ? [[G.length ? 'Weitere Geldgeber' : 'Geldgeber', esc(gName.join(' · ') || '–')]] : []),
     ...G.map((g) => [`Beitrag ${esc(g.z[0])}${g.z[3] ? ` · bewilligt ${g.z[3]}` : ''}`, `${stiChf(g.z[4], g.X.k)}${nm0(g.z[2]) !== nm0(q.titel) ? `<small class="muted st-ti">Titel bei der Stiftung: ${esc(g.z[2])}</small>` : ''}`, 'w']),
     ['Hochschule', q.pfad?.length ? `<span class="upath" data-uf="${esc(short(o.id))}">${[`<a href="#/org/${short(o.id)}">${esc(o.kurz)}</a>`, ...q.pfad.map(([t, n]) => `<button type="button" class="pv-u upu" data-lv="${({ Departement: 'dep', Institut: 'inst' })[t] || 'cc'}" data-v="${esc(n)}" aria-label="${esc(t)}: ${esc(n)}">${esc(n)}</button>`)].join('<i>›</i>')}</span>${q.einheit && q.pfad.length < q.einheit.split(' · ').length ? `<br><span class="small muted">laut Projektseite: ${esc(q.einheit)}</span>` : ''}` : `${esc(o.kurz)}${q.einheit ? ` · ${esc(q.einheit)}` : ''}`, 'w'],
+    ...SM.map((z) => [`Auftrag laut simap · Zuschlag ${dat(z[4])}`, `${smBetrag(z)}<br>${esc(z[3])}${z[8] ? ` · <a href="${esc(z[8])}" target="_blank" rel="noopener">simap.ch ↗</a>` : ''}`, 'w']),
     ...(weitere.length ? [['Weitere Hochschulen laut Stiftung', weitere.map(([x, l]) => `<a href="#/org/${short(x)}">${esc(orgById(x).kurz)}</a> <span class="muted">${l ? 'Leitung' : 'beteiligt'}</span>`).join(' · '), 'w']] : []),
     ...(q.aramis ? [['Auch in ARAMIS', `<a href="https://www.aramis.admin.ch/Grunddaten/?ProjectID=${+q.aramis[1]}" target="_blank" rel="noopener">${esc(q.aramis[0])} ↗</a><br><span class="small muted">dasselbe Projekt in der Forschungsdatenbank des Bundes; dort noch ohne Angaben zu Hochschule und Betrag (neu erfasst, noch nicht im Gesamtexport)</span>`, 'w']] : [])];
   const leit = q.personen.filter((x) => /Leitung/.test(x[1])), rest = q.personen.filter((x) => !/Leitung/.test(x[1]));
@@ -1054,7 +1072,7 @@ async function openFhProject(o, key, li) {
     ${pSt.length ? `<h3 class="an-h3">Partner laut Stiftung <span class="sp-n">${pSt.length}</span></h3>${stiPa(pSt)}` : ''}
     ${stLk('Dasselbe Projekt in anderen Quellen', lks.map((l, i) => [i, l]).filter(([, l]) => l[5]))}${stLk('Verwandte Projekte', lks.map((l, i) => [i, l]).filter(([, l]) => !l[5]))}
     ${pjPP([o.id], [rec, key, ...G.map((g) => g.k)])}${stiUp(G.flatMap((g) => g.x[8] || []))}${stiL('Dokumente', alle('D'))}${stiL('Publikationen', alle('P'))}${stiL('Links', alle('L'))}${stiL('In den Medien', alle('M'))}
-    <p class="srcline">${FH_SRC(q)}${G.length ? ` · ${[...new Map(G.map((g) => [g.z[0], S.q[g.z[0]]])).entries()].map(([n, Q]) => (Q ? `<a href="${esc(Q[3])}" target="_blank" rel="noopener">${esc(n)}</a>, abgerufen ${esc(dat(Q[4]))}` : esc(n))).join(' · ')} · zusammengeführt über Titel, Personen und Hochschule (R-STI-04 bis 08) · Beitrag an das ganze Projekt` : ' · ohne Projektbetrag (die Projektseiten nennen keine Beträge)'} · Personen nur mit Name und Rolle</p>`;
+    <p class="srcline">${FH_SRC(q)}${G.length ? ` · ${[...new Map(G.map((g) => [g.z[0], S.q[g.z[0]]])).entries()].map(([n, Q]) => (Q ? `<a href="${esc(Q[3])}" target="_blank" rel="noopener">${esc(n)}</a>, abgerufen ${esc(dat(Q[4]))}` : esc(n))).join(' · ')} · zusammengeführt über Titel, Personen und Hochschule (R-STI-04 bis 08) · Beitrag an das ganze Projekt` : SM.length ? '' : ' · ohne Projektbetrag (die Projektseiten nennen keine Beträge)'}${SM.length ? ' · Auftrag: simap.ch' : ''} · Personen nur mit Name und Rolle</p>`;
   body.querySelectorAll('.st-mz').forEach((b) => { b.onclick = () => { b.previousElementSibling.classList.remove('zu'); b.remove(); }; });
   body.querySelectorAll('.st-lk li[data-l]').forEach((e) => { const l = lks[+e.dataset.l]; e.onclick = () => openPersonProject([l[3], '', l[0], '', '', l[2]], l[1], e); e.onkeydown = (v) => { if (v.key === 'Enter' || v.key === ' ') { v.preventDefault(); e.onclick(); } }; });
 }
@@ -1140,34 +1158,39 @@ async function projectList(el, o) {
   const RL = await stlLoad(), drin = new Set(), SB = Object.fromEntries(SF.projekte.map((z) => [z[8], z]));
   fhRows.forEach((p) => { const g = [...new Set((RL[String(p._fh).split('#')[0]] || []).filter((x) => x[4]).map((x) => x[0]))].map((x) => SB[x]).filter(Boolean); if (!g.length) return; g.forEach((z) => drin.add(z[8]));
     p._src2 = 't'; p.chf = g.reduce((a, z) => a + (z[4] || 0), 0) || null; p.geldgeber = [...new Set(g.map((z) => z[0]))].join(' · '); p._g = 'Stiftungen'; p.kurz = g.map((z) => z[1]).join(' '); });
+  // contracts from simap.ch; one with a project page at the school is the same row
+  const SM = (await smLoad()).z.filter((z) => z[1] === k), smIn = new Set();
+  fhRows.forEach((p) => { const z = SM.find((x) => x[13] && x[13] === String(p._fh).split('#')[0]); if (!z || p._src2) return; smIn.add(z); p._src2 = 'z'; p.chf = z[5]; });
+  const smRows = SM.filter((z) => !smIn.has(z)).map((z) => ({ _sm: z, titel: z[2], start: z[4], ende: '', chf: z[5], geldgeber: z[3], kurz: z[3], _g: 'Öffentliche Aufträge', _y: +z[4].slice(0, 4), _b: null, _src: 'z', status: 'unklar', _dep: 'nicht zuordenbar', _r: '' }));
   const heute = new Date().toISOString().slice(0, 10), stRows = SF.projekte.filter((z) => z[3] >= 2000 && z[5].some(([x]) => x === o.id) && !drin.has(z[8])).map((z) => ({ _st: z[8], titel: z[2], nr: z[1], start: z[10] || String(z[3]), ende: z[11] || '', chf: z[4], geldgeber: z[0], _g: 'Stiftungen', _y: z[3], _b: null, _src: 't',
     status: !z[11] ? 'unklar' : z[11] >= heute ? 'In Bearbeitung' : 'Abgeschlossen', _dep: z[12]?.[short(o.id)] || 'nicht zuordenbar', _r: z[5].find(([x]) => x === o.id)[1] ? 'leitend' : 'beteiligt' }));
   const all = [...ARP[k].map((p) => ({ ...p, _y: +String(p.start).slice(0, 4) || null, _b: (p.bereich || '').replace(/^\d+\s*/, '').replace('Förderbereich ', '') || 'ohne Angabe', _src: 'a',
-    _g: gA(p.geldgeber), _dep: p.dep || 'nicht zuordenbar' })), ...extRows, ...stRows, ...fhRows]
+    _g: gA(p.geldgeber), _dep: p.dep || 'nicht zuordenbar' })), ...extRows, ...stRows, ...smRows, ...fhRows]
     .map((p) => ({ ...p, _s: p.status === 'In Bearbeitung' ? 'laufend' : p.status === 'unklar' ? 'unklar' : 'abgeschlossen', _c: p.chf == null ? 'ohne Betrag' : p.chf < 100000 ? '< 100\'000' : p.chf < 1e6 ? '100\'000 – 1 Mio.' : '> 1 Mio.',
       _q: `${p.titel} ${p.nr || ''} ${p.kurz || ''}`.toLowerCase() }))
     .sort((a, b) => String(b.start || '').localeCompare(String(a.start || '')));
   const nAr = ARP[k].length, nFh = fhRows.length;
-  const nZwei = fhRows.filter((p) => p._src2).length, NS = { a: nAr, f: nFh, t: stRows.length + nZwei }; Object.keys(EXT).forEach((x) => (NS[x] = extRows.filter((p) => p._src === x).length));
-  const SORD = ['a', ...Object.keys(EXT), 't', 'f'].filter((x) => NS[x]);
+  const nZwei = fhRows.filter((p) => p._src2 === 't').length, NS = { a: nAr, f: nFh, t: stRows.length + nZwei, z: SM.length }; Object.keys(EXT).forEach((x) => (NS[x] = extRows.filter((p) => p._src === x).length));
+  const SORD = ['a', ...Object.keys(EXT), 't', 'z', 'f'].filter((x) => NS[x]);
   const F = { q: '', y0: null, y1: null, s: null, d: null, r: null, p: null, b: null, g: null, c: null };
   const SRC = Object.fromEntries(SORD.map((x) => [x, true])); // all sources on; each can be switched off (at least one stays on)
-  const SRCL = { a: 'ARAMIS (Bund)', t: 'Stiftungen', f: `${o.kurz}-Seite`, ...Object.fromEntries(Object.entries(EXT).map(([x, E]) => [x, E.lab])) };
+  const SRCL = { a: 'ARAMIS (Bund)', t: 'Stiftungen', z: 'Aufträge (simap)', f: `${o.kurz}-Seite`, ...Object.fromEntries(Object.entries(EXT).map(([x, E]) => [x, E.lab])) };
   const STIP = { a: 'ARAMIS, Forschungsdatenbank des Bundes: vom Bund geförderte Projekte (u. a. Innosuisse), mit Beträgen',
     s: `SNF-Datenportal: vom Schweizerischen Nationalfonds geförderte Projekte, an denen die ${o.kurz} beteiligt ist – als Hauptinstitution oder über Gesuchstellende, Partner und Mitarbeitende (diese nach heutiger Zugehörigkeit der Person), mit bewilligtem Betrag des ganzen Projekts`,
     e: `CORDIS, Projektdatenbank der EU-Kommission: EU-Forschungsrahmenprogramme FP5 bis Horizon Europe, an denen die ${o.kurz} beteiligt ist – als Koordination, Partner oder assoziierter Partner, mit EU-Beitrag an die ${o.kurz} in EUR`,
     t: `Projektlisten der Stiftungen (Gebert Rüf, Age, Mercator Schweiz, Hasler, Biäsch): Projekte mit der ${o.kurz} in der Leitung oder als Beteiligte, mit dem Beitrag an das ganze Projekt. Projekte, die auch auf der Projektseite der FH stehen, sind zusammengeführt und erscheinen einmal.`,
+    z: `Öffentliche Aufträge auf simap.ch: Dienstleistungen, für die die ${o.kurz} seit Juli 2024 den Zuschlag erhielt, mit dem publizierten Preis. Kleinere Aufträge müssen nicht publiziert werden und fehlen meist.`,
     f: `Projektdatenbank der ${o.kurz}: auch Auftrags-, Dienstleistungs- und intern finanzierte Projekte, ohne Beträge. Projekte, die schon in ARAMIS, beim SNF oder in CORDIS verknüpft sind, erscheinen nur einmal.` };
   // common facets for both sources first; ARAMIS-only facets marked and hidden when ARAMIS is off
-  const FACETS = [['s', 'Status', '_s'], ['d', 'Departement', '_dep'], ['g', 'Geldgeber', '_g'], ['r', 'Rolle', '_r', ['s', 'e', 't']], ['p', 'Programm', 'geb', ['e']], ['b', 'Bereich', '_b', ['a']], ['c', 'Bewilligt CHF', '_c', ['a', 's', 't']]];
+  const FACETS = [['s', 'Status', '_s'], ['d', 'Departement', '_dep'], ['g', 'Geldgeber', '_g'], ['r', 'Rolle', '_r', ['s', 'e', 't']], ['p', 'Programm', 'geb', ['e']], ['b', 'Bereich', '_b', ['a']], ['c', 'Bewilligt CHF', '_c', ['a', 's', 't', 'z']]];
   const onlyLab = (only) => `nur ${only.map((x) => (x === 'a' ? 'ARAMIS' : SRCL[x])).join(', ')}`;
   const C_ORDER = ['< 100\'000', '100\'000 – 1 Mio.', '> 1 Mio.', 'ohne Betrag'];
   const pass = (p, skip) => (SRC[p._src] || (p._src2 && SRC[p._src2])) && (!F.q || p._q.includes(F.q)) && (skip === 'y' || F.y0 == null || (p._y >= F.y0 && p._y <= F.y1))
     && FACETS.every(([key, , fld]) => skip === key || F[key] == null || p[fld] === F[key]);
   const years = [...new Set(all.map((p) => p._y).filter(Boolean))].sort((a, b) => a - b);
   let f = all, shown = 0, lastY = null;
-  card(el, { title: `Projekte der ${o.kurz}`, sub: `${fmt(all.length)} Projekte seit 2000: ${fmt(nAr)} in ARAMIS (Bund)${NS.s ? `, ${fmt(NS.s)} beim SNF` : ''}${NS.e ? `, ${fmt(NS.e)} in EU-Programmen` : ''}${NS.t ? `, ${fmt(NS.t)} aus Projektlisten von Stiftungen` : ''}${nFh ? `, ${fmt(nFh)} ${nZwei ? '' : 'weitere '}von der Projektseite der ${o.kurz}${nZwei ? ` (${fmt(nZwei)} davon auch bei einer Stiftung, einmal gezählt)` : ''}` : ''} · Maus über ein Projekt für das Wichtigste, Klick für Details`,
-    kz: ['K-PRJ-06'], src: ['aramis'], srcline: `${AR_SRC}${NS.s ? ` · SNF: <a href="https://data.snf.ch" target="_blank" rel="noopener">SNF-Datenportal</a> (Export via opendata.swiss, abgerufen ${dat(META.snf_stand || '')})` : ''}${NS.e ? ` · EU: <a href="https://cordis.europa.eu" target="_blank" rel="noopener">CORDIS</a> © Europäische Union, CC BY 4.0 (abgerufen ${dat(META.cordis_stand || '')}; Beträge in EUR)` : ''}${NS.t ? ' · Stiftungen: eigene Projektlisten der Stiftungen (Seite «Finanzierung»)' : ''}${nFh ? ' · weitere Projekte: Projektseiten bzw. Forschungsportal der Hochschule (ohne Beträge)' : ''}`,
+  card(el, { title: `Projekte der ${o.kurz}`, sub: `${fmt(all.length)} Projekte seit 2000: ${fmt(nAr)} in ARAMIS (Bund)${NS.s ? `, ${fmt(NS.s)} beim SNF` : ''}${NS.e ? `, ${fmt(NS.e)} in EU-Programmen` : ''}${NS.t ? `, ${fmt(NS.t)} aus Projektlisten von Stiftungen` : ''}${NS.z ? `, ${fmt(NS.z)} ${NS.z === 1 ? 'Auftrag' : 'Aufträge'} von simap` : ''}${nFh ? `, ${fmt(nFh)} ${nZwei ? '' : 'weitere '}von der Projektseite der ${o.kurz}${nZwei ? ` (${fmt(nZwei)} davon auch bei einer Stiftung, einmal gezählt)` : ''}` : ''} · Maus über ein Projekt für das Wichtigste, Klick für Details`,
+    kz: NS.z ? ['K-PRJ-06', 'K-PRJ-08'] : ['K-PRJ-06'], src: ['aramis'], srcline: `${AR_SRC}${NS.s ? ` · SNF: <a href="https://data.snf.ch" target="_blank" rel="noopener">SNF-Datenportal</a> (Export via opendata.swiss, abgerufen ${dat(META.snf_stand || '')})` : ''}${NS.e ? ` · EU: <a href="https://cordis.europa.eu" target="_blank" rel="noopener">CORDIS</a> © Europäische Union, CC BY 4.0 (abgerufen ${dat(META.cordis_stand || '')}; Beträge in EUR)` : ''}${NS.t ? ' · Stiftungen: eigene Projektlisten der Stiftungen (Seite «Finanzierung»)' : ''}${NS.z ? ` · Aufträge: <a href="https://www.simap.ch" target="_blank" rel="noopener">simap.ch</a> (Zuschläge für Dienstleistungen seit 1. Juli 2024)` : ''}${nFh ? ' · weitere Projekte: Projektseiten bzw. Forschungsportal der Hochschule (ohne Beträge)' : ''}`,
     draw: (b) => {
       b.innerHTML = `<div class="pf2"><div class="pf2-top"><label class="pf2-q"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2"/></svg>
             <input type="search" placeholder="Titel, Nummer oder Stichwort …" aria-label="Projekte durchsuchen"></label>
@@ -1180,17 +1203,19 @@ async function projectList(el, o) {
       const ul = $('.plist', b), hist = $('.pf-hist', b), fac = $('.pf-facets', b), nEl = $('.pf-n', b), reset = $('.pf-reset', b), sw = $('.srcsw', b);
       const item = (p, i) => (p._ext
         ? `<li tabindex="0" role="button" data-i="${i}" data-tip="${esc(`<b>${esc(p.titel)}</b><br><span class=tmuted>${esc(SRCL[p._src])} · ${esc(p.instr)} · ${esc(o.kurz)}: ${esc(p.rolle)}${p.konf < 1 ? ' (laut heutiger Zugehörigkeit)' : ''}</span><br>${dat(p.start)} – ${dat(p.ende)} · ${p._s}${p.chf ? ` · CHF ${fmt(p.chf)}` : ''}<br><span class=tmuted>Klicken für Details</span>`)}"><div class="pt"><b>${esc(p.titel || '(ohne Titel)')}</b><span class="pl-src ${p._src}">${esc(SRCL[p._src])}</span></div><span>${p._dep !== 'nicht zuordenbar' ? `${esc(p._dep)} · ` : ''}${esc(p.instr)} · ${esc(p.rolle)} · ${dat(p.start)} – ${dat(p.ende)}${p.chf ? ` · <b class="pa-chf">${chf(p.chf)}</b>` : ''}${p.eur ? ` · EU-Beitrag EUR ${fmt(p.eur)}` : ''} · ${p._s}</span></li>`
+        : p._sm
+        ? `<li tabindex="0" role="button" data-i="${i}" data-tip="${esc(`<b>${esc(p.titel)}</b><br><span class=tmuted>Öffentlicher Auftrag · ${esc(p._sm[6])}${p._sm[9] ? ' · Bietergemeinschaft' : ''}</span><br>${esc(p.geldgeber)}<br>Zuschlag ${dat(p.start)}${p.chf ? ` · CHF ${fmt(p.chf)}` : ''}<br><span class=tmuted>Klicken für Details</span>`)}"><div class="pt"><b>${esc(p.titel)}</b><span class="pl-src z">Auftrag</span></div><span>${esc(p.geldgeber)} · Zuschlag ${dat(p.start)}${p.chf ? ` · <b class="pa-chf">${chf(p.chf)}</b>` : ''}</span></li>`
         : p._st
         ? `<li tabindex="0" role="button" data-i="${i}" data-stp="${esc(p._st)}"><div class="pt"><b>${esc(p.titel || '(ohne Titel)')}</b><span class="pl-src t">Stiftung</span></div><span>${esc(p.geldgeber)} · ${p._r === 'leitend' ? 'Leitung' : 'beteiligt'} · ${p._y}${p.chf ? ` · <b class="pa-chf">${chf(p.chf)}</b>` : ''}</span></li>`
         : p._fh
-        ? `<li tabindex="0" role="button" data-i="${i}" data-tip="${esc(`<b>${esc(p.titel)}</b><br><span class=tmuted>Projektseite der ${esc(o.kurz)} · ${esc(p.geldgeber)}</span><br>${p.start ? dat(p.start) : '–'} – ${p.ende ? dat(p.ende) : '–'} · ${p._s}<br><span class=tmuted>Klicken für Details</span>`)}"><div class="pt"><b>${esc(p.titel || '(ohne Titel)')}</b><span class="pl-src f">${esc(o.kurz)}-Seite</span>${p._src2 ? '<span class="pl-src t">Stiftung</span>' : ''}</div><span>${p._dep !== 'nicht zuordenbar' ? `${esc(p._dep)} · ` : ''}${esc(p.geldgeber)} · ${p.start ? dat(p.start) : '–'} – ${p.ende ? dat(p.ende) : '–'}${p.chf ? ` · <b class="pa-chf">${chf(p.chf)}</b>` : ''} · ${p._s}</span></li>`
+        ? `<li tabindex="0" role="button" data-i="${i}" data-tip="${esc(`<b>${esc(p.titel)}</b><br><span class=tmuted>Projektseite der ${esc(o.kurz)} · ${esc(p.geldgeber)}</span><br>${p.start ? dat(p.start) : '–'} – ${p.ende ? dat(p.ende) : '–'} · ${p._s}<br><span class=tmuted>Klicken für Details</span>`)}"><div class="pt"><b>${esc(p.titel || '(ohne Titel)')}</b><span class="pl-src f">${esc(o.kurz)}-Seite</span>${p._src2 ? `<span class="pl-src ${p._src2}">${p._src2 === 'z' ? 'Auftrag' : 'Stiftung'}</span>` : ''}</div><span>${p._dep !== 'nicht zuordenbar' ? `${esc(p._dep)} · ` : ''}${esc(p.geldgeber)} · ${p.start ? dat(p.start) : '–'} – ${p.ende ? dat(p.ende) : '–'}${p.chf ? ` · <b class="pa-chf">${chf(p.chf)}</b>` : ''} · ${p._s}</span></li>`
         : `<li tabindex="0" role="button" data-i="${i}" data-tip="${esc(pTip(p))}"><div class="pt"><b>${esc(p.titel || '(ohne Titel)')}</b><span class="pl-src a">ARAMIS</span>${arLink(p, '↗')}</div><span>${p._dep !== 'nicht zuordenbar' ? `${esc(p._dep)} · ` : ''}${esc(p.geldgeber)} · ${dat(p.start)} – ${dat(p.ende)}${p.chf ? ` · <b class="pa-chf">${chf(p.chf)}</b>` : ''} · ${esc(p.status || '')}${p.konf === 'medium' ? ' · Zuordnung mittel' : ''}</span></li>`);
       const more = () => { if (shown >= f.length) return; ul.insertAdjacentHTML('beforeend', f.slice(shown, shown + 40).map((p, j) => item(p, shown + j)).join('')); shown = Math.min(f.length, shown + 40); };
       const render = () => {
         f = all.filter((p) => pass(p));
         // year histogram (counts under all other filters), selected range highlighted
         // sources: two toggles with counts under the other filters
-        const ns = Object.fromEntries(SORD.map((x) => [x, 0])); all.filter((p) => { const on = SRC[p._src]; SRC[p._src] = true; const ok = pass(p); SRC[p._src] = on; return ok; }).forEach((p) => ns[p._src]++); all.forEach((p) => { if (!p._src2) return; const on = SRC.t; SRC.t = true; if (pass(p)) ns.t++; SRC.t = on; });
+        const ns = Object.fromEntries(SORD.map((x) => [x, 0])); all.filter((p) => { const on = SRC[p._src]; SRC[p._src] = true; const ok = pass(p); SRC[p._src] = on; return ok; }).forEach((p) => ns[p._src]++); all.forEach((p) => { const y = p._src2; if (!y) return; const on = SRC[y]; SRC[y] = true; if (pass(p)) ns[y]++; SRC[y] = on; });
         sw.innerHTML = `<span class="pf2-lab">Quellen</span>${SORD.map((x) => `<button type="button" class="srcb ${x} ${SRC[x] ? 'on' : ''}" data-src="${x}" aria-pressed="${SRC[x]}"
             data-tip="${esc(STIP[x] || '')}"><i></i>${esc(SRCL[x])} <small>${fmt(ns[x])}</small></button>`).join('')}`;
         // year histogram, stacked by source (counts under all other filters), selected range highlighted
@@ -1231,7 +1256,7 @@ async function projectList(el, o) {
       reset.onclick = () => { Object.keys(F).forEach((x) => (F[x] = x === 'q' ? '' : null)); $('input', b).value = ''; lastY = null; render(); };
       $('input', b).oninput = (e) => { F.q = e.target.value.toLowerCase(); render(); };
       ul.onscroll = () => { if (ul.scrollTop + ul.clientHeight > ul.scrollHeight - 200) more(); };
-      const pick = (e) => { const li = e.target.closest('li[data-i]'); if (!li || e.target.closest('a')) return; const p = f[+li.dataset.i]; if (p._ext === 'e') openEuProject(o, p, li); else if (p._ext) openExtProject(o, p, li); else if (p._st) openStiProject(p._st, li); else if (p._fh) openFhProject(o, p._fh, li); else openProject(o, p, li); };
+      const pick = (e) => { const li = e.target.closest('li[data-i]'); if (!li || e.target.closest('a')) return; const p = f[+li.dataset.i]; if (p._ext === 'e') openEuProject(o, p, li); else if (p._ext) openExtProject(o, p, li); else if (p._sm) openSimap(o, p._sm, li); else if (p._st) openStiProject(p._st, li); else if (p._fh) openFhProject(o, p._fh, li); else openProject(o, p, li); };
       ul.onclick = pick; ul.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(e); } };
       render();
     },
