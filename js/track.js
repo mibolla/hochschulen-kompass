@@ -10,6 +10,7 @@
 //   auswahl_hochschule | auswahl_thema | auswahl_region {wert, seite} · auswahl_weg {seite}
 //   suche {feld, seite} · suche_leer {feld, seite} · filter {was, seite} · tabelle {karte, seite} · methode {karte, seite}
 //   extern {host, seite} · fund {art, seite}: the first concrete result of a visit (= the goal)
+//   story {story, schritt}: a step of a story read for at least 2 s
 //   verweildauer {seite, sekunden, scroll}: active seconds and depth, on leaving the page or the tab
 // Never sent: search text, person names or keys, project titles, anything typed.
 (() => {
@@ -28,7 +29,7 @@
   } catch { /* private mode */ }
   const pub = location.hostname === UMAMI.host, log = !pub && Q.has('tracklog');
   const on = log || (!!UMAMI.id && pub && !excluded);
-  window.HKT = { aktiv: !!UMAMI.id || log, view() {}, karte() {}, person() {}, auswahl() {}, log: [] };
+  window.HKT = { aktiv: !!UMAMI.id || log, view() {}, karte() {}, person() {}, auswahl() {}, story() {}, log: [] };
   if (!on) return;
 
   // ---------- sending
@@ -139,5 +140,8 @@
     Object.entries(patch).forEach(([k, v]) => { if (N[k] && v) track(`auswahl_${N[k]}`, { wert: v, seite: page() }); });
     if (Object.values(patch).every((v) => !v)) track('auswahl_weg', { seite: page() });
   }
-  Object.assign(window.HKT, { view, karte, auswahl, person });
+  // step of a story that stays in view for 2 s: called by pageStories() in app.js
+  let stT = 0;
+  function story(id, schritt) { clearTimeout(stT); stT = setTimeout(() => { const k = `story ${id} ${schritt}`; if (page() !== 'stories' || seen.has(k) || scrollY < 300) return; seen.set(k, 1); track('story', { story: id, schritt }); }, 2000); }
+  Object.assign(window.HKT, { view, karte, auswahl, person, story });
 })();

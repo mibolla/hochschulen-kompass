@@ -312,8 +312,26 @@ function pageHome() {
       <h1>Die Fachhochschulen der Schweiz in zehn Perspektiven</h1>
       <p class="lead">Offene Daten seit 2000, vergleichbar über Hochschulen, Themen, Regionen und Jahre – jede Zahl mit Quelle.</p>
       ${homeHub()}
-    </div></div></section>`;
-  wireSearch();
+    </div></div></section>
+    <section class="wrap home-st" id="home-st" aria-label="Stories" hidden></section>`;
+  wireSearch(); homeStories();
+}
+
+// ---------- stories (UC-OE-01, ADR-030): module js/stories.js, data from tools/build_stories.py; stOff stops the mounted preview or page
+let stOff = null, stPage = null, STO = null;
+async function homeStories() {
+  const D = await fetch('data/stories_start.json').then((r) => (r.ok ? r.json() : null)).catch(() => null), box = $('#home-st');
+  if (!D || !box?.isConnected || !window.HKStories) return;
+  box.hidden = false; stOff?.(); stOff = HKStories.mini(box, D, (k) => { location.hash = `#/stories/${k + 1}`; });
+}
+async function pageStories(a) {
+  main.innerHTML = '<div class="wrap home-st" id="st-root"><div class="loading"><span class="spinner" aria-hidden="true"></span><p>Stories werden geladen …</p></div></div>';
+  STO ??= await fetch('data/stories.json').then((r) => (r.ok ? r.json() : null)).catch(() => null); const box = $('#st-root');
+  if (!box?.isConnected || stPage) return; if (!STO || !window.HKStories) { box.innerHTML = '<p>Die Stories konnten nicht geladen werden. Bitte laden Sie die Seite neu.</p>'; return; }
+  const k = +location.hash.split('/')[2]; box.innerHTML = '';
+  stPage = HKStories.page(box, STO, { start: k >= 1 ? k - 1 : null, onPick: (i) => { if (location.hash === `#/stories/${i + 1}`) stPage.jump(i); else location.hash = `#/stories/${i + 1}`; },
+    onStep: (i, s, id) => window.HKT?.story(id, s + 1) });
+  stOff = () => { stPage?.stop(); stPage = null; };
 }
 
 function homeRace() {
@@ -4091,10 +4109,12 @@ function route() {
   { const nv = $('#pnav'), on = nv?.querySelector('.pn.on'); if (nv && nv.scrollWidth > nv.clientWidth + 2) nv.scrollLeft = on ? on.offsetLeft - nv.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2 : 0; }
   document.documentElement.dataset.page = cur || 'start'; window.HKT?.view();
   tip.hidden = true; gsOn = p === 'themenkarte' ? gsTk : p === 'nachwuchs' ? gsNw : GS_PAGES[p] ? gsRerender : null; gsBar();
+  if (p === 'stories' && stPage && +a >= 1) { stPage.jump(+a - 1); return; } // another story on the open page
+  stOff?.(); stOff = null;
   if (p === 'themenkarte' && !a && GS.th && !main.querySelector('#tk-root')) { location.replace(`#/themenkarte/${GS.th}`); return; }
   if (p === 'nachwuchs' && NWI && main.querySelector('#nwroot .nw-in')) { NWI.go(a, b2); return; } // section jump inside the loaded page
   if (p === 'themenkarte' && main.querySelector('#tk-root')) { pageThemenkarte(a); return; } // keep the graph, swap the radar
-  ({ '': pageHome, start2: pageStart2, start3: pageStart3, hochschulen: () => pageOrgs(a), org: () => pageOrg(a), organisation: pageOrgStructure, projekte: pageProjects, partner: () => pagePartner(a), personen: () => pagePersons(a, b2), strategien: () => pageStrategies(a), nachwuchs: () => pageNachwuchs(a, b2), themen: pageThemes, thema: () => pageTheme(a), finanzierung: pageFinance, daten: pageData, themenkarte: () => pageThemenkarte(a), angebote: () => pageAngebote(a, b2) }[p || ''] || notFound)();
+  ({ '': pageHome, start2: pageStart2, start3: pageStart3, hochschulen: () => pageOrgs(a), org: () => pageOrg(a), organisation: pageOrgStructure, projekte: pageProjects, partner: () => pagePartner(a), personen: () => pagePersons(a, b2), strategien: () => pageStrategies(a), nachwuchs: () => pageNachwuchs(a, b2), themen: pageThemes, thema: () => pageTheme(a), finanzierung: pageFinance, daten: pageData, stories: () => pageStories(a), themenkarte: () => pageThemenkarte(a), angebote: () => pageAngebote(a, b2) }[p || ''] || notFound)();
   if ($('.hx')) requestAnimationFrame(wireHub);
   main.focus({ preventScroll: true });
   if (gsKeepY != null) { const y = gsKeepY; gsKeepY = null; [50, 300, 900].forEach((t) => setTimeout(() => window.scrollTo(0, y), t)); } else window.scrollTo(0, 0);
