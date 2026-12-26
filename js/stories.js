@@ -1,5 +1,5 @@
 // Stories (UC-OE-01): sixteen animated stories with two to four steps each. Data and texts: stories.json (tools/build_stories.py).
-// HKStories.mini(el, D, onPick)      preview for the start page: row of picture tiles
+// HKStories.monat(el, D)             start page: story of the month and the next two
 // HKStories.page(el, D, {start, base, app, onStep})   overview and scroll story; both return a stop function
 window.HKStories = (() => {
   // same hues as the main menu: Nachwuchs, Fachbereiche, Themen, Finanzierung (light blue of Angebot is too close to Nachwuchs)
@@ -300,10 +300,10 @@ window.HKStories = (() => {
   const kachel = (s, i, h) => `<a class="hs-tile${s.nacht ? ' nacht' : ''}" href="${h}${s.id}" data-k="${i}" style="--c:${GR[s.g][1]};--i:${i}">${bild(s)}<span class="tx"><small>${i + 1} · ${GR[s.g][0]}</small><b>${esc(s.big)}</b><span>${esc(s.kurz)}</span></span></a>`;
   const key = () => `<div class="hs-key">${Object.values(GR).map((g) => `<span style="--c:${g[1]}"><i></i>${g[0]}</span>`).join('')}</div>`;
 
-  // start page: one row of tiles to swipe
-  function mini(box, D, onPick, alle = '#/stories') {
-    box.classList.add('hs-mini'); box.innerHTML = `<div class="hs-head"><div><h2>Sechzehn Geschichten aus den Daten</h2><p>Mit Grafiken zum Ausprobieren, Schätzen und Staunen.</p>${key()}</div><div class="hs-nav"><button type="button" aria-label="Zurück">‹</button><button type="button" aria-label="Weiter">›</button><a class="hs-btn" href="${alle}">Alle ansehen</a></div></div><div class="hs-row15" tabindex="0" aria-label="Stories">${D.stories.map((s, i) => kachel(s, i, '#/stories/')).join('')}</div>`;
-    const r = box.querySelector('.hs-row15'), [a, b] = box.querySelectorAll('.hs-nav button'), go = (d) => r.scrollBy({ left: d * r.clientWidth * .8, behavior: still ? 'instant' : 'smooth' }), st = () => { a.disabled = r.scrollLeft < 8; b.disabled = r.scrollLeft > r.scrollWidth - r.clientWidth - 8; }; a.onclick = () => go(-1); b.onclick = () => go(1); r.addEventListener('scroll', st, { passive: true }); st();
+  // start page (ADR-031): one story of the month in large, the next two small; the order follows the calendar, so nothing has to be maintained
+  function monat(box, D) {
+    const n = D.stories.length, d = new Date(), k = (d.getFullYear() * 12 + d.getMonth()) % n, S3 = [0, 1, 2].map((i) => (k + i) % n);
+    box.classList.add('hs-mini', 'hs-monat'); box.innerHTML = `<div class="hs-head"><h2>Geschichte des Monats</h2><a class="hs-all" href="#/stories">Alle ${n} Geschichten →</a></div><div class="hs-drei">${S3.map((i) => kachel(D.stories[i], i, '#/stories/')).join('')}</div>`;
     return () => {};
   }
 
@@ -331,5 +331,5 @@ window.HKStories = (() => {
   }
   // number or name in the address: #/stories/7, #/stories/ki
   const index = (D, a) => { const i = D.stories.findIndex((s) => s.id === a); return i >= 0 ? i : +a >= 1 && +a <= D.stories.length ? +a - 1 : null; };
-  return { mini, page, index, GR };
+  return { monat, page, index, GR };
 })();

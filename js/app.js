@@ -305,15 +305,35 @@ const secLeist = () => `
       <div class="card"><div id="hlei" class="hlei"></div><p class="srcline">${FIN_SRC} · Finanzierungsquellen: <a href="https://disseminate.stats.swiss/rest/data/CH1.HSFIN,DF_HSFIN_FH_FINZQUELLE,1.0.0/all?startPeriod=2000&dimensionAtObservation=AllDimensions" target="_blank" rel="noopener">BFS, Finanzen der FH nach Finanzierungsquelle</a> (K-FIN-05) · ohne HWZ, Kalaidos FH, SBS, CRCS (nicht in der Finanzstatistik) · <a href="#/themen">nach Fachbereich →</a></p></div></section>
 `;
 
+// ---------- start page (UC-EI-01, ADR-031): entry by intention – one sentence, one search, three doors, one story of the month.
+// A door opens three or four typical questions; every question is a link to an existing view.
+const DOORS = [
+  { id: 'nachschlagen', l: 'Nachschlagen', d: 'Eine Zahl finden und zitieren',
+    ic: '<rect x="8" y="10" width="58" height="60" rx="7" class="f"/><path d="M18 24h30M18 34h38M18 44h24" class="s"/><circle cx="66" cy="50" r="17" class="g"/><path d="m78 62 13 13" class="k"/><text x="66" y="57" text-anchor="middle">%</text>',
+    q: [['Wie viele studieren an der HSLU?', '#/org/hslu'], ['Wer bezahlt die Fachhochschulen?', '#/finanzierung'], ['Was kostet ein CAS?', '#/stories/cas'], ['Wie viele Studierende kommen bis 2035?', '#/nachwuchs']] },
+  { id: 'vergleichen', l: 'Vergleichen', d: 'Hochschulen und Themen nebeneinander',
+    ic: '<path d="M8 72h84" class="s"/><rect x="15" y="42" width="15" height="30" rx="3" class="f"/><rect x="36" y="26" width="15" height="46" rx="3" class="k2"/><rect x="57" y="50" width="15" height="22" rx="3" class="f"/><rect x="78" y="34" width="15" height="38" rx="3" class="f"/>',
+    q: [['Wie gross ist welche Fachhochschule?', '#/hochschulen'], ['Welche Hochschule ist worin spezialisiert?', '#/stories/steckenpferd'], ['Wie wachsen die Fachbereiche?', '#/themen'], ['Was wollen Bund, Kantone und Hochschulen?', '#/strategien']] },
+  { id: 'verbinden', l: 'Verbinden', d: 'Wer arbeitet mit wem woran?',
+    ic: '<path d="M50 42 20 22M50 42l32-22M50 42 24 66M50 42l30 24M82 20l-2 46" class="s"/><circle cx="20" cy="22" r="8" class="f"/><circle cx="82" cy="20" r="10" class="f"/><circle cx="24" cy="66" r="10" class="f"/><circle cx="80" cy="66" r="7" class="f"/><circle cx="50" cy="42" r="13" class="k2"/>',
+    q: [['Wer forscht zu Kreislaufwirtschaft?', '#/themenkarte/ko-kreislaufwirtschaft'], ['Welche Firmen arbeiten mit Hochschulen?', '#/partner'], ['Welche Themen hängen zusammen?', '#/themenkarte'], ['Welche Projekte laufen, und wer fördert sie?', '#/projekte']] },
+];
 function pageHome() {
-  main.innerHTML = `<section class="h2o h2o-solo"><div class="wrap h2o-g"><div class="h2o-l">
-      <div class="h2o-top"><div class="search sm"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2"/></svg>
-          <input id="q" type="search" placeholder="Suchen: HSLU, Design …" autocomplete="off" aria-label="Hochschule oder Fachbereich suchen"><div class="results" id="res" hidden></div></div></div>
-      <h1>Die Fachhochschulen der Schweiz in zehn Perspektiven</h1>
-      <p class="lead">Offene Daten seit 2000, vergleichbar über Hochschulen, Themen, Regionen und Jahre – jede Zahl mit Quelle.</p>
-      ${homeHub()}
-    </div></div></section>
-    <section class="wrap home-st" id="home-st" aria-label="Stories" hidden></section>`;
+  main.innerHTML = `<section class="ein"><div class="wrap">
+      <h1>Die Schweizer Hochschulen in offenen Daten</h1>
+      <p class="ein-l">Studium, Forschung, Partner und Geld, mit Schwerpunkt Fachhochschulen. <b>Jede Zahl mit Quelle. Kein Ranking.</b></p>
+      <div class="search ein-s" id="ein-s"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2"/></svg>
+        <input id="q" type="search" placeholder="Hochschule, Thema, Firma …" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="res" aria-autocomplete="list" aria-label="Suche Startseite"><div class="results" id="res" role="listbox" aria-label="Treffer" hidden></div></div>
+      <p class="ein-b"><span>Zum Beispiel </span>${['Künstliche Intelligenz', 'Roche', 'CAS Data'].map((x) => `<button type="button" data-q="${x}">${x}</button>`).join('')}</p>
+      <div class="ein-d">${DOORS.map((d) => `<div class="ein-t"><button type="button" class="ein-tb" aria-expanded="false" aria-controls="tuer-${d.id}" data-d="${d.id}"><svg viewBox="0 0 100 84" aria-hidden="true">${d.ic}</svg><span><b>${d.l}</b><small>${d.d}</small></span></button>
+        <ul id="tuer-${d.id}" hidden>${d.q.map(([t, h]) => `<li><a href="${h}">${t}</a></li>`).join('')}</ul></div>`).join('')}</div>
+    </div></section>
+    <section class="wrap home-st" id="home-st" aria-label="Geschichte des Monats" hidden></section>`;
+  const tb = [...document.querySelectorAll('.ein-tb')];
+  tb.forEach((b) => { b.onclick = () => { const auf = b.getAttribute('aria-expanded') !== 'true';
+    tb.forEach((x) => { const on = x === b && auf; x.setAttribute('aria-expanded', on); x.parentNode.classList.toggle('on', on); x.nextElementSibling.hidden = !on; });
+    if (auf) window.HKT?.tuer(b.dataset.d); }; });
+  document.querySelectorAll('.ein-b button').forEach((b) => { b.onclick = () => { const q = $('#q'); q.value = b.dataset.q; q.focus(); q.dispatchEvent(new Event('input', { bubbles: true })); }; });
   wireSearch(); homeStories();
 }
 
@@ -322,7 +342,7 @@ let stOff = null, stPage = null, STO = null;
 async function homeStories() {
   const D = await fetch('data/stories_start.json').then((r) => (r.ok ? r.json() : null)).catch(() => null), box = $('#home-st');
   if (!D || !box?.isConnected || !window.HKStories) return;
-  box.hidden = false; stOff?.(); stOff = HKStories.mini(box, D);
+  box.hidden = false; stOff?.(); stOff = HKStories.monat(box, D);
 }
 async function pageStories(a) {
   main.innerHTML = '<div class="wrap home-st" id="st-root"><div class="loading"><span class="spinner" aria-hidden="true"></span><p>Stories werden geladen …</p></div></div>';
@@ -415,16 +435,70 @@ function homeTreemap(ths, i) {
       data-tip="${esc(`<b>${esc(d.t.label)}</b><br>${fmt(d.v)} Studierende ${sy(STU.jahre[i])} · ${pct(d.v / tot, 1)} aller<br>${d.c >= 0 ? '+' : ''}${pct(d.c, 0)} in zehn Jahren · ${pct(d.v ? d.w / d.v : null, 0)} Frauen`)}">
       ${fbIcon(d.t.id, big ? 26 : 18)}${mid ? `<b>${esc(big ? d.t.label : shortTheme(d.t.label))}</b><span>${fmt(d.v)}${big ? ` · ${d.c >= 0 ? '+' : ''}${pct(d.c, 0)}` : ''}</span>` : ''}</a>`; }).join('');
 }
+// ---------- search on the start page (ADR-031): universities, topics (with the terms of the ontology in four languages), Fachbereiche,
+// departments and institutes, companies, programmes, cantons, pages. Index data/suche.json (tools/build_suche.py), loaded on first use.
+const suN = (x) => String(x ?? '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9+&]+/g, ' ').trim();
+let SUX = null;
+const suLoad = () => (SUX ??= fetch('data/suche.json').then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status)))).then((D) => {
+  const X = [], add = (g, l, sub, h, w, syn = '', o = null, hid = '') => X.push({ g, l, sub, h, w, o, n: ` ${suN(l)} `, x: ` ${suN(`${hid} ${l}`)} `, s: syn ? syn.split('|').map((t) => ` ${suN(t)} `) : null });
+  currentOrgs().forEach((o) => add('Hochschulen', o.kurz === o.name ? o.name : `${o.kurz} · ${o.name}`, 'Fachhochschule', `#/org/${short(o.id)}`, 2, `${o.kurz}|${o.name}`, (a) => fhDrawer(o.id, a)));
+  (META.uh || []).forEach((o) => add('Hochschulen', o.kurz === o.name ? o.name : `${o.kurz} · ${o.name}`, o.typ === 'UH' ? 'Universität' : 'ETH-Bereich', `#/org/${short(o.id)}`, 1, `${o.kurz}|${o.name}`, (a) => fhDrawer(o.id, a)));
+  D.t.forEach(([id, l, f, n, syn]) => add('Themen', l, `${n ? `${fmt(n)} Projekte` : f || 'Themenfeld'}`, `#/themenkarte/${id}`, n, `${l}|${syn}`));
+  META.themen.filter((t) => t.id !== 'nicht-zuteilbar').forEach((t) => add('Fachbereiche', t.label, 'Studium', `#/thema/${t.id}`, 1));
+  D.e.forEach(([f, lv, v, n]) => add('Departemente und Institute', v, orgById(`org:${f}`)?.kurz || f, `#/org/${f}`, n, '', (a) => unitDrawer(f, lv, v, a), orgById(`org:${f}`)?.kurz || f));
+  D.p.forEach(([id, l, ort, n]) => add('Firmen und Partner', l, `${ort ? `${ort} · ` : ''}${fmt(n)} ${n === 1 ? 'Projekt' : 'Projekte'}`, `#/partner/${encodeURIComponent(id)}`, n, '', (a) => spOpen(`#/partner/${encodeURIComponent(id)}`, a)));
+  D.a.forEach(([i, l, st, f]) => { const k = orgById(`org:${f}`)?.kurz || f, l2 = suN(l).split(' ').includes(suN(st)) ? l : `${st} ${l}`;
+    add('Studium und Weiterbildung', l2, k, `#/angebote/${f}`, isUH(orgById(`org:${f}`)) ? 0 : 1, '', async (a) => { const A = await anLoad(); anOpen(A, A.rows[i], null); drawer()._from = a; }, `${st} ${k}`); });
+  Object.entries(GS_KTN).forEach(([k, l]) => { const s_ = k.length === 2 ? `${l}|${k}` : l;
+    [['Firmen und Partner', '#/partner', 2], ['Studium und Weiterbildung', '#/angebote', 1]].forEach(([t, h, w]) => add('Kantone', `${l}: ${t}`, 'Kanton', h, w, s_, () => { gsSet({ rg: k }, { silent: true }); location.hash = h; }));
+    add('Kantone', `${l}: Nachwuchs`, 'Kanton', `#/nachwuchs/kantone/${k}`, 0, s_); });
+  NAV.filter((n) => n.id).forEach((n) => add('Seiten', n.l, 'Seite', n.href, 0));
+  return X; }).catch((e) => { SUX = null; throw e; }));
+// rank of an entry: 0 whole label or term · 1 whole word(s) of the label · 2 a word begins with it · 3 a term begins with it · 4 every word found · 5 inside a word
+function suRank(e, q, ws) {
+  const Q = ` ${q}`, W = `${Q} `;
+  if (e.n === W || e.s?.includes(W)) return 0;
+  if (e.n.includes(W)) return 1;
+  if (e.n.includes(Q)) return 2;
+  if (q.length > 2 && e.s?.some((t) => t.startsWith(Q))) return 3;
+  if (ws.length > 1 && ws.every((w) => e.x.includes(` ${w}`))) return 4;
+  if (q.length > 3 && e.n.includes(q)) return 5;
+  return 9;
+}
+function suFind(X, text) {
+  const q = suN(text), ws = q.split(' '), G = new Map(); if (q.length < 2) return [];
+  const R = X.map((e) => [suRank(e, q, ws), e]).filter((x) => x[0] <= 5), best = R.reduce((m, x) => Math.min(m, x[0]), 9);
+  // short input such as «KI» or «ETH»: whole words only, if there are any; matches inside a word only if nothing else was found
+  const max = q.length < 4 && best < 2 ? 1 : best < 5 ? 4 : 5;
+  R.forEach((x) => { if (x[0] > max) return; if (!G.has(x[1].g)) G.set(x[1].g, []); G.get(x[1].g).push(x); });
+  const gs = [...G].map(([g, a]) => { a.sort((x, y) => x[0] - y[0] || y[1].w - x[1].w || x[1].l.length - y[1].l.length); return { g, n: a.length, r: a[0][0], a }; });
+  const ORD = ['Hochschulen', 'Kantone', 'Themen', 'Fachbereiche', 'Seiten', 'Firmen und Partner', 'Studium und Weiterbildung', 'Departemente und Institute'];
+  gs.sort((a, b) => a.r - b.r || ORD.indexOf(a.g) - ORD.indexOf(b.g));
+  const k = gs.length > 3 ? 3 : gs.length > 1 ? 4 : 8; return gs.slice(0, 5).map((g) => ({ ...g, a: g.a.slice(0, k).map((x) => x[1]) }));
+}
 function wireSearch() {
-  const q = $('#q'), res = $('#res');
-  const items = [...currentOrgs().map((o) => ({ l: `${o.kurz} – ${o.name}`, t: 'Hochschule', h: `#/org/${short(o.id)}` })),
-    ...META.themen.filter((t) => t.id !== 'nicht-zuteilbar').map((t) => ({ l: t.label, t: 'Fachbereich', h: `#/thema/${t.id}` }))];
-  q.oninput = () => {
-    const s = q.value.trim().toLowerCase(); if (!s) { res.hidden = true; return; }
-    const hit = items.filter((x) => x.l.toLowerCase().includes(s)).slice(0, 8);
-    res.innerHTML = hit.length ? hit.map((x) => `<a href="${x.h}">${esc(x.l)}<span>${x.t}</span></a>`).join('') : '<a>Keine Treffer</a>'; res.hidden = false;
+  const q = $('#q'), res = $('#res'); let hits = [], at = -1, run = 0;
+  const show = (on) => { res.hidden = !on; q.setAttribute('aria-expanded', on); if (!on) { at = -1; q.removeAttribute('aria-activedescendant'); } };
+  const mark = (i) => { const A = [...res.querySelectorAll('a')]; if (!A.length) return; at = (i + A.length) % A.length; A.forEach((a, k) => { a.classList.toggle('on', k === at); a.setAttribute('aria-selected', k === at); }); q.setAttribute('aria-activedescendant', A[at].id); A[at].scrollIntoView({ block: 'nearest' }); };
+  const draw = async () => {
+    const t = q.value.trim(), my = ++run; if (suN(t).length < 2) { show(false); return; }
+    let X; try { X = await suLoad(); } catch { res.innerHTML = '<p>Die Suche konnte nicht geladen werden. Bitte laden Sie die Seite neu.</p>'; show(true); return; }
+    if (my !== run || !q.isConnected) return;
+    const gs = suFind(X, t); hits = gs.flatMap((g) => g.a); at = -1; let i = 0;
+    res.innerHTML = gs.length ? gs.map((g) => `<div role="group" aria-label="${g.g}"><h2>${g.g}${g.n > g.a.length ? `<small>${g.a.length} von ${fmt(g.n)}</small>` : ''}</h2>${g.a.map((e) => `<a href="${esc(e.h)}" id="su-${i}" data-i="${i++}" role="option" aria-selected="false" tabindex="-1"><b>${esc(e.l)}</b><span>${esc(e.sub)}</span></a>`).join('')}</div>`).join('')
+      : '<p>Keine Treffer. Versuchen Sie ein kürzeres Wort. Personen finden Sie auf der Seite <button type="button" id="su-p">Personen</button>.</p>';
+    const pb = $('#su-p', res); if (pb) pb.onclick = () => { location.hash = '#/personen'; };
+    res.scrollTop = 0; show(true);
   };
-  q.onkeydown = (e) => { if (e.key === 'Enter') { const a = $('a[href]', res); if (a) location.hash = a.getAttribute('href'); } };
+  q.addEventListener('focus', () => { suLoad().catch(() => {}); if (q.value.trim() && res.hidden) draw(); });
+  q.addEventListener('input', draw);
+  q.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (res.hidden) return; e.preventDefault(); mark(at < 0 && e.key === 'ArrowUp' ? -1 : at + (e.key === 'ArrowDown' ? 1 : -1)); }
+    else if (e.key === 'Escape') show(false);
+    else if (e.key === 'Enter') { const a = res.hidden ? null : res.querySelectorAll('a')[Math.max(at, 0)]; if (a) { e.preventDefault(); a.click(); } } });
+  res.addEventListener('mousedown', (e) => e.preventDefault()); // keep the focus in the field until the click
+  res.addEventListener('click', (e) => { const a = e.target.closest('a[data-i]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return; const h = hits[+a.dataset.i]; show(false); if (h?.o) { e.preventDefault(); h.o(q); } });
+  q.addEventListener('blur', () => setTimeout(() => { if (q.isConnected && !$('#ein-s').contains(document.activeElement)) show(false); }, 120));
 }
 
 function orgTip(o, rank, nRank) {
@@ -2975,7 +3049,7 @@ function fhFbDrawer(oid, th, from) {
 }
 // any link to an FH (logo, name, chart label) opens the FH side card; the page itself via «Hochschulseite öffnen →»,
 // the top navigation, breadcrumbs or Cmd/Ctrl-click
-document.addEventListener('click', (e) => { const a = e.target.closest('a[href^="#/org/"]'); if (!a || a.classList.contains('sp-go') || a.closest('.topbar, .band-t, .crumbs, .org-sub, nav') || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+document.addEventListener('click', (e) => { const a = e.target.closest('a[href^="#/org/"]'); if (!a || a.classList.contains('sp-go') || a.closest('.topbar, .band-t, .crumbs, .org-sub, nav, .results') || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
   const rest = decodeURIComponent(a.getAttribute('href').slice(6)).split(/[/?]/); const slug = rest[0]; if (rest.length > 1 && rest[1] || !orgById(`org:${slug}`)) return;
   e.preventDefault(); e.stopPropagation(); fhDrawer(`org:${slug}`, a, a.closest('.sp')?._partner || null); }, true);
 
@@ -4171,7 +4245,7 @@ function pkCard(f, k, d) {
 {
   let timer = null, hideT = null, cur = null;
   const box = document.createElement('div'); box.className = 'pkc'; box.hidden = true; box.setAttribute('role', 'tooltip'); document.body.append(box);
-  const target = (el) => { const t = el?.closest?.('a[href^="#/personen/"], [data-pn], [data-pa], a[href^="#/partner/org"], [data-prj], [data-fhp], [data-stp], [data-pjp], a[href^="#/org/"], a[href^="#/themenkarte/"], a[href^="#/thema/"]');
+  const target = (el) => { if (el?.closest?.('.results, .ein-d')) return null; const t = el?.closest?.('a[href^="#/personen/"], [data-pn], [data-pa], a[href^="#/partner/org"], [data-prj], [data-fhp], [data-stp], [data-pjp], a[href^="#/org/"], a[href^="#/themenkarte/"], a[href^="#/thema/"]');
     // elements that bring their own hover (data-tip), the top navigation and big tiles keep theirs
     if (!t || (t.matches('a[href^="#/org/"], a[href^="#/themenkarte/"], a[href^="#/thema/"]') && (t.closest('[data-tip], .topbar, .tk-n, .theme.t2, .tkp-pick, .hover-zone, .tk-tip, #tip') || t.querySelector('[data-tip]')))) return null; return t; };
   const resolve = async (t) => {

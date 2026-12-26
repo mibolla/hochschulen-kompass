@@ -2232,3 +2232,36 @@ img.signet.uni.hell { background: #1b2a3a; border-radius: 4px; padding: 2px 4px;
 
 /* period switch of the specialisation profile (K-THM-03) */
 .tkp-per { align-items: center; margin-top: -6px; } .tkp-per span { font-size: .72rem; color: #6b7883; margin-right: 2px; } .tkp-per span:not(:first-child) { margin-left: 12px; }
+
+/* start page (.ein, UC-EI-01, ADR-031): one sentence, one search, three doors; the story of the month below (stories.css) */
+.ein { padding: 44px 0 28px; background: #fff; border-bottom: 1px solid var(--line); }
+.ein h1 { font-size: clamp(1.75rem, 4vw, 2.8rem); text-align: center; letter-spacing: -.022em; }
+.ein-l { text-align: center; color: var(--muted); margin: 10px auto 0; max-width: 62ch; } .ein-l b { color: var(--ink); font-weight: 600; }
+.ein-s { max-width: 680px; margin: 24px auto 0; }
+.ein-s input { padding: 16px 18px 16px 50px; font-size: 1.1rem; border-radius: 14px; border: 1.5px solid var(--line2); box-shadow: 0 6px 22px rgba(23,35,44,.07); }
+.ein-s input:focus { outline: 0; border-color: var(--brand); box-shadow: 0 0 0 4px var(--brand-soft), 0 6px 22px rgba(23,35,44,.07); } .ein-s > svg { left: 18px; }
+.ein-s .results { max-height: min(62vh, 520px); overflow-y: auto; border-radius: 14px; box-shadow: 0 14px 44px rgba(23,35,44,.18); padding: 4px 0 8px; text-align: left; }
+.ein-s .results h2 { display: flex; justify-content: space-between; font: 600 .8rem var(--fd); color: var(--muted); padding: 10px 18px 4px; letter-spacing: 0; } .ein-s .results h2 small { font: 400 .78rem var(--fb); }
+.ein-s .results a { border: 0; padding: 8px 18px; align-items: baseline; } .ein-s .results a b { font-weight: 500; min-width: 0; } .ein-s .results a span { flex: none; max-width: 45%; text-align: right; }
+.ein-s .results p { padding: 14px 18px; color: var(--muted); } .ein-s .results p button { border: 0; background: none; padding: 0; color: var(--brand); text-decoration: underline; cursor: pointer; }
+.ein-b { text-align: center; margin-top: 12px; font-size: .9rem; color: var(--muted); } .ein-b button { border: 0; background: none; padding: 6px 7px; color: var(--brand); cursor: pointer; } .ein-b button:hover { text-decoration: underline; }
+.ein .wrap { container-type: inline-size; }
+.ein-d { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); margin-top: 26px; align-items: start; }
+.ein-t { border: 1px solid var(--line2); border-radius: 16px; background: #fff; overflow: hidden; transition: border-color .2s, box-shadow .2s; } .ein-t:hover, .ein-t.on { border-color: var(--brand); box-shadow: 0 8px 26px rgba(27,103,178,.13); }
+.ein-tb { width: 100%; display: flex; align-items: center; gap: 16px; padding: 14px 18px; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; } .ein-tb:focus-visible { outline-offset: -4px; border-radius: 16px; }
+.ein-tb > svg { flex: none; width: 92px; height: 77px; } .ein-tb > span { display: grid; gap: 3px; } .ein-tb b { font: 600 1.25rem/1.15 var(--fd); } .ein-tb small { font-size: .9rem; line-height: 1.35; color: var(--muted); }
+.ein-tb .f { fill: var(--brand-soft); } .ein-tb .s { fill: none; stroke: #9dbfe0; stroke-width: 3; stroke-linecap: round; } .ein-tb .g { fill: #fff; stroke: var(--brand); stroke-width: 4; } .ein-tb .k { fill: none; stroke: var(--brand); stroke-width: 6; stroke-linecap: round; } .ein-tb .k2 { fill: var(--brand); } .ein-tb text { font: 700 19px var(--fd); fill: var(--brand); }
+.ein-t ul { list-style: none; margin: 0; padding: 0 0 8px; } .ein-t li a { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 8px 18px; border-top: 1px solid var(--line); text-decoration: none; font-weight: 500; line-height: 1.3; } .ein-t li a::after { content: "→"; } .ein-t li a:hover { background: var(--brand-soft); }
+@container (max-width: 1000px) { .ein-tb { gap: 10px; padding: 12px; } .ein-tb > svg { width: 62px; height: 52px; } .ein-tb b { font-size: 1.1rem; } }
+/* wide: the questions of the open door in one row under all three doors, so no gap opens beside it */
+@media (min-width: 761px) {
+  .ein-t { display: contents; } .ein-tb { order: 1; height: 100%; border: 1px solid var(--line2); border-radius: 16px; transition: border-color .2s, box-shadow .2s; } .ein-tb:hover { border-color: var(--brand); box-shadow: 0 8px 26px rgba(27,103,178,.13); }
+  .ein-t.on .ein-tb { border-color: var(--brand); background: var(--brand-soft); } .ein-t.on .ein-tb .f { fill: #fff; }
+  .ein-t ul { order: 2; grid-column: 1 / -1; padding: 0; } .ein-t ul:not([hidden]) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); }
+  .ein-t li a { height: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; background: #fff; } .ein-t li a:hover { border-color: var(--brand); }
+}
+@container (min-width: 700px) and (max-width: 1000px) { .ein-t ul:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .ein { padding: 22px 0 18px; } .ein-l { font-size: .94rem; } .ein-s { margin-top: 16px; } .ein-s input { padding: 14px 12px 14px 44px; font-size: 1rem; } .ein-s > svg { left: 14px; } .ein-b { margin-top: 6px; } .ein-b span { display: none; }
+  .ein-d { grid-template-columns: minmax(0, 1fr); margin-top: 12px; } .ein-tb { padding: 8px 14px; } .ein-tb > svg { width: 64px; height: 54px; } .ein-tb b { font-size: 1.1rem; }
+}

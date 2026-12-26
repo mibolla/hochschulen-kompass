@@ -61,3 +61,8 @@
 /* app: section on the start page and page #/stories */
 .home-st { padding-top: 28px; padding-bottom: 40px; } .home-st[hidden] { display: none; } html.gs-on .hs-stage { top: calc(var(--hd) + 46px); height: min(660px, calc(100vh - var(--hd) - 60px)); }
 @media (max-width: 860px) { html.gs-on .hs-stage { top: calc(var(--hd) + 40px); height: 52vh; } }
+/* start page: story of the month in large, the next two small */
+.hs-monat .hs-tile small { display: none; } .hs-monat .hs-head { flex-wrap: nowrap; align-items: baseline; margin-bottom: 10px; } .hs-monat .hs-head h2 { font-size: 1.25rem; margin: 0; } .hs-all { font: 600 .94rem var(--fd); text-decoration: none; } .hs-all:hover { text-decoration: underline; }
+.hs-drei { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: var(--gap); padding-bottom: 28px; } .hs-drei .hs-tile { height: 236px; }
+.hs-drei .hs-tile:first-child .tx b { font-size: clamp(1.7rem, 3.4vw, 2.6rem); } .hs-drei .hs-tile:first-child .tx > span { font-size: 1.05rem; }
+@media (max-width: 760px) { .hs-monat .hs-head h2 { font-size: 1.05rem; } .hs-all { font-size: .86rem; white-space: nowrap; } .hs-drei { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hs-drei .hs-tile { height: 190px; } .hs-drei .hs-tile:first-child { grid-column: span 2; height: 210px; } }
