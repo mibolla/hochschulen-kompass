@@ -5341,7 +5341,7 @@ async function pageAngebote(a, b2) {
     draw: (b) => anFbBars(b, D, S, apply), table: () => tableHtml(['Fachbereich', ...AN_ST.map((x) => x[0]), 'Total'], anFbs(D).map(([k]) => { const L = FH.filter((r) => r.fb === k); return [fbLabel(k), ...AN_ST.map(([st]) => L.filter((r) => r.stufe === st).length), L.length]; })) });
   card($('#an-c2'), { title: 'Wo wird welches Themenfeld gelehrt?', sub: 'Angebote je Themenfeld und Fachhochschule. Farbe = Anteil am Angebot der Hochschule (Spalte), so werden Schwerpunkte sichtbar. Klick auf eine Zelle öffnet das Seitenfenster.', kz: ['K-ANG-02'], src: ['studyprogrammes', 'sdbb-weiterbildung'], srcline: `${SRCL} · Themen: Ontologie (ADR-014)`,
     draw: (b) => anMatrix(b, D, S, apply), table: () => { const O = anOrgs(FH, false).slice(0, 12); return tableHtml(['Themenfeld', ...O.map(([f]) => anKurz(f))], Object.entries(D.themenfelder).map(([k, l]) => [l, ...O.map(([, L]) => L.filter((r) => r.felder.includes(k)).length)])); } });
-  card($('#an-c3'), { title: 'Angebote finden', sub: 'Filtern nach Hochschule, Stufe, Thema, Sprache und Form. Klick öffnet Beschreibung und Link zur offiziellen Seite.', kz: ['K-ANG-01', 'K-ANG-02'], src: ['studyprogrammes', 'sdbb-weiterbildung'], srcline: SRCL,
+  card($('#an-c3'), { title: 'Angebote finden', sub: '', kz: ['K-ANG-01', 'K-ANG-02'], src: ['studyprogrammes', 'sdbb-weiterbildung'], srcline: SRCL,
     draw: (b) => anList(b, D, S) });
   function apply(patch, scroll = true) { Object.assign(S, patch, { n: 40 }); anGsSync(S); anListRender(D, S); anByOrgMark(S); if (scroll) $('#an-c3').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 }
@@ -5538,17 +5538,17 @@ function anList(b, D, S) {
   const FHs = anOrgs(D.rows.filter((r) => !r.uh), false).map(([f]) => f), UHs = anOrgs(D.rows, true).map(([f]) => f);
   const opt = (v, l, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(l)}</option>`;
   const th = Object.entries(D.themen).sort((x, y) => x[1][0].localeCompare(y[1][0], 'de'));
-  b.innerHTML = `<div class="an-f">
-    <label class="an-q"><span>Suche</span><input type="search" placeholder="Titel, Departement, Ort …" value="${esc(S.q)}"></label>
-    <label><span>Hochschule</span><select data-k="org">${opt('', 'alle', S.org)}<optgroup label="Fachhochschulen">${FHs.map((f) => opt(f, anKurz(f), S.org)).join('')}</optgroup><optgroup label="Universitäre Hochschulen">${UHs.map((f) => opt(f, anKurz(f), S.org)).join('')}</optgroup></select></label>
-    <label><span>Fachbereich</span><select data-k="fb">${opt('', 'alle', S.fb)}${anFbs(D).map(([k, n]) => opt(k, `${fbLabel(k)} (${fmt(n)})`, S.fb)).join('')}</select></label>
-    <label><span>Themenfeld</span><select data-k="feld">${opt('', 'alle', S.feld)}${Object.entries(D.themenfelder).map(([k, l]) => opt(k, l, S.feld)).join('')}</select></label>
-    <label><span>Thema</span><select data-k="th">${opt('', 'alle', S.th)}${th.map(([k, v]) => opt(k, v[0], S.th)).join('')}</select></label>
-    <label><span>Sprache</span><select data-k="spr">${opt('', 'alle', S.spr)}${Object.entries(AN_LANG).map(([k, l]) => opt(k, l, S.spr)).join('')}</select></label>
-    <label><span>Form</span><select data-k="form">${opt('', 'alle', S.form)}${['Präsenz', 'Blended', 'Online'].map((k) => opt(k, k, S.form)).join('')}</select></label>
-    <label><span>Zeit</span><select data-k="zeit">${opt('', 'alle', S.zeit)}${['Vollzeit', 'Teilzeit', 'berufsbegleitend'].map((k) => opt(k, k, S.zeit)).join('')}</select></label></div>
-    <div class="an-chips" role="group" aria-label="Stufe">${Object.entries(AN_GRP).map(([g, l]) => `<button type="button" class="an-chip g" data-grp="${g}" aria-pressed="${S.grp === g}">${esc(l)}</button>`).join('')}<span class="an-sep"></span>${AN_ST.map(([k, c]) => `<button type="button" class="an-chip" data-st="${esc(k)}" aria-pressed="${S.stufe === k}"><i style="background:${c}"></i>${esc(k)}</button>`).join('')}</div>
-    <div class="an-res" aria-live="polite"></div><ul class="an-ul plist"></ul><div class="an-more"></div>`;
+  b.innerHTML = `<div class="an-res" aria-live="polite"></div><div class="an-f">
+    <label class="an-q"><input type="search" placeholder="Titel, Ort …" aria-label="Suche nach Titel, Departement oder Ort" value="${esc(S.q)}"></label>
+    <label><select data-k="org" aria-label="Hochschule">${opt('', 'Hochschule', S.org)}<optgroup label="Fachhochschulen">${FHs.map((f) => opt(f, anKurz(f), S.org)).join('')}</optgroup><optgroup label="Universitäre Hochschulen">${UHs.map((f) => opt(f, anKurz(f), S.org)).join('')}</optgroup></select></label>
+    <label><select data-k="fb" aria-label="Fachbereich">${opt('', 'Fachbereich', S.fb)}${anFbs(D).map(([k, n]) => opt(k, `${fbLabel(k)} (${fmt(n)})`, S.fb)).join('')}</select></label>
+    <label><select data-k="feld" aria-label="Themenfeld">${opt('', 'Themenfeld', S.feld)}${Object.entries(D.themenfelder).map(([k, l]) => opt(k, l, S.feld)).join('')}</select></label>
+    <label><select data-k="th" aria-label="Thema">${opt('', 'Thema', S.th)}${th.map(([k, v]) => opt(k, v[0], S.th)).join('')}</select></label>
+    <label><select data-k="spr" aria-label="Sprache">${opt('', 'Sprache', S.spr)}${Object.entries(AN_LANG).map(([k, l]) => opt(k, l, S.spr)).join('')}</select></label>
+    <label><select data-k="form" aria-label="Form">${opt('', 'Form', S.form)}${['Präsenz', 'Blended', 'Online'].map((k) => opt(k, k, S.form)).join('')}</select></label>
+    <label><select data-k="zeit" aria-label="Zeit">${opt('', 'Zeit', S.zeit)}${['Vollzeit', 'Teilzeit', 'berufsbegleitend'].map((k) => opt(k, k, S.zeit)).join('')}</select></label></div>
+    <div class="an-chips" role="group" aria-label="Stufe">${Object.entries(AN_GRP).map(([g, l]) => `<span class="an-cg"><button type="button" class="an-chip g" data-grp="${g}" aria-pressed="${S.grp === g}">${esc(l)}</button>${AN_ST.filter((x) => x[2] === g).map(([k, c]) => `<button type="button" class="an-chip" data-st="${esc(k)}" aria-pressed="${S.stufe === k}"><i style="background:${c}"></i>${esc(k)}</button>`).join('')}</span>`).join('')}</div>
+    <ul class="an-ul plist"></ul><div class="an-more"></div>`;
   let t0;
   // list scrolls inside its own box; near the end it loads the next 60 (the button stays as fallback)
   const ul = $('.an-ul', b); ul.classList.add('an-scroll');
@@ -5570,7 +5570,7 @@ function anList(b, D, S) {
 }
 function anListRender(D, S) {
   const b = $('#an-c3 .body'); if (!b) return;
-  b.querySelectorAll('select').forEach((s) => { s.value = S[s.dataset.k] || ''; });
+  b.querySelectorAll('select').forEach((s) => { s.value = S[s.dataset.k] || ''; s.classList.toggle('on', !!s.value); });
   b.querySelectorAll('[data-grp]').forEach((x) => x.setAttribute('aria-pressed', S.grp === x.dataset.grp));
   b.querySelectorAll('[data-st]').forEach((x) => x.setAttribute('aria-pressed', S.stufe === x.dataset.st));
   const q = S.q.toLowerCase().split(/\s+/).filter(Boolean), grpOf = (st) => (AN_ST.find((x) => x[0] === st) || [])[2];
@@ -5581,11 +5581,11 @@ function anListRender(D, S) {
   const act = [S.org && anKurz(S.org), S.fb && fbLabel(S.fb), S.feld && D.themenfelder[S.feld], S.th && D.themen[S.th]?.[0], S.grp && AN_GRP[S.grp], S.stufe, S.spr && AN_LANG[S.spr], S.form, S.zeit, S.q && `«${S.q}»`].filter(Boolean);
   $('.an-res', b).innerHTML = `<b>${fmt(L.length)}</b> Angebote${S.org ? '' : ' an Fachhochschulen'}${act.length ? ` · ${act.map(esc).join(' · ')} <button type="button" class="an-x">Filter zurücksetzen</button>` : ''}`;
   if (S.n <= 40) $('.an-ul', b).scrollTop = 0;
-  $('.an-ul', b).innerHTML = L.slice(0, S.n).map(([r, i]) => `<li data-i="${i}" tabindex="0" role="button">
+  $('.an-ul', b).innerHTML = L.slice(0, S.n).map(([r, i]) => `<li data-i="${i}" tabindex="0" role="button" title="${esc(r.titel)}">
     <span class="an-org">${signetImg(`org:${r.org}`, 44) || `<b>${esc(anKurz(r.org))}</b>`}</span>
     <span class="an-st" style="background:${AN_COL[r.stufe] || '#c3cad1'}">${esc(r.stufe)}</span>
-    <span class="an-tt"><b>${esc(r.titel)}</b><small>${esc([D.deps[r.dep] ? D.deps[r.dep].replace(/^(Departement|Dipartimento|Département)\s+/, '') : '', r.ort, r.spr.map((x) => x.toUpperCase()).join('/'), r.zeit.join(', '), r.ects ? `${fmt(r.ects)} ECTS` : '', r.chf ? `CHF ${fmt(r.chf)}` : ''].filter(Boolean).join(' · '))}</small>
-      ${r.th.length ? `<span class="an-th">${r.th.slice(0, 3).map((t) => (D.themen[t] ? `<a href="#/themenkarte/${t}">${esc(D.themen[t][0])}</a>` : '')).join('')}</span>` : ''}</span></li>`).join('') || '<li class="muted">Keine Angebote mit diesen Filtern.</li>';
+    <span class="an-tt"><b>${esc(r.titel)}</b><small>${esc([D.deps[r.dep] ? D.deps[r.dep].replace(/^(Departement|Dipartimento|Département)\s+/, '') : '', r.ort, r.spr.map((x) => x.toUpperCase()).join('/'), r.zeit.join(', '), r.ects ? `${fmt(r.ects)} ECTS` : '', r.chf ? `CHF ${fmt(r.chf)}` : ''].filter(Boolean).join(' · '))}</small></span>
+    <span class="an-th">${r.th.filter((t) => t !== S.th).slice(0, 2).map((t) => (D.themen[t] ? `<a href="#/themenkarte/${t}">${esc(D.themen[t][0])}</a>` : '')).join('')}</span></li>`).join('') || '<li class="muted">Keine Angebote mit diesen Filtern.</li>';
   $('.an-more', b).innerHTML = L.length > S.n ? `<button type="button" class="an-mb">${fmt(Math.min(60, L.length - S.n))} weitere anzeigen (${fmt(L.length - S.n)} übrig)</button>` : '';
 }
 const dmy = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('.') : '');
