@@ -286,7 +286,11 @@ function smallMultiples(el, rows, leistungen, ctx = '') {
 
 // ---------- pages
 const main = $('#main');
-const band = (crumbs, eyebrow, title, lead = '') => `<div class="band"><div class="wrap band-g"><div class="band-t"><p class="crumbs"><span>${crumbs}</span><span class="band-chip">${eyebrow}</span></p><h1>${title}</h1></div>${lead ? `<p class="lead">${lead}</p>` : ''}</div></div>`;
+// stories that belong to a data page: every story names the page with its data («go»), so the link back needs no list of its own
+let STS = null;
+const stDazu = () => { const p = location.hash.replace(/^#\//, '').split('/'), S = p[1] ? [] : (STS || []).filter((s) => s.p === p[0]);
+  return S.length ? `<small>${S.length > 1 ? 'Stories' : 'Story'} dazu</small>${S.map((s) => `<a href="#/stories/${s.id}">${esc(s.kurz)}</a>`).join('')}` : ''; };
+const band = (crumbs, eyebrow, title, lead = '') => `<div class="band"><div class="wrap band-g"><div class="band-t"><p class="crumbs"><span>${crumbs.replace('<a href="#/">Start</a>', '$& › <a href="#/erkunden">Daten erkunden</a>')}</span><span class="band-chip">${eyebrow}</span><span class="band-st">${stDazu()}</span></p><h1>${title}</h1></div>${lead ? `<p class="lead">${lead}</p>` : ''}</div></div>`;
 const STU_SRC = `Quelle: <a href="${'https://opendata.swiss/de/dataset/studierende-an-den-fachhochschulen-ohne-ph-nach-jahr-fachbereich-studienstufe-geschlecht-und-ho3'}" target="_blank" rel="noopener">BFS, SHIS-studex</a> · FH ohne PH · Stand BFS 24.03.2026`;
 const AR_SRC = 'Quelle: <a href="https://www.aramis.admin.ch" target="_blank" rel="noopener">ARAMIS – www.aramis.admin.ch</a> · FH-Zuordnung über Kontaktadresse';
 
@@ -310,13 +314,13 @@ const secLeist = () => `
 const DOORS = [
   { id: 'nachschlagen', l: 'Nachschlagen', d: 'Eine Zahl finden und zitieren',
     ic: '<rect x="8" y="10" width="58" height="60" rx="7" class="f"/><path d="M18 24h30M18 34h38M18 44h24" class="s"/><circle cx="66" cy="50" r="17" class="g"/><path d="m78 62 13 13" class="k"/><text x="66" y="57" text-anchor="middle">%</text>',
-    q: [['Wie viele studieren an der HSLU?', '#/org/hslu'], ['Wer bezahlt die Fachhochschulen?', '#/finanzierung'], ['Was kostet ein CAS?', '#/stories/cas'], ['Wie viele Studierende kommen bis 2035?', '#/nachwuchs']] },
+    q: [['Wie viele studieren an der HSLU?', '#/org/hslu~c1'], ['Wer bezahlt die Fachhochschulen?', '#/finanzierung~hlei'], ['Welche Studiengänge und CAS gibt es?', '#/angebote~an-c3'], ['Wie viele Studierende kommen bis 2035?', '#/nachwuchs~szenarien']] },
   { id: 'vergleichen', l: 'Vergleichen', d: 'Hochschulen und Themen nebeneinander',
     ic: '<path d="M8 72h84" class="s"/><rect x="15" y="42" width="15" height="30" rx="3" class="f"/><rect x="36" y="26" width="15" height="46" rx="3" class="k2"/><rect x="57" y="50" width="15" height="22" rx="3" class="f"/><rect x="78" y="34" width="15" height="38" rx="3" class="f"/>',
-    q: [['Wie gross ist welche Fachhochschule?', '#/hochschulen'], ['Welche Hochschule ist worin spezialisiert?', '#/stories/steckenpferd'], ['Wie wachsen die Fachbereiche?', '#/themen'], ['Was wollen Bund, Kantone und Hochschulen?', '#/strategien']] },
+    q: [['Wie gross ist welche Fachhochschule?', '#/hochschulen~race'], ['Welche Hochschule ist worin spezialisiert?', '#/themenkarte~tk-p'], ['Wie wachsen die Fachbereiche?', '#/themen~tmap'], ['Was wollen Bund, Kantone und Hochschulen?', '#/strategien~st-zahl']] },
   { id: 'verbinden', l: 'Verbinden', d: 'Wer arbeitet mit wem woran?',
     ic: '<path d="M50 42 20 22M50 42l32-22M50 42 24 66M50 42l30 24M82 20l-2 46" class="s"/><circle cx="20" cy="22" r="8" class="f"/><circle cx="82" cy="20" r="10" class="f"/><circle cx="24" cy="66" r="10" class="f"/><circle cx="80" cy="66" r="7" class="f"/><circle cx="50" cy="42" r="13" class="k2"/>',
-    q: [['Wer forscht zu Kreislaufwirtschaft?', '#/themenkarte/ko-kreislaufwirtschaft'], ['Welche Firmen arbeiten mit Hochschulen?', '#/partner'], ['Welche Themen hängen zusammen?', '#/themenkarte'], ['Welche Projekte laufen, und wer fördert sie?', '#/projekte']] },
+    q: [['Wer forscht zu Kreislaufwirtschaft?', '#/themenkarte/ko-kreislaufwirtschaft~tk-r2'], ['Welche Firmen arbeiten mit Hochschulen?', '#/partner~pa-l'], ['Welche Themen hängen zusammen?', '#/themenkarte~tk-g'], ['Wer fördert die Projekte?', '#/projekte~pjag']] },
 ];
 function pageHome() {
   main.innerHTML = `<section class="ein"><div class="wrap">
@@ -325,10 +329,11 @@ function pageHome() {
       <div class="search ein-s" id="ein-s"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2"/></svg>
         <input id="q" type="search" placeholder="Hochschule, Thema, Firma …" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="res" aria-autocomplete="list" aria-label="Suche Startseite"><div class="results" id="res" role="listbox" aria-label="Treffer" hidden></div></div>
       <p class="ein-b"><span>Zum Beispiel </span>${['Künstliche Intelligenz', 'Roche', 'CAS Data'].map((x) => `<button type="button" data-q="${x}">${x}</button>`).join('')}</p>
+      <div class="ber"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.7-4.7M8 12.5v-2M10.5 12.5V8M13 12.5V9.5"/></svg>Daten erkunden</h2><p>Selbst suchen, filtern und vergleichen</p><a href="#/erkunden">Alle ${NAV.length - 1} Bereiche →</a></div>
       <div class="ein-d">${DOORS.map((d) => `<div class="ein-t"><button type="button" class="ein-tb" aria-expanded="false" aria-controls="tuer-${d.id}" data-d="${d.id}"><svg viewBox="0 0 100 84" aria-hidden="true">${d.ic}</svg><span><b>${d.l}</b><small>${d.d}</small></span></button>
         <ul id="tuer-${d.id}" hidden>${d.q.map(([t, h]) => `<li><a href="${h}">${t}</a></li>`).join('')}</ul></div>`).join('')}</div>
     </div></section>
-    <section class="wrap home-st" id="home-st" aria-label="Story des Monats" hidden></section>`;
+    <section class="wrap home-st" id="home-st" aria-label="Stories" hidden></section>`;
   const tb = [...document.querySelectorAll('.ein-tb')];
   tb.forEach((b) => { b.onclick = () => { const auf = b.getAttribute('aria-expanded') !== 'true';
     tb.forEach((x) => { const on = x === b && auf; x.setAttribute('aria-expanded', on); x.parentNode.classList.toggle('on', on); x.nextElementSibling.hidden = !on; });
@@ -350,8 +355,41 @@ async function pageStories(a) {
   if (!box?.isConnected || stPage) return; if (!STO || !window.HKStories) { box.innerHTML = '<p>Die Stories konnten nicht geladen werden. Bitte laden Sie die Seite neu.</p>'; return; }
   const k = HKStories.index(STO, location.hash.split('/')[2]); box.innerHTML = '';
   stPage = HKStories.page(box, STO, { start: k, onPick: (i, id) => { if (location.hash === `#/stories/${id}`) stPage.jump(i); else location.hash = `#/stories/${id}`; },
-    onStep: (i, s, id) => window.HKT?.story(id, s + 1) });
+    onStep: (i, s, id, nur) => { snav(STO.stories[i].g, i); if (!nur) window.HKT?.story(id, s + 1); }, onTop: (g) => snav(g) });
+  if (HKStories.SL[a]) stPage.gruppe(a);
   stOff = () => { stPage?.stop(); stPage = null; };
+}
+
+// header row 2 in the area «Stories»: the four categories, and on the right the story that is open; follows the scrolling
+function snav(g, i) {
+  const S = STO?.stories, el = $('#snav'); if (!S) return; const GR = HKStories.GR, key = `${g}|${i ?? ''}`; if (el.dataset.k === key) return; el.dataset.k = key;
+  el.innerHTML = `<a href="#/stories" class="${g ? '' : 'on'}">Alle Stories</a>${Object.entries(HKStories.SL).map(([sl, k]) => `<a href="#/stories/${sl}" class="${k === g ? 'on' : ''}" style="--c:${GR[k][1]}"><i></i>${GR[k][0]} <small>${S.filter((s) => s.g === k).length}</small></a>`).join('')}${i != null ? `<span class="sn-now"><small>Story ${i + 1} von ${S.length}</small> ${esc(S[i].kurz)}</span>` : ''}`;
+}
+
+// overview of the area «Daten erkunden»: the pages in their four groups, and how one moves between page, side panel and selection
+const ERK = [['Hochschulen und Menschen', { hochschulen: 'Wie gross ist welche Hochschule, und wie wächst sie?', organisation: 'Welche Einheit ist wofür zuständig?', personen: 'Wer arbeitet wo und woran?' }],
+  ['Studium und Nachwuchs', { themen: 'Wie unterscheiden sich die zwölf Fachbereiche?', angebote: 'Welche Studiengänge und Weiterbildungen gibt es?', nachwuchs: 'Wer kommt in Zukunft an die Fachhochschulen?' }],
+  ['Forschung und Partner', { themenkarte: 'Woran arbeiten die Hochschulen?', projekte: 'Was wird erforscht, und wer fördert es?', partner: 'Welche Firmen und Ämter forschen mit?' }],
+  ['Geld und Ziele', { finanzierung: 'Woher kommt das Geld, und wofür wird es eingesetzt?', strategien: 'Was wollen Bund, Kantone und Hochschulen?' }]];
+function pageErkunden() {
+  main.innerHTML = `<div class="wrap erk"><h1>Daten erkunden</h1><p class="erk-l">${NAV.length - 1} Bereiche in vier Gruppen. Jeder Bereich beantwortet eine Frage und lässt sich filtern.</p>
+    <div class="erk-g">${ERK.map(([g, q]) => `<section><h2>${g}</h2>${Object.entries(q).map(([id, f]) => { const n = NAV.find((x) => x.id === id); return `<a href="${n.href}" style="--c:${n.c}"><span class="erk-i">${n.ic}</span><span><b>${esc(n.l)}</b><small>${f}</small></span></a>`; }).join('')}</section>`).join('')}</div>
+    <h2 class="erk-h">So bewegen Sie sich</h2>
+    <ol class="erk-s"><li><svg viewBox="0 0 120 64" aria-hidden="true"><rect x="2" y="2" width="116" height="60" rx="6" class="a"/><rect x="2" y="2" width="116" height="12" rx="6" class="b"/><rect x="12" y="24" width="96" height="28" rx="4" class="c"/></svg><p><b>Seite</b>Oben wählen Sie den Bereich. Die Seite zeigt Karten, Diagramme und Listen dazu.</p></li>
+      <li><svg viewBox="0 0 120 64" aria-hidden="true"><rect x="2" y="2" width="116" height="60" rx="6" class="a"/><rect x="10" y="12" width="50" height="40" rx="4" class="c"/><rect x="68" y="2" width="50" height="60" rx="6" class="d"/><path d="M76 16h30M76 26h34M76 36h22" class="e"/></svg><p><b>Seitenfenster</b>Ein Klick auf eine Hochschule, Firma oder ein Projekt öffnet rechts die Details. Die Seite bleibt stehen.</p></li>
+      <li><svg viewBox="0 0 120 64" aria-hidden="true"><rect x="2" y="2" width="116" height="60" rx="6" class="a"/><rect x="10" y="10" width="34" height="12" rx="6" class="d"/><rect x="48" y="10" width="30" height="12" rx="6" class="d"/><rect x="10" y="30" width="100" height="22" rx="4" class="c"/></svg><p><b>Auswahl</b>Hochschule, Thema und Region wählen Sie einmal. Die Auswahl gilt weiter, wenn Sie den Bereich wechseln.</p></li></ol></div>`;
+}
+
+// arrival from a question on the start page: address «#/seite~ziel» opens the page, scrolls to the section and marks it briefly.
+// The page builds itself step by step, so the position is corrected for some seconds, until the reader moves
+function zielGo(id) {
+  let n = 0, on = null; const ev = ['wheel', 'touchstart', 'keydown', 'pointerdown', 'hashchange'], end = () => { clearInterval(iv); ev.forEach((e) => removeEventListener(e, end)); };
+  const iv = setInterval(() => { const e = document.getElementById(id), b = e && (e.closest('.hsec') || e.closest('.card') || e);
+    if (b?.offsetHeight > 40) { const y = scrollY + b.getBoundingClientRect().top - $('.topbar').offsetHeight - ($('#gsel:not([hidden])')?.offsetHeight || 0) - 12;
+      if (Math.abs(y - scrollY) > 3) scrollTo({ top: y, behavior: 'instant' });
+      if (on !== b) { on = b; b.classList.add('ziel'); setTimeout(() => b.classList.remove('ziel'), 4500); } }
+    if (++n > 45) end(); }, 150);
+  setTimeout(() => ev.forEach((e) => addEventListener(e, end, { passive: true })), 60);
 }
 
 function homeRace() {
@@ -844,10 +882,10 @@ function spLayout() {
   ps.forEach((p) => { const k = (p.querySelector('.dbody > .eyebrow')?.textContent || '').trim();
     p.dataset.kind = /^(Them|Schwerpunkt)/.test(k) ? 'thema' : /^(Projekt|Publikation)/.test(k) ? 'projekt' : /^(Partner|Spin-offs|Hochschule \/ Forschung)/.test(k) ? 'partner'
       : /^Fachbereich/.test(k) ? 'fb' : /^(Departement|Institut|Kompetenzzentrum)/.test(k) ? 'unit' : /^(Fachhochschule|Universität|ETH-Bereich|Hochschule im Thema|Studienangebot ·)/.test(k) ? 'hs' : /(Studium|Weiterbildung|Kurs|Angebot|Bachelor|Master)/.test(k) ? 'studium' : /Person/.test(k) ? 'person' : 'x'; });
-  const page = document.querySelector('#pnav .pn.on .pn-t')?.textContent.trim() || 'Start';
+  const area = document.documentElement.dataset.area, page = area === 'stories' ? 'Stories' : document.querySelector('#pnav .pn.on .pn-t')?.textContent.trim() || (area ? 'Daten erkunden' : 'Start');
   const it = ps.map((p) => { const kind = (p.querySelector('.eyebrow')?.textContent || '').split('·')[0].trim(), t = p.querySelector('.dbody h2')?.textContent.trim() || '…';
-    return `<i>›</i><button type="button" data-l="${p.dataset.l}" class="${+p.dataset.l === SP.focus ? 'on' : ''}" title="${esc(`${kind}: ${t}`)}">${kind ? `<small>${esc(kind.replace(/^Partner(firma|organisation)$/, 'Partner'))}</small>` : ''}${esc(t)}</button>`; }).join('');
-  $('.sp-trail', SP.el).innerHTML = `<button type="button" data-l="0" title="Zur Hauptansicht (Seitenfenster schliessen)">${esc(page)}</button>${it}<span class="sp-wd" role="group" aria-label="Breite der Seitenfenster">${SPW.map(([k, w, l]) => `<button type="button" data-w="${w}" class="${Math.abs(spW() - w) < 30 ? 'on' : ''}" title="Seitenfenster ${l} (${w} px)" aria-label="Seitenfenster ${l}"><i style="width:${k}px"></i></button>`).join('')}</span><button type="button" class="sp-x" aria-label="Alle Seitenfenster schliessen">×</button>`;
+    return `<i>›</i><button type="button" data-l="${p.dataset.l}" data-kind="${p.dataset.kind}" class="${+p.dataset.l === SP.focus ? 'on' : ''}" title="${esc(`${kind}: ${t}`)}">${kind ? `<small>${esc(kind.replace(/^Partner(firma|organisation)$/, 'Partner'))}</small>` : ''}${esc(t)}</button>`; }).join('');
+  $('.sp-trail', SP.el).innerHTML = `<button type="button" class="sp-back" data-l="0" title="Seitenfenster schliessen und zurück zur Seite ${esc(page)}">← <small>Seite</small>${esc(page)}</button>${it}<span class="sp-wd" role="group" aria-label="Breite der Seitenfenster">${SPW.map(([k, w, l]) => `<button type="button" data-w="${w}" class="${Math.abs(spW() - w) < 30 ? 'on' : ''}" title="Seitenfenster ${l} (${w} px)" aria-label="Seitenfenster ${l}"><i style="width:${k}px"></i></button>`).join('')}</span><button type="button" class="sp-x" aria-label="Alle Seitenfenster schliessen">×</button>`;
 }
 // every side panel: a sticky bar «Inhalt» from its section headings (h3) – shows what the panel contains and jumps there
 function spToc(d) {
@@ -4177,18 +4215,22 @@ const gsNw = () => { nwHash(); nwApply(); };
 const gsRerender = () => { gsKeepY = scrollY; route(); };
 
 function route() {
+  const zm = location.hash.match(/^(.+)~([\w-]+)$/); if (zm) { history.replaceState(null, '', zm[1]); zielGo(zm[2]); }
   const [, p, a, b2] = (location.hash || '#/').replace(/^#\//, '/').split('/');
   const cur = p === 'org' ? 'hochschulen' : p === 'thema' ? 'themen' : p || '';
+  const area = !cur || /^start\d/.test(cur) ? '' : cur === 'stories' ? 'stories' : 'daten'; document.documentElement.dataset.area = area;
+  document.querySelectorAll('#anav a').forEach((x) => { const on = x.dataset.a === area; x.classList.toggle('on', on); if (on) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); });
   document.querySelectorAll('.pnav .pn').forEach((x) => x.classList.toggle('on', x.dataset.id === cur));
   { const nv = $('#pnav'), on = nv?.querySelector('.pn.on'); if (nv && nv.scrollWidth > nv.clientWidth + 2) nv.scrollLeft = on ? on.offsetLeft - nv.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2 : 0; }
   document.documentElement.dataset.page = cur || 'start'; window.HKT?.view();
   tip.hidden = true; gsOn = p === 'themenkarte' ? gsTk : p === 'nachwuchs' ? gsNw : GS_PAGES[p] ? gsRerender : null; gsBar();
   if (p === 'stories' && stPage && a && HKStories.index(STO, a) != null) { stPage.jump(HKStories.index(STO, a)); return; } // another story on the open page
+  if (p === 'stories' && stPage && HKStories.SL[a]) { stPage.gruppe(a); return; }
   stOff?.(); stOff = null;
   if (p === 'themenkarte' && !a && GS.th && !main.querySelector('#tk-root')) { location.replace(`#/themenkarte/${GS.th}`); return; }
   if (p === 'nachwuchs' && NWI && main.querySelector('#nwroot .nw-in')) { NWI.go(a, b2); return; } // section jump inside the loaded page
   if (p === 'themenkarte' && main.querySelector('#tk-root')) { pageThemenkarte(a); return; } // keep the graph, swap the radar
-  ({ '': pageHome, start2: pageStart2, start3: pageStart3, hochschulen: () => pageOrgs(a), org: () => pageOrg(a), organisation: pageOrgStructure, projekte: pageProjects, partner: () => pagePartner(a), personen: () => pagePersons(a, b2), strategien: () => pageStrategies(a), nachwuchs: () => pageNachwuchs(a, b2), themen: pageThemes, thema: () => pageTheme(a), finanzierung: pageFinance, daten: pageData, stories: () => pageStories(a), themenkarte: () => pageThemenkarte(a), angebote: () => pageAngebote(a, b2) }[p || ''] || notFound)();
+  ({ '': pageHome, erkunden: pageErkunden, start2: pageStart2, start3: pageStart3, hochschulen: () => pageOrgs(a), org: () => pageOrg(a), organisation: pageOrgStructure, projekte: pageProjects, partner: () => pagePartner(a), personen: () => pagePersons(a, b2), strategien: () => pageStrategies(a), nachwuchs: () => pageNachwuchs(a, b2), themen: pageThemes, thema: () => pageTheme(a), finanzierung: pageFinance, daten: pageData, stories: () => pageStories(a), themenkarte: () => pageThemenkarte(a), angebote: () => pageAngebote(a, b2) }[p || ''] || notFound)();
   if ($('.hx')) requestAnimationFrame(wireHub);
   main.focus({ preventScroll: true });
   if (gsKeepY != null) { const y = gsKeepY; gsKeepY = null; [50, 300, 900].forEach((t) => setTimeout(() => window.scrollTo(0, y), t)); } else window.scrollTo(0, 0);
@@ -4198,6 +4240,7 @@ function route() {
   [META, STU, AR, FIN] = await Promise.all(['meta', 'studierende', 'aramis', 'finanzen'].map((f) => fetch(`data/${f}.json`).then((r) => (r.ok ? r.json() : null))));
   $('#built').textContent = META.built.slice(0, 10).split('-').reverse().join('.');
   buildNav();
+  fetch('data/stories_start.json').then((r) => (r.ok ? r.json() : null)).then((d) => { STS = d?.stories; const b = $('.band-st'); if (b) b.innerHTML = stDazu(); }).catch(() => {});
   // logo: on hover the compass needle plays one of ten movements (CSS .mv0–.mv9), all ending at north
   const nd = document.querySelector('.brand-mark .needle'), br = document.querySelector('.brand');
   if (nd && br) { let last = -1;

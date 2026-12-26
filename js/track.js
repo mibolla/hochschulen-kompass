@@ -115,7 +115,7 @@
   const cardTitle = (el) => { if (page() === 'personen' || page() === 'partner' || el.closest('.sp')) return ''; return el.closest('.card, article, section')?.querySelector('h2, h3')?.textContent || ''; };
   document.addEventListener('click', (e) => {
     const t = e.target.closest?.('a, button, [data-go]') || e.target; if (!t.closest) return;
-    setVia(t.closest('#pnav') ? 'menue' : t.closest('.brand') ? 'logo' : t.closest('.footer') ? 'fuss' : t.closest('#sstack') ? 'karte' : t.closest('#gsel') ? 'auswahl' : t.closest('.results') ? 'suche' : 'inhalt');
+    setVia(t.closest('.topbar nav') ? 'menue' : t.closest('.brand') ? 'logo' : t.closest('.footer') ? 'fuss' : t.closest('#sstack') ? 'karte' : t.closest('#gsel') ? 'auswahl' : t.closest('.results') ? 'suche' : 'inhalt');
     const a = e.target.closest('a[href^="http"]');
     if (a && a.host !== location.host) { track('extern', { host: a.host, seite: page() }); find('extern'); return; }
     const b = e.target.closest('button, a.ilink'); if (!b) return;

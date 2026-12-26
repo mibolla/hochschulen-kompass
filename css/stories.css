@@ -69,3 +69,10 @@
 .hs-drei { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: var(--gap); padding-bottom: 28px; } .hs-drei .hs-tile { height: 236px; }
 .hs-drei .hs-tile:first-child .tx b { font-size: clamp(1.7rem, 3.4vw, 2.6rem); } .hs-drei .hs-tile:first-child .tx > span { font-size: 1.05rem; }
 @media (max-width: 760px) { .hs-monat .hs-head h2 { font-size: 1.05rem; } .hs-all { font-size: .86rem; white-space: nowrap; } .hs-drei { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hs-drei .hs-tile { height: 190px; } .hs-drei .hs-tile:first-child { grid-column: span 2; height: 210px; } }
+
+/* overview by category; address #/stories/forschung */
+.hs-gr { margin-top: 22px; } .hs-gr > h2 { display: flex; align-items: center; gap: 9px; font: 700 1.2rem/1.2 var(--fd); margin: 0 0 9px; } .hs-gr > h2 i { width: 15px; height: 15px; border-radius: 5px; background: var(--c); } .hs-gr > h2 small { font: 400 .88rem var(--fb); color: var(--muted); }
+.hs-gr .hs-mosaik { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); } .hs-gr .hs-mosaik .hs-tile { grid-column: auto; height: 220px; } .hs-gr .hs-mosaik .hs-tile.nacht { grid-column: 1 / -1; height: 280px; }
+.hs-cover small a { color: inherit; } .hs-card .zu small { display: block; color: var(--muted); font-size: .8rem; } .hs-monat .hs-tile small { display: block; }
+@media (max-width: 860px) { .hs-gr .hs-mosaik { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hs-gr .hs-mosaik .hs-tile, .hs-gr .hs-mosaik .hs-tile:first-child { grid-column: auto; height: 196px; } .hs-gr .hs-mosaik .hs-tile.nacht { grid-column: 1 / -1; height: 240px; } .hs-gr .hs-mosaik .hs-tile:not(.nacht):nth-child(odd):last-child { grid-column: 1 / -1; } }
+.hs-gr .hs-tile small { display: none; }
