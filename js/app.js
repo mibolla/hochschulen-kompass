@@ -405,6 +405,7 @@ const ERKV = {
     return [`Szenario: ${esc(s.big)} Studierende`, svgE(`<path d="${P(h, 0)}" class="l" stroke="${c}"/><path d="${P([h.at(-1), ...f], h.length - 1)}" class="l" stroke="${c}" stroke-dasharray="2 8"/><circle cx="${X(h.length - 1)}" cy="${Y(h.at(-1))}" r="5" fill="${c}"/><circle cx="${X(n - 1)}" cy="${Y(f.at(-1))}" r="7" fill="#fff" stroke="${c}" stroke-width="3"/><text x="${X(h.length - 1)}" y="120" text-anchor="middle">heute</text><text x="252" y="120" text-anchor="end">2035</text>`)]; },
 };
 const svgE = (h) => `<svg viewBox="0 0 260 124" aria-hidden="true">${h}</svg>`;
+const pageBericht = () => HKBericht.page(main, { META, STU, AR, FIN, esc, fmt, sy, series, orgById, fbLabel, PKSRC5, AN_ST, TK_FUND, HK_FH, KT_NR, tkCol }); // report builder (js/bericht.js, ADR-033)
 function pageErkunden() {
   const w = (h) => `<svg viewBox="0 0 240 118" aria-hidden="true"><rect x="1" y="1" width="238" height="116" rx="9" class="a"/>${h}</svg>`;
   main.innerHTML = `<div class="wrap erk"><h1>Daten erkunden</h1><p class="erk-l">${NAV.length - 1} Bereiche in vier Gruppen. Jeder Bereich beantwortet eine Frage und lässt sich filtern.</p>
@@ -4257,7 +4258,7 @@ function route() {
   const zm = location.hash.match(/^(.+)~([\w-]+)$/); if (zm) { history.replaceState(null, '', zm[1]); zielGo(zm[2]); }
   const [, p, a, b2] = (location.hash || '#/').replace(/^#\//, '/').split('/');
   const cur = p === 'org' ? 'hochschulen' : p === 'thema' ? 'themen' : p || '';
-  const area = !cur || /^start\d/.test(cur) ? '' : cur === 'stories' ? 'stories' : 'daten'; document.documentElement.dataset.area = area;
+  const area = !cur || /^start\d/.test(cur) ? '' : cur === 'stories' ? 'stories' : cur === 'bericht' ? 'bericht' : 'daten'; document.documentElement.dataset.area = area;
   document.querySelectorAll('#anav a').forEach((x) => { const on = x.dataset.a === area; x.classList.toggle('on', on); if (on) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); });
   document.querySelectorAll('.pnav .pn').forEach((x) => x.classList.toggle('on', x.dataset.id === cur));
   { const nv = $('#pnav'), on = nv?.querySelector('.pn.on'); if (nv && nv.scrollWidth > nv.clientWidth + 2) nv.scrollLeft = on ? on.offsetLeft - nv.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2 : 0; }
@@ -4269,7 +4270,9 @@ function route() {
   if (p === 'themenkarte' && !a && GS.th && !main.querySelector('#tk-root')) { location.replace(`#/themenkarte/${GS.th}`); return; }
   if (p === 'nachwuchs' && NWI && main.querySelector('#nwroot .nw-in')) { NWI.go(a, b2); return; } // section jump inside the loaded page
   if (p === 'themenkarte' && main.querySelector('#tk-root')) { pageThemenkarte(a); return; } // keep the graph, swap the radar
-  ({ '': pageHome, erkunden: pageErkunden, start2: pageStart2, start3: pageStart3, hochschulen: () => pageOrgs(a), org: () => pageOrg(a), organisation: pageOrgStructure, projekte: pageProjects, partner: () => pagePartner(a), personen: () => pagePersons(a, b2), strategien: () => pageStrategies(a), nachwuchs: () => pageNachwuchs(a, b2), themen: pageThemes, thema: () => pageTheme(a), finanzierung: pageFinance, daten: pageData, stories: () => pageStories(a), themenkarte: () => pageThemenkarte(a), angebote: () => pageAngebote(a, b2) }[p || ''] || notFound)();
+  // «Bericht erstellen» starts with the FH or topic of the open page
+  { const f = p === 'org' ? a : '', t = p === 'themenkarte' ? a : ''; $('#ab').href = f ? `#/bericht/fh/${f}` : t ? `#/bericht/thema/${t}` : '#/bericht'; }
+  ({ '': pageHome, bericht: pageBericht, erkunden: pageErkunden, start2: pageStart2, start3: pageStart3, hochschulen: () => pageOrgs(a), org: () => pageOrg(a), organisation: pageOrgStructure, projekte: pageProjects, partner: () => pagePartner(a), personen: () => pagePersons(a, b2), strategien: () => pageStrategies(a), nachwuchs: () => pageNachwuchs(a, b2), themen: pageThemes, thema: () => pageTheme(a), finanzierung: pageFinance, daten: pageData, stories: () => pageStories(a), themenkarte: () => pageThemenkarte(a), angebote: () => pageAngebote(a, b2) }[p || ''] || notFound)();
   if ($('.hx')) requestAnimationFrame(wireHub);
   main.focus({ preventScroll: true });
   if (gsKeepY != null) { const y = gsKeepY; gsKeepY = null; [50, 300, 900].forEach((t) => setTimeout(() => window.scrollTo(0, y), t)); } else window.scrollTo(0, 0);
