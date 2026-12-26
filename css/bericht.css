@@ -17,5 +17,5 @@ html[data-area="bericht"] .topbar-in { max-width: 1500px; } html[data-area="beri
 .br-b button { height: 34px; padding: 0 14px; border: 1px solid var(--line2); border-radius: 9px; background: #fff; color: var(--ink); font: 600 .88rem var(--fd); cursor: pointer; white-space: nowrap; } .br-b .br-dl { background: var(--brand); border-color: var(--brand); color: #fff; } .br-b button:hover { filter: brightness(.94); }
 .br-p iframe { flex: 1; width: 100%; border: 0; background: var(--ground); transition: opacity .15s; } .br.lad iframe { opacity: .55; }
 @media (max-width: 900px) { .br { display: block; height: auto; } .br-o { overflow: visible; padding-bottom: 16px; } .br-p { border-left: 0; border-top: 1px solid var(--line); } .br-b { position: sticky; top: var(--hd); z-index: 5; flex-wrap: wrap; } .br-s { flex-basis: 100%; } .br-p iframe { flex: none; height: 82dvh; } .br-k button, .br-c { min-height: 36px; } }
-@media (max-width: 620px) { .anav .lg { display: none; } .anav a { padding: 0 9px; gap: 5px; } .br-b button { flex: 1; } }
+@media (max-width: 620px) { .anav .lg { display: none; } .anav a { padding: 0 9px; gap: 5px; } }
 .anav .lg { margin-left: -3px; }
