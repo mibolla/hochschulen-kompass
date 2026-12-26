@@ -350,19 +350,28 @@ async function homeStories() {
   box.hidden = false; stOff?.(); stOff = HKStories.monat(box, D);
 }
 async function pageStories(a) {
-  main.innerHTML = '<div class="wrap home-st" id="st-root"><div class="loading"><span class="spinner" aria-hidden="true"></span><p>Stories werden geladen …</p></div></div>';
+  main.innerHTML = '<div class="wrap home-st st-lay"><nav class="svert" id="svert" aria-label="Alle Stories"></nav><div id="st-root"><div class="loading"><span class="spinner" aria-hidden="true"></span><p>Stories werden geladen …</p></div></div></div>';
   STO ??= await fetch('data/stories.json').then((r) => (r.ok ? r.json() : null)).catch(() => null); const box = $('#st-root');
   if (!box?.isConnected || stPage) return; if (!STO || !window.HKStories) { box.innerHTML = '<p>Die Stories konnten nicht geladen werden. Bitte laden Sie die Seite neu.</p>'; return; }
   const k = HKStories.index(STO, location.hash.split('/')[2]); box.innerHTML = '';
   stPage = HKStories.page(box, STO, { start: k, onPick: (i, id) => { if (location.hash === `#/stories/${id}`) stPage.jump(i); else location.hash = `#/stories/${id}`; },
-    onStep: (i, s, id, nur) => { snav(STO.stories[i].g, i); if (!nur) window.HKT?.story(id, s + 1); }, onTop: (g) => snav(g) });
+    onStep: (i, s, id, nur) => { snav(STO.stories[i].g, i, s); if (!nur) window.HKT?.story(id, s + 1); }, onTop: (g) => snav(g) });
+  if (!$('#svert').innerHTML) snav('');
   if (HKStories.SL[a]) stPage.gruppe(a);
   stOff = () => { stPage?.stop(); stPage = null; };
 }
 
 // header row 2 in the area «Stories»: the four categories, and on the right the story that is open; follows the scrolling
-function snav(g, i) {
-  const S = STO?.stories, el = $('#snav'); if (!S) return; const GR = HKStories.GR, key = `${g}|${i ?? ''}`; if (el.dataset.k === key) return; el.dataset.k = key;
+// wide screens: the same as a vertical list beside the stories (#svert), the open story with its headline and its steps
+function sVert(g, i, st) {
+  const S = STO.stories, el = $('#svert'), GR = HKStories.GR; if (!el) return;
+  if (!el.innerHTML) el.innerHTML = `<a href="#/stories" class="sv-all">Alle Stories</a>${Object.entries(HKStories.SL).map(([sl, k]) => `<section data-g="${k}" style="--c:${GR[k][1]}"><a href="#/stories/${sl}" class="sv-g"><i></i>${GR[k][0]}</a><ol>${S.map((s, n) => (s.g === k ? `<li data-i="${n}"><a href="#/stories/${s.id}"><b>${esc(s.kurz)}</b><span class="sv-t"><span>${esc(s.titel)}<em>${s.s.map(() => '<u></u>').join('')}</em></span></span></a></li>` : '')).join('')}</ol></section>`).join('')}`;
+  el.querySelector('.sv-all').classList.toggle('on', !g);
+  el.querySelectorAll('section').forEach((x) => x.classList.toggle('on', x.dataset.g === g));
+  el.querySelectorAll('li').forEach((x) => { const on = +x.dataset.i === i; x.classList.toggle('on', on); if (on) { x.querySelector('a').setAttribute('aria-current', 'true'); x.querySelectorAll('u').forEach((u, k) => u.classList.toggle('on', k <= st)); if (el.scrollHeight > el.clientHeight) el.scrollTo({ top: x.offsetTop - el.clientHeight / 2 }); } else x.querySelector('a').removeAttribute('aria-current'); });
+}
+function snav(g, i, st) {
+  const S = STO?.stories, el = $('#snav'); if (!S) return; sVert(g, i, st ?? 0); const GR = HKStories.GR, key = `${g}|${i ?? ''}`; if (el.dataset.k === key) return; el.dataset.k = key;
   el.innerHTML = `<a href="#/stories" class="${g ? '' : 'on'}">Alle Stories</a>${Object.entries(HKStories.SL).map(([sl, k]) => `<a href="#/stories/${sl}" class="${k === g ? 'on' : ''}" style="--c:${GR[k][1]}"><i></i>${GR[k][0]} <small>${S.filter((s) => s.g === k).length}</small></a>`).join('')}${i != null ? `<span class="sn-now"><small>Story ${i + 1} von ${S.length}</small> ${esc(S[i].kurz)}</span>` : ''}`;
 }
 
