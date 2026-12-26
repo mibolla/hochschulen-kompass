@@ -325,7 +325,7 @@ const DOORS = [
 function pageHome() {
   main.innerHTML = `<section class="ein"><div class="wrap">
       <h1>Die Schweizer Hochschulen in offenen Daten</h1>
-      <p class="ein-l">Studium, Forschung, Partner und Geld, mit Schwerpunkt Fachhochschulen. <b>Jede Zahl mit Quelle. Kein Ranking.</b></p>
+      <p class="ein-l">Studium, Forschung, Partner und Finanzierung, mit Schwerpunkt Fachhochschulen. <b>Jede Zahl mit Quelle. Kein Ranking.</b></p>
       <div class="search ein-s" id="ein-s"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2"/></svg>
         <input id="q" type="search" placeholder="Hochschule, Thema, Firma …" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="res" aria-autocomplete="list" aria-label="Suche Startseite"><div class="results" id="res" role="listbox" aria-label="Treffer" hidden></div></div>
       <p class="ein-b"><span>Zum Beispiel </span>${['Künstliche Intelligenz', 'Roche', 'CAS Data'].map((x) => `<button type="button" data-q="${x}">${x}</button>`).join('')}</p>
@@ -354,7 +354,7 @@ async function pageStories(a) {
   STO ??= await fetch('data/stories.json').then((r) => (r.ok ? r.json() : null)).catch(() => null); const box = $('#st-root');
   if (!box?.isConnected || stPage) return; if (!STO || !window.HKStories) { box.innerHTML = '<p>Die Stories konnten nicht geladen werden. Bitte laden Sie die Seite neu.</p>'; return; }
   const k = HKStories.index(STO, location.hash.split('/')[2]); box.innerHTML = '';
-  stPage = HKStories.page(box, STO, { start: k, onPick: (i, id) => { if (location.hash === `#/stories/${id}`) stPage.jump(i); else location.hash = `#/stories/${id}`; },
+  stPage = HKStories.page(box, STO, { start: k, icon: (h) => NAV.find((n) => n.id === h.slice(2).split(/[/~]/)[0])?.ic || '', onPick: (i, id) => { if (location.hash === `#/stories/${id}`) stPage.jump(i); else location.hash = `#/stories/${id}`; },
     onStep: (i, s, id, nur) => { snav(STO.stories[i].g, i, s); if (!nur) window.HKT?.story(id, s + 1); }, onTop: (g) => snav(g) });
   if (!$('#svert').innerHTML) snav('');
   if (HKStories.SL[a]) stPage.gruppe(a);
@@ -379,7 +379,7 @@ function snav(g, i, st) {
 const ERK = [['Hochschulen und Menschen', { hochschulen: 'Wie gross ist welche Hochschule, und wie wächst sie?', organisation: 'Welche Einheit ist wofür zuständig?', personen: 'Wer arbeitet wo und woran?' }],
   ['Studium und Nachwuchs', { themen: 'Wie unterscheiden sich die zwölf Fachbereiche?', angebote: 'Welche Studiengänge und Weiterbildungen gibt es?', nachwuchs: 'Wer kommt in Zukunft an die Fachhochschulen?' }],
   ['Forschung und Partner', { themenkarte: 'Woran arbeiten die Hochschulen?', projekte: 'Was wird erforscht, und wer fördert es?', partner: 'Welche Firmen und Ämter forschen mit?' }],
-  ['Geld und Ziele', { finanzierung: 'Woher kommt das Geld, und wofür wird es eingesetzt?', strategien: 'Was wollen Bund, Kantone und Hochschulen?' }]];
+  ['Finanzierung und Ziele', { finanzierung: 'Woher kommt das Geld, und wofür wird es eingesetzt?', strategien: 'Was wollen Bund, Kantone und Hochschulen?' }]];
 // one picture per area, drawn from the data of that area: [caption, svg or html]; viewBox 260 × 124
 const ERKV = {
   hochschulen(c) { const i = yi(lastYear()), r = currentOrgs().map((o) => ({ o, v: series({ org: o.id })[i] })).filter((d) => d.v).sort((a, b) => b.v - a.v), t = r.slice(0, 5);
@@ -4253,6 +4253,7 @@ const gsNw = () => { nwHash(); nwApply(); };
 const gsRerender = () => { gsKeepY = scrollY; route(); };
 
 function route() {
+  if (location.hash === '#/stories/geld') history.replaceState(null, '', '#/stories/finanzierung'); // former name of the category
   const zm = location.hash.match(/^(.+)~([\w-]+)$/); if (zm) { history.replaceState(null, '', zm[1]); zielGo(zm[2]); }
   const [, p, a, b2] = (location.hash || '#/').replace(/^#\//, '/').split('/');
   const cur = p === 'org' ? 'hochschulen' : p === 'thema' ? 'themen' : p || '';
