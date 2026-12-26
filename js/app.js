@@ -322,14 +322,14 @@ let stOff = null, stPage = null, STO = null;
 async function homeStories() {
   const D = await fetch('data/stories_start.json').then((r) => (r.ok ? r.json() : null)).catch(() => null), box = $('#home-st');
   if (!D || !box?.isConnected || !window.HKStories) return;
-  box.hidden = false; stOff?.(); stOff = HKStories.mini(box, D, (k) => { location.hash = `#/stories/${k + 1}`; });
+  box.hidden = false; stOff?.(); stOff = HKStories.mini(box, D);
 }
 async function pageStories(a) {
   main.innerHTML = '<div class="wrap home-st" id="st-root"><div class="loading"><span class="spinner" aria-hidden="true"></span><p>Stories werden geladen …</p></div></div>';
   STO ??= await fetch('data/stories.json').then((r) => (r.ok ? r.json() : null)).catch(() => null); const box = $('#st-root');
   if (!box?.isConnected || stPage) return; if (!STO || !window.HKStories) { box.innerHTML = '<p>Die Stories konnten nicht geladen werden. Bitte laden Sie die Seite neu.</p>'; return; }
-  const k = +location.hash.split('/')[2]; box.innerHTML = '';
-  stPage = HKStories.page(box, STO, { start: k >= 1 ? k - 1 : null, onPick: (i) => { if (location.hash === `#/stories/${i + 1}`) stPage.jump(i); else location.hash = `#/stories/${i + 1}`; },
+  const k = HKStories.index(STO, location.hash.split('/')[2]); box.innerHTML = '';
+  stPage = HKStories.page(box, STO, { start: k, onPick: (i, id) => { if (location.hash === `#/stories/${id}`) stPage.jump(i); else location.hash = `#/stories/${id}`; },
     onStep: (i, s, id) => window.HKT?.story(id, s + 1) });
   stOff = () => { stPage?.stop(); stPage = null; };
 }
@@ -4109,7 +4109,7 @@ function route() {
   { const nv = $('#pnav'), on = nv?.querySelector('.pn.on'); if (nv && nv.scrollWidth > nv.clientWidth + 2) nv.scrollLeft = on ? on.offsetLeft - nv.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2 : 0; }
   document.documentElement.dataset.page = cur || 'start'; window.HKT?.view();
   tip.hidden = true; gsOn = p === 'themenkarte' ? gsTk : p === 'nachwuchs' ? gsNw : GS_PAGES[p] ? gsRerender : null; gsBar();
-  if (p === 'stories' && stPage && +a >= 1) { stPage.jump(+a - 1); return; } // another story on the open page
+  if (p === 'stories' && stPage && a && HKStories.index(STO, a) != null) { stPage.jump(HKStories.index(STO, a)); return; } // another story on the open page
   stOff?.(); stOff = null;
   if (p === 'themenkarte' && !a && GS.th && !main.querySelector('#tk-root')) { location.replace(`#/themenkarte/${GS.th}`); return; }
   if (p === 'nachwuchs' && NWI && main.querySelector('#nwroot .nw-in')) { NWI.go(a, b2); return; } // section jump inside the loaded page
