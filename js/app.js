@@ -328,7 +328,7 @@ function pageHome() {
       <div class="ein-d">${DOORS.map((d) => `<div class="ein-t"><button type="button" class="ein-tb" aria-expanded="false" aria-controls="tuer-${d.id}" data-d="${d.id}"><svg viewBox="0 0 100 84" aria-hidden="true">${d.ic}</svg><span><b>${d.l}</b><small>${d.d}</small></span></button>
         <ul id="tuer-${d.id}" hidden>${d.q.map(([t, h]) => `<li><a href="${h}">${t}</a></li>`).join('')}</ul></div>`).join('')}</div>
     </div></section>
-    <section class="wrap home-st" id="home-st" aria-label="Geschichte des Monats" hidden></section>`;
+    <section class="wrap home-st" id="home-st" aria-label="Story des Monats" hidden></section>`;
   const tb = [...document.querySelectorAll('.ein-tb')];
   tb.forEach((b) => { b.onclick = () => { const auf = b.getAttribute('aria-expanded') !== 'true';
     tb.forEach((x) => { const on = x === b && auf; x.setAttribute('aria-expanded', on); x.parentNode.classList.toggle('on', on); x.nextElementSibling.hidden = !on; });
