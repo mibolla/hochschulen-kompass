@@ -11,15 +11,16 @@
 //   suche {feld, seite} · suche_leer {feld, seite} · filter {was, seite} · tabelle {karte, seite} · methode {karte, seite}
 //   extern {host, seite} · fund {art, seite}: the first concrete result of a visit (= the goal)
 //   tuer {tuer}: a door of the start page opened (nachschlagen, vergleichen, verbinden)
+//   bericht_wahl {art, objekt, umfang}: a report that stays in the preview for 5 s; bericht_geladen {art, objekt, umfang, kapitel}: downloaded (= the goal)
 //   story {story, schritt}: a step of a story read for at least 2 s
 //   verweildauer {seite, sekunden, scroll}: active seconds and depth, on leaving the page or the tab
 // Never sent: search text, person names or keys, project titles, anything typed.
 (() => {
   const UMAMI = {
-    id: '',                                   // website ID of the Kompass (Umami › Settings › Websites); empty = off
+    id: '51a1b7d5-d628-4653-bd9b-b75590c76077', // website ID of the Kompass (Umami › Settings › Websites); empty = off
     host: 'mibolla.github.io',
     src: 'https://cloud.umami.is/script.js',
-    prefix: '',                               // e.g. '/kompass' when the Kompass shares one Umami website with another app
+    prefix: '/kompass',                       // the ID is shared with gap-insights: every path starts with /kompass, so the two can be told apart
   };
   const Q = new URLSearchParams(location.search), OUT = 'hk-notrack';
   let excluded = false;
@@ -30,7 +31,7 @@
   } catch { /* private mode */ }
   const pub = location.hostname === UMAMI.host, log = !pub && Q.has('tracklog');
   const on = log || (!!UMAMI.id && pub && !excluded);
-  window.HKT = { aktiv: !!UMAMI.id || log, view() {}, karte() {}, person() {}, auswahl() {}, story() {}, tuer() {}, log: [] };
+  window.HKT = { aktiv: !!UMAMI.id || log, view() {}, karte() {}, person() {}, auswahl() {}, story() {}, tuer() {}, bericht() {}, log: [] };
   if (!on) return;
 
   // ---------- sending
@@ -145,5 +146,12 @@
   let stT = 0;
   function story(id, schritt) { clearTimeout(stT); stT = setTimeout(() => { const k = `story ${id} ${schritt}`; if (page() !== 'stories' || seen.has(k) || scrollY < 300) return; seen.set(k, 1); track('story', { story: id, schritt }); }, 2000); }
   const tuer = (t) => track('tuer', { tuer: t }); // start page, called by pageHome() in app.js
-  Object.assign(window.HKT, { view, karte, auswahl, person, story, tuer });
+  // «Bericht erstellen»: called by bericht.js after each compilation and on download
+  let brT = 0, brK = '';
+  function bericht(s, geladen) {
+    const d = { art: s.art === 'fh' ? 'hochschule' : 'thema', objekt: s.id, umfang: s.umf };
+    if (geladen) { track('bericht_geladen', { ...d, kapitel: s.kap.length }); find('bericht'); return; }
+    clearTimeout(brT); brT = setTimeout(() => { const k = Object.values(d).join(' '); if (page() !== 'bericht' || k === brK) return; brK = k; track('bericht_wahl', d); }, 5000);
+  }
+  Object.assign(window.HKT, { view, karte, auswahl, person, story, tuer, bericht });
 })();

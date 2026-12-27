@@ -398,7 +398,7 @@ function sp(){var k=0;S.forEach(function(s,i){if(s.getBoundingClientRect().top<1
       if (me !== nr || !fr.isConnected) return; html = h; const w = fr.contentWindow, y = w.scrollY || 0, d = w.document; d.open(); d.write(h); d.close();
       const set = () => { const e = ziel && d.getElementById(`k-${ziel}`); w.scrollTo({ top: e ? e.offsetTop - 12 : ziel === 0 ? 0 : y, behavior: 'instant' }); }; set(); requestAnimationFrame(set);
       const neu = ziel && d.getElementById(`k-${ziel}`), kopf = d.querySelector('.kopf'); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) (neu || (ziel === 0 && me > 1 ? kopf : null))?.animate([{ boxShadow: '0 0 0 4px #e8701a' }, { boxShadow: '0 0 0 4px #e8701a', offset: 0.6 }, { boxShadow: '0 0 0 4px transparent' }], { duration: 1800 });
-      const c = d.querySelectorAll('section').length; stat.textContent = `${s.art === 'fh' ? kurz(s.id) : byId[s.id].l}, ${s.umf === 'kurz' ? 'kurze' : 'lange'} Fassung, ${c} Kapitel`; main.querySelector('.br').classList.remove('lad');
+      const c = d.querySelectorAll('section').length; stat.textContent = `${s.art === 'fh' ? kurz(s.id) : byId[s.id].l}, ${s.umf === 'kurz' ? 'kurze' : 'lange'} Fassung, ${c} Kapitel`; main.querySelector('.br').classList.remove('lad'); window.HKT?.bericht(s);
     };
     O.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const D = b.dataset; let z;
       if ('feld' in D) { const [act, k] = D.feld.split(':'), w = W[act]; w.f = !w.q && w.f === k ? '' : k; w.q = ''; paint(); O.querySelector(`[data-feld="${D.feld}"]`)?.focus({ preventScroll: true }); return; }
@@ -424,7 +424,7 @@ function sp(){var k=0;S.forEach(function(s,i){if(s.getBoundingClientRect().top<1
       const mv = (m) => breit(m.clientX - d, true), up = () => { box.classList.remove('zieh'); Z.removeEventListener('pointermove', mv); Z.removeEventListener('lostpointercapture', up); }; Z.addEventListener('pointermove', mv); Z.addEventListener('lostpointercapture', up); });
     Z.addEventListener('dblclick', () => breit(B0, true));
     Z.addEventListener('keydown', (e) => { const v = { ArrowLeft: br - 20, ArrowRight: br + 20, Home: 348, End: 720 }[e.key]; if (v == null) return; e.preventDefault(); breit(v, true); });
-    main.querySelector('.br-dl').onclick = () => { if (!html) return; const u = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' })), a = document.createElement('a'); a.href = u; a.download = `Hochschulen-Kompass_Bericht_${(s.art === 'fh' ? kurz(s.id) : byId[s.id].l).replace(/[^\p{L}\p{N}]+/gu, '-')}_${s.umf}.html`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); };
+    main.querySelector('.br-dl').onclick = () => { if (!html) return; window.HKT?.bericht(s, true); const u = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' })), a = document.createElement('a'); a.href = u; a.download = `Hochschulen-Kompass_Bericht_${(s.art === 'fh' ? kurz(s.id) : byId[s.id].l).replace(/[^\p{L}\p{N}]+/gu, '-')}_${s.umf}.html`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); };
     paint(); vor(); compile(0);
   }
   return { page, build };
