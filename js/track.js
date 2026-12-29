@@ -11,6 +11,7 @@
 //   suche {feld, seite} · suche_leer {feld, seite} · filter {was, seite} · tabelle {karte, seite} · methode {karte, seite}
 //   extern {host, seite} · fund {art, seite}: the first concrete result of a visit (= the goal)
 //   tuer {tuer}: a link in the three ways of the start page (stories, daten, bericht, story, nachschlagen, vergleichen, verbinden, bericht_fh, bericht_thema, bericht_vergleich)
+//   einfuehrung {ende: fertig|uebersprungen, schritt: 0–3}: the short introduction of «Daten erkunden» was closed
 //   bericht_wahl {art, objekt, umfang}: a report that stays in the preview for 5 s; bericht_geladen {art, objekt, umfang, kapitel}: downloaded (= the goal)
 //   story {story, schritt}: a step of a story read for at least 2 s
 //   verweildauer {seite, sekunden, scroll}: active seconds and depth, on leaving the page or the tab
@@ -153,5 +154,6 @@
     if (geladen) { track('bericht_geladen', { ...d, kapitel: s.kap.length }); find('bericht'); return; }
     clearTimeout(brT); brT = setTimeout(() => { const k = Object.values(d).join(' '); if (page() !== 'bericht' || k === brK) return; brK = k; track('bericht_wahl', d); }, 5000);
   }
-  Object.assign(window.HKT, { view, karte, auswahl, person, story, tuer, bericht });
+  const tour = (ende, schritt) => track('einfuehrung', { ende, schritt }); // short introduction closed, called by tour() in app.js
+  Object.assign(window.HKT, { view, karte, auswahl, person, story, tuer, bericht, tour });
 })();
