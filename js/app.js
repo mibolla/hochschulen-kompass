@@ -309,46 +309,41 @@ const secLeist = () => `
       <div class="card"><div id="hlei" class="hlei"></div><p class="srcline">${FIN_SRC} · Finanzierungsquellen: <a href="https://disseminate.stats.swiss/rest/data/CH1.HSFIN,DF_HSFIN_FH_FINZQUELLE,1.0.0/all?startPeriod=2000&dimensionAtObservation=AllDimensions" target="_blank" rel="noopener">BFS, Finanzen der FH nach Finanzierungsquelle</a> (K-FIN-05) · ohne HWZ, Kalaidos FH, SBS, CRCS (nicht in der Finanzstatistik) · <a href="#/themen">nach Fachbereich →</a></p></div></section>
 `;
 
-// ---------- start page (UC-EI-01, ADR-031): entry by intention – one sentence, one search, three doors, one story of the month.
-// A door opens three or four typical questions; every question is a link to an existing view.
-const DOORS = [
-  { id: 'nachschlagen', l: 'Nachschlagen', d: 'Eine Zahl finden und zitieren',
-    ic: '<rect x="8" y="10" width="58" height="60" rx="7" class="f"/><path d="M18 24h30M18 34h38M18 44h24" class="s"/><circle cx="66" cy="50" r="17" class="g"/><path d="m78 62 13 13" class="k"/><text x="66" y="57" text-anchor="middle">%</text>',
-    q: [['Wie viele studieren an der HSLU?', '#/org/hslu~c1'], ['Wer bezahlt die Fachhochschulen?', '#/finanzierung~hlei'], ['Welche Studiengänge und CAS gibt es?', '#/angebote~an-c3'], ['Wie viele Studierende kommen bis 2035?', '#/nachwuchs~szenarien']] },
-  { id: 'vergleichen', l: 'Vergleichen', d: 'Hochschulen und Themen nebeneinander',
-    ic: '<path d="M8 72h84" class="s"/><rect x="15" y="42" width="15" height="30" rx="3" class="f"/><rect x="36" y="26" width="15" height="46" rx="3" class="k2"/><rect x="57" y="50" width="15" height="22" rx="3" class="f"/><rect x="78" y="34" width="15" height="38" rx="3" class="f"/>',
-    q: [['Wie gross ist welche Fachhochschule?', '#/hochschulen~race'], ['Welche Hochschule ist worin spezialisiert?', '#/themenkarte~tk-p'], ['Wie wachsen die Fachbereiche?', '#/themen~tmap'], ['Was wollen Bund, Kantone und Hochschulen?', '#/strategien~st-zahl']] },
-  { id: 'verbinden', l: 'Verbinden', d: 'Wer arbeitet mit wem woran?',
-    ic: '<path d="M50 42 20 22M50 42l32-22M50 42 24 66M50 42l30 24M82 20l-2 46" class="s"/><circle cx="20" cy="22" r="8" class="f"/><circle cx="82" cy="20" r="10" class="f"/><circle cx="24" cy="66" r="10" class="f"/><circle cx="80" cy="66" r="7" class="f"/><circle cx="50" cy="42" r="13" class="k2"/>',
-    q: [['Wer forscht zu Kreislaufwirtschaft?', '#/themenkarte/ko-kreislaufwirtschaft~tk-r2'], ['Welche Firmen arbeiten mit Hochschulen?', '#/partner~pa-l'], ['Welche Themen hängen zusammen?', '#/themenkarte~tk-g'], ['Wer fördert die Projekte?', '#/projekte~pjag']] },
-];
+// ---------- start page (UC-EI-01, ADR-031, ADR-034): one sentence, one search, three ways in – read, explore, compile.
+// Every way has a picture, one sentence, a button and three direct entries (EIN3 below; the stories change with the calendar).
+const E3 = {
+  stories: `<g class="e3-a"><rect x="24" y="22" width="92" height="30" rx="6" opacity=".95"/><rect x="24" y="60" width="92" height="30" rx="6" opacity=".45"/><rect x="24" y="98" width="92" height="30" rx="6" opacity=".22"/></g><rect x="132" y="22" width="164" height="106" rx="9" opacity=".16"/><g class="e3-b">${[0, 1, 2, 3, 4, 5].map((i) => `<g opacity="${i < 4 ? 1 : 0.4}" style="--i:${i}"><circle cx="${154 + i * 24}" cy="58" r="7"/><path d="M${145 + i * 24} 98V80a9 9 0 0 1 18 0v18z"/></g>`).join('')}</g><path d="m62 136 8 7 8-7" class="ln"/>`,
+  daten: `<rect x="24" y="20" width="84" height="50" rx="7" opacity=".18"/><rect x="24" y="78" width="84" height="50" rx="7" opacity=".18"/><rect x="118" y="20" width="178" height="108" rx="9" opacity=".18"/><path d="M36 58V46M50 58V34M64 58V40M78 58V30M92 58V44" class="ln w"/><path d="m34 116 20-12 16 6 26-20" class="ln"/><path d="M206 74 158 46M206 74l54-32M206 74l-42 34M206 74l50 32" class="ln d"/><circle cx="158" cy="46" r="9" opacity=".6"/><circle cx="260" cy="42" r="12" opacity=".6"/><circle cx="164" cy="108" r="11" opacity=".6"/><circle cx="256" cy="106" r="8" opacity=".6"/><circle cx="206" cy="74" r="17" class="e3-p"/><path d="m212 78 6 24 6-9 11-2z" class="z"/>`,
+  bericht: `<g class="e3-w"><rect x="24" y="26" width="26" height="22" rx="5"/><rect x="58" y="26" width="26" height="22" rx="5" opacity=".35"/><rect x="24" y="56" width="26" height="22" rx="5" opacity=".35"/><rect x="58" y="56" width="26" height="22" rx="5"/><rect x="24" y="86" width="26" height="22" rx="5"/><rect x="58" y="86" width="26" height="22" rx="5" opacity=".35"/></g><path d="M98 68h26M116 60l9 8-9 8" class="ln"/><g class="e3-s"><rect x="146" y="14" width="104" height="122" rx="6"/><g class="in"><rect x="158" y="26" width="14" height="14" rx="3"/><path d="M180 30h46M180 38h28" class="t"/><path d="M160 74V62M172 74V54M184 74V59M196 74V50" class="b"/><circle cx="226" cy="62" r="10" class="r"/><path d="m158 104 18-10 16 5 22-14 22-5" class="c"/><path d="M158 118h78M158 126h52" class="t"/></g></g><path d="M276 84v28M266 103l10 10 10-10M264 124h24" class="ln"/>`,
+};
 function pageHome() {
+  const row = (d, h, v, t, k = '') => `<li><a href="${h}" data-d="${d}"><i>${v}</i><span>${k ? `<small>${k}</small>` : ''}${t}</span></a></li>`, nic = (id) => NAV.find((n) => n.id === id).ic;
+  const tile = (id, c, h, l, t, go, li) => `<section class="e3" style="--c:${c}"><a class="e3-k" href="${h}" data-d="${id}"><svg viewBox="0 0 320 150" fill="#fff" aria-hidden="true">${E3[id]}</svg><b>${l}</b><span>${t}</span><em>${go}</em></a><ul id="e3-${id}">${li}</ul></section>`;
   main.innerHTML = `<section class="ein"><div class="wrap">
       <h1>Die Schweizer Hochschulen in offenen Daten</h1>
-      <p class="ein-l">Studium, Forschung, Partner und Finanzierung, mit Schwerpunkt Fachhochschulen. <b>Jede Zahl mit Quelle. Kein Ranking.</b></p>
+      <p class="ein-l">Mit Schwerpunkt Fachhochschulen. <b>Jede Zahl mit Quelle. Kein Ranking.</b></p>
       <div class="search ein-s" id="ein-s"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2"/></svg>
         <input id="q" type="search" placeholder="Hochschule, Thema, Firma …" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="res" aria-autocomplete="list" aria-label="Suche Startseite"><div class="results" id="res" role="listbox" aria-label="Treffer" hidden></div></div>
       <p class="ein-b"><span>Zum Beispiel </span>${['Künstliche Intelligenz', 'Roche', 'CAS Data'].map((x) => `<button type="button" data-q="${x}">${x}</button>`).join('')}</p>
-      <div class="ber"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.7-4.7M8 12.5v-2M10.5 12.5V8M13 12.5V9.5"/></svg>Daten erkunden</h2><p>Selbst suchen, filtern und vergleichen</p><a href="#/erkunden">Alle ${NAV.length - 1} Bereiche →</a></div>
-      <div class="ein-d">${DOORS.map((d) => `<div class="ein-t"><button type="button" class="ein-tb" aria-expanded="false" aria-controls="tuer-${d.id}" data-d="${d.id}"><svg viewBox="0 0 100 84" aria-hidden="true">${d.ic}</svg><span><b>${d.l}</b><small>${d.d}</small></span></button>
-        <ul id="tuer-${d.id}" hidden>${d.q.map(([t, h]) => `<li><a href="${h}">${t}</a></li>`).join('')}</ul></div>`).join('')}</div>
     </div></section>
-    <section class="wrap home-st" id="home-st" aria-label="Stories" hidden></section>`;
-  const tb = [...document.querySelectorAll('.ein-tb')];
-  tb.forEach((b) => { b.onclick = () => { const auf = b.getAttribute('aria-expanded') !== 'true';
-    tb.forEach((x) => { const on = x === b && auf; x.setAttribute('aria-expanded', on); x.parentNode.classList.toggle('on', on); x.nextElementSibling.hidden = !on; });
-    if (auf) window.HKT?.tuer(b.dataset.d); }; });
+    <div class="wrap ein-3">
+      ${tile('stories', '#8a3b8f', '#/stories', 'Stories', 'Lesen, was in den Daten steckt. Einfach scrollen, die Grafik läuft mit.', 'Stories lesen', '')}
+      ${tile('daten', '#1f5fa8', '#/erkunden', 'Daten erkunden', 'Selbst suchen, filtern und vergleichen. Ein Klick öffnet die Details.', 'Bereiche ansehen',
+    row('nachschlagen', '#/finanzierung~hlei', nic('finanzierung'), 'Wer bezahlt die Fachhochschulen?', 'Nachschlagen') + row('vergleichen', '#/themenkarte~tk-p', nic('hochschulen'), 'Wer ist worin spezialisiert?', 'Vergleichen') + row('verbinden', '#/partner~pa-l', nic('partner'), 'Welche Firmen forschen mit?', 'Verbinden'))}
+      ${tile('bericht', '#0f5e57', '#/bericht', 'Bericht erstellen', 'Hochschule oder Thema wählen. Der Bericht entsteht sofort, auch zum Herunterladen.', 'Bericht zusammenstellen',
+    row('bericht_fh', '#/bericht/fh/hslu', signetImg('org:hslu', 44) || nic('hochschulen'), 'Hochschule Luzern', 'Eine Hochschule') + row('bericht_thema', '#/bericht/thema/ko-pflege', nic('themenkarte'), 'Pflege', 'Ein Thema') + row('bericht_vergleich', '#/bericht/fh/zhaw/lang/alle/-/fhnw', signetImg('org:zhaw', 44) || nic('hochschulen'), 'ZHAW und FHNW', 'Ein Vergleich'))}
+    </div>`;
+  main.querySelector('.ein-3').addEventListener('click', (e) => { const a = e.target.closest('a[data-d]'); if (a) window.HKT?.tuer(a.dataset.d); });
   document.querySelectorAll('.ein-b button').forEach((b) => { b.onclick = () => { const q = $('#q'); q.value = b.dataset.q; q.focus(); q.dispatchEvent(new Event('input', { bubbles: true })); }; });
-  wireSearch(); homeStories();
+  wireSearch();
+  // three stories, a new trio every month
+  fetch('data/stories_start.json').then((r) => (r.ok ? r.json() : null)).catch(() => null).then((D) => { const ul = $('#e3-stories'); if (!D || !ul) return;
+    const n = D.stories.length, d = new Date(), k = (d.getFullYear() * 12 + d.getMonth()) % n;
+    ul.innerHTML = [0, 1, 2].map((i) => D.stories[(k + i) % n]).map((s) => row('story', `#/stories/${s.id}`, `<b>${esc(s.big)}</b>`, esc(s.kurz), esc(HKStories.GR[s.g][0]))).join(''); });
 }
 
-// ---------- stories (UC-OE-01, ADR-030): module js/stories.js, data from tools/build_stories.py; stOff stops the mounted preview or page
+// ---------- stories (UC-OE-01, ADR-030): module js/stories.js, data from tools/build_stories.py; stOff stops the mounted page
 let stOff = null, stPage = null, STO = null;
-async function homeStories() {
-  const D = await fetch('data/stories_start.json').then((r) => (r.ok ? r.json() : null)).catch(() => null), box = $('#home-st');
-  if (!D || !box?.isConnected || !window.HKStories) return;
-  box.hidden = false; stOff?.(); stOff = HKStories.monat(box, D);
-}
 async function pageStories(a) {
   main.innerHTML = '<div class="wrap home-st st-lay"><nav class="svert" id="svert" aria-label="Alle Stories"></nav><div id="st-root"><div class="loading"><span class="spinner" aria-hidden="true"></span><p>Stories werden geladen …</p></div></div></div>';
   STO ??= await fetch('data/stories.json').then((r) => (r.ok ? r.json() : null)).catch(() => null); const box = $('#st-root');
@@ -4330,7 +4325,7 @@ function pkCard(f, k, d) {
 {
   let timer = null, hideT = null, cur = null;
   const box = document.createElement('div'); box.className = 'pkc'; box.hidden = true; box.setAttribute('role', 'tooltip'); document.body.append(box);
-  const target = (el) => { if (el?.closest?.('.results, .ein-d')) return null; const t = el?.closest?.('a[href^="#/personen/"], [data-pn], [data-pa], a[href^="#/partner/org"], [data-prj], [data-fhp], [data-stp], [data-pjp], a[href^="#/org/"], a[href^="#/themenkarte/"], a[href^="#/thema/"]');
+  const target = (el) => { if (el?.closest?.('.results, .ein-3')) return null; const t = el?.closest?.('a[href^="#/personen/"], [data-pn], [data-pa], a[href^="#/partner/org"], [data-prj], [data-fhp], [data-stp], [data-pjp], a[href^="#/org/"], a[href^="#/themenkarte/"], a[href^="#/thema/"]');
     // elements that bring their own hover (data-tip), the top navigation and big tiles keep theirs
     if (!t || (t.matches('a[href^="#/org/"], a[href^="#/themenkarte/"], a[href^="#/thema/"]') && (t.closest('[data-tip], .topbar, .tk-n, .theme.t2, .tkp-pick, .hover-zone, .tk-tip, #tip') || t.querySelector('[data-tip]')))) return null; return t; };
   const resolve = async (t) => {

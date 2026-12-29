@@ -1,5 +1,4 @@
 // Stories (UC-OE-01): sixteen animated stories with two to four steps each. Data and texts: stories.json (tools/build_stories.py).
-// HKStories.monat(el, D)             start page: story of the month and the next two
 // HKStories.page(el, D, {start, base, app, onStep})   overview and scroll story; both return a stop function
 window.HKStories = (() => {
   // same hues as the main menu: Nachwuchs, Fachbereiche, Themen, Finanzierung (light blue of Angebot is too close to Nachwuchs)
@@ -325,17 +324,10 @@ window.HKStories = (() => {
     ausblick: (b) => { const n = b[0].length, z = b[1].length, N = n + z - 1, X = (i) => 6 + i / (N - 1) * 308, Y = (v) => 192 - v * 178, p = (a, o) => a.map((v, i) => `${X(i + o)} ${Y(v)}`); return `<path d="M${p(b[2], n - 1).join('L')}L${p(b[3], n - 1).reverse().join('L')}Z" opacity=".35"/><path d="M${p(b[0], 0).join('L')}" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"/><path d="M${p(b[1], n - 1).join('L')}" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="9 8"/>`; },
   };
   const bild = (s) => `<svg class="hs-art" viewBox="0 0 320 200" fill="#fff" aria-hidden="true">${ART[s.id](s.b)}</svg>`;
-  const kachel = (s, i, h) => `<a class="hs-tile${s.nacht ? ' nacht' : ''}" href="${h}${s.id}" data-k="${i}" style="--c:${GR[s.g][1]};--i:${i}">${bild(s)}<span class="tx"><small>${s._m ? "Story des Monats · " : ""}${GR[s.g][0]}</small><b>${esc(s.big)}</b><span>${esc(s.kurz)}</span></span></a>`;
+  const kachel = (s, i, h) => `<a class="hs-tile${s.nacht ? ' nacht' : ''}" href="${h}${s.id}" data-k="${i}" style="--c:${GR[s.g][1]};--i:${i}">${bild(s)}<span class="tx"><small>${GR[s.g][0]}</small><b>${esc(s.big)}</b><span>${esc(s.kurz)}</span></span></a>`;
   const key = () => `<div class="hs-key">${Object.values(GR).map((g) => `<span style="--c:${g[1]}"><i></i>${g[0]}</span>`).join('')}</div>`;
 
   const SL = { studierende: 'stud', beruf: 'beruf', forschung: 'forsch', finanzierung: 'geld' }, slug = (g) => Object.keys(SL).find((k) => SL[k] === g); // categories in the address
-  // start page (ADR-031): one story of the month in large, the next two small; the order follows the calendar, so nothing has to be maintained
-  function monat(box, D) {
-    const n = D.stories.length, d = new Date(), k = (d.getFullYear() * 12 + d.getMonth()) % n, S3 = [0, 1, 2].map((i) => (k + i) % n);
-    box.classList.add('hs-mini', 'hs-monat'); box.innerHTML = `<div class="ber"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v14H4zM14 5h6M14 9h6M14 13h6M14 17h4"/></svg>Stories</h2><p>Zum Lesen: einfach scrollen, die Grafik läuft mit</p><a href="#/stories">Alle ${n} Stories →</a></div><div class="hs-drei">${S3.map((i) => kachel({ ...D.stories[i], _m: i === k }, i, "#/stories/")).join("")}</div>`;
-    return () => {};
-  }
-
   function page(box, D, o = {}) {
     const St = D.stories, base = o.base || '', app = o.app || '', go = (h) => { if (app) window.open(app + h, '_blank', 'noopener'); else location.hash = h; }; box.classList.add('hs');
     const quelle = (s) => (!app && s.u.startsWith('https://mibolla.github.io/hochschulen-kompass/') ? `<a href="${s.u.split('kompass/')[1]}">` : `<a href="${s.u}" target="_blank" rel="noopener">`), ext = app ? ' target="_blank" rel="noopener"' : '';
@@ -361,5 +353,5 @@ window.HKStories = (() => {
   }
   // number or name in the address: #/stories/7, #/stories/ki
   const index = (D, a) => { if (a === 'nacht-kopf') a = 'nacht'; const i = D.stories.findIndex((s) => s.id === a); return i >= 0 ? i : +a >= 1 && +a <= D.stories.length ? +a - 1 : null; };
-  return { monat, page, index, GR, SL };
+  return { page, index, GR, SL };
 })();
