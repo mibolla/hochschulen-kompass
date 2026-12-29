@@ -410,30 +410,34 @@ function pageErkunden() {
     if (a.isConnected && v) { a.querySelector('.erk-v').innerHTML = `<i class="erk-c">${v[0]}</i>${v[1]}`; a.classList.add('da'); } });
 }
 
-// short introduction (UC-EI-01, ADR-035): a window with a welcome and three steps, opens once by itself on «Daten erkunden»,
-// afterwards only from the button there or the link in the footer. «hk-tour» in localStorage says that it was seen or skipped.
+// short introduction (UC-EI-01, ADR-035): three steps with real screenshots, each before and after the click. Opens once by itself on
+// «Daten erkunden», afterwards only from the button there or the link in the footer. «hk-tour-2» in localStorage: seen or skipped.
+// Pictures: img/tour/{d,m}{step}{a,b}.webp from tools/tour_bilder.mjs (d = wide screen, m = phone).
 const TOUR = [
-  ['Willkommen bei den Daten', 'Drei kurze Schritte zeigen, wie Sie sich hier bewegen.', '<path d="M1 10a9 9 0 0 1 9-9h220a9 9 0 0 1 9 9v12H1z" class="b"/><rect x="14" y="34" width="66" height="32" rx="5" class="q1"/><rect x="87" y="34" width="66" height="32" rx="5" class="q2"/><rect x="160" y="34" width="66" height="32" rx="5" class="q3"/><rect x="14" y="73" width="66" height="32" rx="5" class="q4"/><rect x="87" y="73" width="66" height="32" rx="5" class="q5"/><rect x="160" y="73" width="66" height="32" rx="5" class="q6"/><path d="M27 58V50M38 58V43M49 58V48M60 58V40M172 56l12-7 10 4 16-11M100 97V84M111 97V89M122 97V80M133 97V86" class="w"/><path d="M103 50h34M120 50l-14-9M120 50l14-9M120 50v10M30 82h34M30 90h34M30 98h22M176 89h34" class="w n"/>'],
-  ['Bereich wählen', 'Oben im Menü stehen alle Bereiche, zum Beispiel Hochschulen, Themen oder Projekte.', '<path d="M1 10a9 9 0 0 1 9-9h220a9 9 0 0 1 9 9v12H1z" class="b"/><g class="m"><rect x="12" y="8" width="30" height="7" rx="3.5"/><rect x="50" y="8" width="30" height="7" rx="3.5"/><rect x="88" y="8" width="30" height="7" rx="3.5"/></g><rect x="12" y="8" width="30" height="7" rx="3.5" class="akt"/><rect x="14" y="34" width="100" height="70" rx="6" class="c"/><rect x="126" y="34" width="100" height="70" rx="6" class="c"/><path d="M28 92V72M44 92V56M60 92V64M76 92V48M92 92V60" class="k"/><path d="m138 88 22-18 20 9 34-30" class="k"/>'],
-  ['Anklicken', 'Ein Klick auf eine Hochschule, ein Thema oder einen Punkt öffnet rechts die Details. Die Seite bleibt stehen.', '<rect x="14" y="14" width="118" height="90" rx="6" class="c"/><circle cx="46" cy="44" r="11" class="p"/><circle cx="92" cy="60" r="15" class="p"/><circle cx="54" cy="82" r="8" class="p"/><g class="fen"><rect x="146" y="1" width="93" height="116" rx="9" class="d"/><path d="M160 22h44M160 40h62M160 54h54M160 68h60" class="e"/><path d="M160 100V88M174 100V82M188 100V92M202 100V78" class="e"/></g><path d="m92 60 5 19 5-7 8-2z" class="z"/>'],
-  ['Auswahl behalten', 'Wählen Sie oben Hochschule, Thema oder Region. Die Auswahl gilt auch auf den anderen Seiten.', '<rect x="14" y="12" width="60" height="17" rx="8.5" class="d"/><path d="M28 20.5h32" class="e"/><rect x="80" y="12" width="60" height="17" rx="8.5" class="d"/><path d="M94 20.5h32" class="e"/><g class="s1"><rect x="14" y="40" width="212" height="64" rx="6" class="c"/><path d="M34 92V74M58 92V60M82 92V68M106 92V52M130 92V64M154 92V56M178 92V72M202 92V62" class="k"/></g><g class="s2"><rect x="14" y="40" width="212" height="64" rx="6" class="c"/><path d="M36 58h150M36 72h110M36 86h130" class="k"/></g>'],
+  ['Bereich wählen', 'Im Menü oder als Kachel anklicken', 'Die Seite mit den Zahlen öffnet sich'],
+  ['Details ansehen', 'Hochschule oder Thema anklicken', 'Die Details öffnen sich daneben'],
+  ['Zahlen eingrenzen', 'Hochschule, Thema oder Region wählen', 'Die Zahlen passen sich an'],
 ];
-const tourGesehen = () => { try { return !!localStorage.getItem('hk-tour'); } catch { return true; } };
+const tourGesehen = () => { try { return !!localStorage.getItem('hk-tour-2'); } catch { return true; } };
 function tour() {
-  let d = $('#tour'), i = 0; const n = TOUR.length - 1;
+  let d = $('#tour'), i = 0, uhr = 0, ende = 'uebersprungen'; const n = TOUR.length - 1;
   if (!d) { d = document.createElement('dialog'); d.id = 'tour'; d.className = 'tour'; d.setAttribute('aria-labelledby', 'tour-h'); document.body.append(d); }
   if (d.open) return;
-  const zeig = (k) => { i = k; const [h, t, v] = TOUR[k];
-    d.innerHTML = `<button type="button" class="x" data-w="zu" aria-label="Einführung schliessen">×</button><div class="tour-v"><svg viewBox="0 0 240 118" aria-hidden="true"><rect x="1" y="1" width="238" height="116" rx="9" class="a"/>${v}</svg></div>
-      <div class="tour-t" aria-live="polite">${k ? `<small>Schritt ${k} von ${n}</small>` : ''}<h2 id="tour-h">${h}</h2><p>${t}</p></div>
-      <div class="tour-k">${k ? '<button type="button" data-w="-1">Zurück</button>' : '<button type="button" class="ohne" data-w="zu">Überspringen</button>'}<button type="button" class="vor" data-w="${k < n ? 1 : 'fertig'}">${k ? (k < n ? 'Weiter' : 'Los geht’s') : 'Einführung starten'}</button></div>
-      <div class="tour-p" aria-hidden="true">${TOUR.map((_, x) => `<i${x === k ? ' class="on"' : ''}></i>`).join('')}</div>`;
-    d.querySelector('.vor').focus(); };
-  let ende = 'uebersprungen';
-  d.onclick = (e) => { const w = e.target.closest('[data-w]')?.dataset.w; if (!w) return; if (w === 'fertig') ende = 'fertig'; if (w === 'zu' || w === 'fertig') d.close(); else zeig(i + +w); };
+  const pic = (k, ab, alt) => `<picture><source media="(max-width: 640px)" srcset="img/tour/m${k + 1}${ab}.webp"><img src="img/tour/d${k + 1}${ab}.webp" alt="${alt}"></picture>`;
+  const halb = (b) => { d.querySelector('.tour-v').classList.toggle('b', b); d.querySelectorAll('.tour-s button').forEach((x, k) => x.setAttribute('aria-pressed', k === +b)); };
+  const lauf = () => { clearInterval(uhr); let b = false; uhr = setInterval(() => { b = !b; halb(b); }, 2800); };
+  const zeig = (k) => { i = k; const [h, a, b] = TOUR[k];
+    d.innerHTML = `<div class="tour-h"><small>Kurzeinführung · ${k + 1} von ${n + 1}</small><h2 id="tour-h">${h}</h2><button type="button" class="x" data-w="zu" aria-label="Einführung schliessen">×</button></div>
+      <div class="tour-v">${pic(k, 'a', a)}${pic(k, 'b', b)}</div>
+      <div class="tour-s">${[a, b].map((t, x) => `<button type="button" data-b="${x}"><i>${x + 1}</i>${t}</button>`).join('')}</div>
+      <div class="tour-k"><button type="button" class="ohne" data-w="zu"${k === n ? ' style="visibility:hidden"' : ''}>Überspringen</button><span class="tour-p" aria-hidden="true">${TOUR.map((_, x) => `<i${x === k ? ' class="on"' : ''}></i>`).join('')}</span>${k ? '<button type="button" data-w="-1">Zurück</button>' : ''}<button type="button" class="vor" data-w="${k < n ? 1 : 'fertig'}">${k < n ? 'Weiter' : 'Los geht’s'}</button></div>`;
+    halb(false); lauf(); d.querySelector('.vor').focus();
+    if (k < n) ['a', 'b'].forEach((x) => { new Image().src = `img/tour/${matchMedia('(max-width: 640px)').matches ? 'm' : 'd'}${k + 2}${x}.webp`; }); };
+  d.onclick = (e) => { const s = e.target.closest('[data-b]'); if (s) { clearInterval(uhr); halb(s.dataset.b === '1'); return; } // a click on a sentence holds its picture
+    const w = e.target.closest('[data-w]')?.dataset.w; if (!w) return; if (w === 'fertig') ende = 'fertig'; if (w === 'zu' || w === 'fertig') d.close(); else zeig(i + +w); };
   d.onkeydown = (e) => { if (e.key === 'ArrowRight' && i < n) zeig(i + 1); if (e.key === 'ArrowLeft' && i) zeig(i - 1); };
-  d.onclose = () => { removeEventListener('hashchange', weg); try { localStorage.setItem('hk-tour', '1'); } catch { /* private mode */ } window.HKT?.tour?.(ende, i); };
   const weg = () => d.close(); addEventListener('hashchange', weg);
+  d.onclose = () => { clearInterval(uhr); removeEventListener('hashchange', weg); try { localStorage.setItem('hk-tour-2', '1'); } catch { /* private mode */ } window.HKT?.tour?.(ende, i + 1); };
   d.showModal(); zeig(0);
 }
 document.addEventListener('click', (e) => { if (e.target.closest('#foot-tour')) tour(); });
