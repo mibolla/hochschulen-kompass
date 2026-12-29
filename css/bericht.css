@@ -34,3 +34,4 @@ html[data-area="bericht"] .topbar-in { max-width: 1500px; } html[data-area="beri
 @media (max-width: 900px) { .br-z { display: none; } .br { display: block; height: auto; } .br-o { overflow: visible; padding-bottom: 16px; } .br-w0 { padding: 10px 10px 0; } .gr0 { display: none; } .kl0 { display: inline; } .br-i svg { transform: rotate(90deg); } .br-b { position: sticky; top: var(--hd); z-index: 5; flex-wrap: wrap; } .br-s { flex-basis: 100%; order: 3; } .br-dl { margin-left: auto; } .br-b { padding: 7px 14px; } .br-p iframe { height: 82dvh; } .br-k button, .br-c { min-height: 36px; } }
 @media (max-width: 620px) { .anav .lg { display: none; } .anav a { padding: 0 9px; gap: 5px; } }
 .anav .lg { margin-left: -3px; }
+.br-kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .br-kopf h1 { white-space: nowrap; } .br-kopf .tour-l { margin: 0; min-height: 32px; padding: 0 9px; font-size: .82rem; }

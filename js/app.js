@@ -400,47 +400,51 @@ const ERKV = {
     return [`Szenario: ${esc(s.big)} Studierende`, svgE(`<path d="${P(h, 0)}" class="l" stroke="${c}"/><path d="${P([h.at(-1), ...f], h.length - 1)}" class="l" stroke="${c}" stroke-dasharray="2 8"/><circle cx="${X(h.length - 1)}" cy="${Y(h.at(-1))}" r="5" fill="${c}"/><circle cx="${X(n - 1)}" cy="${Y(f.at(-1))}" r="7" fill="#fff" stroke="${c}" stroke-width="3"/><text x="${X(h.length - 1)}" y="120" text-anchor="middle">heute</text><text x="252" y="120" text-anchor="end">2035</text>`)]; },
 };
 const svgE = (h) => `<svg viewBox="0 0 260 124" aria-hidden="true">${h}</svg>`;
-const pageBericht = () => HKBericht.page(main, { META, STU, AR, FIN, esc, fmt, sy, series, orgById, fbLabel, PKSRC5, AN_ST, TK_FUND, HK_FH, KT_NR, tkCol }); // report builder (js/bericht.js, ADR-033)
+const pageBericht = () => { const direkt = location.hash.split('/').length > 2, r = HKBericht.page(main, { META, STU, AR, FIN, esc, fmt, sy, series, orgById, fbLabel, PKSRC5, AN_ST, TK_FUND, HK_FH, KT_NR, tkCol }); if (!direkt && !tourGesehen('bericht')) tour('bericht'); return r; }; // report builder (js/bericht.js, ADR-033)
 function pageErkunden() {
-  main.innerHTML = `<div class="wrap erk"><header class="erk-k"><h1>Daten erkunden</h1><p class="erk-l">${NAV.length - 1} Bereiche, jeder beantwortet eine Frage.</p><button type="button" class="tour-l" id="tour-l"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 6 3.5-6 3.5z"/></svg>Kurzeinführung</button></header>
+  main.innerHTML = `<div class="wrap erk"><header class="erk-k"><h1>Daten erkunden</h1><p class="erk-l">${NAV.length - 1} Bereiche, jeder beantwortet eine Frage.</p><button type="button" class="tour-l" data-tour><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 6 3.5-6 3.5z"/></svg>Kurzeinführung</button></header>
     <div class="erk-g">${ERK.map(([g, q]) => `<section><h2 style="--c:${NAV.find((x) => x.id === Object.keys(q)[0]).c}"><i></i>${g}</h2>${Object.entries(q).map(([id, f]) => { const n = NAV.find((x) => x.id === id); return `<a href="${n.href}" data-id="${id}" style="--c:${n.c}"><span class="erk-v"></span><span class="erk-t"><b><span class="erk-i">${n.ic}</span>${esc(n.l)}</b><small>${f}</small></span></a>`; }).join('')}${q.strategien ? `<a href="#/daten" class="da erk-dm" style="--c:#46535f"><span class="erk-v"><i class="erk-c">Von der Quelle zur Zahl</i>${svgE('<rect x="8" y="14" width="62" height="20" rx="5"/><rect x="8" y="44" width="62" height="20" rx="5"/><rect x="8" y="74" width="62" height="20" rx="5"/><path d="M74 24C100 24 94 54 114 54M74 54H114M74 84C100 84 94 54 114 54M160 54H184"/><circle cx="137" cy="54" r="22"/><path d="M128 54h18M137 45v18" class="w"/><rect x="188" y="34" width="62" height="40" rx="8" class="n"/><text x="219" y="59" text-anchor="middle" class="z">Zahl ⓘ</text><text x="39" y="113" text-anchor="middle">Quellen</text><text x="137" y="113" text-anchor="middle">Berechnung</text><text x="219" y="113" text-anchor="middle">mit Herkunft</text>')}</span><span class="erk-t"><b>Daten und Methodik</b><small>Quellen, Berechnung und Grenzen</small></span></a>` : ''}</section>`).join('')}</div></div>`;
-  $('#tour-l').onclick = () => tour(); if (!tourGesehen()) tour();
+  if (!tourGesehen('daten')) tour('daten');
   document.querySelectorAll('.erk-g a[data-id]').forEach(async (a) => { const id = a.dataset.id; if (/nachwuchs|strategien/.test(id)) await stsP;
     let v = null; try { v = await ERKV[id]('#fff'); } catch (e) { console.warn(id, e); }
     if (a.isConnected && v) { a.querySelector('.erk-v').innerHTML = `<i class="erk-c">${v[0]}</i>${v[1]}`; a.classList.add('da'); } });
 }
 
 // short introduction (UC-EI-01, ADR-035): three steps with real screenshots, each before and after the click. Opens once by itself on
-// «Daten erkunden», afterwards only from the button there or the link in the footer. «hk-tour-2» in localStorage: seen or skipped.
-// Pictures: img/tour/{d,m}{step}{a,b}.webp from tools/tour_bilder.mjs (d = wide screen, m = phone).
-const TOUR = [
+// «Daten erkunden» and once on «Bericht erstellen», afterwards only from the button there or the link in the footer. A key in localStorage says: seen or skipped.
+// Pictures: img/tour/[b]{d,m}{step}{a,b}.webp from tools/tour_bilder.mjs (b = report, d = wide screen, m = phone).
+const TOUR = { daten: ['hk-tour-2', '', [
   ['Bereich wählen', 'Im Menü oder als Kachel anklicken', 'Die Seite mit den Zahlen öffnet sich'],
   ['Details ansehen', 'Hochschule oder Thema anklicken', 'Die Details öffnen sich daneben'],
   ['Zahlen eingrenzen', 'Hochschule, Thema oder Region wählen', 'Die Zahlen passen sich an'],
-];
-const tourGesehen = () => { try { return !!localStorage.getItem('hk-tour-2'); } catch { return true; } };
-function tour() {
-  let d = $('#tour'), i = 0, uhr = 0, ende = 'uebersprungen'; const n = TOUR.length - 1;
+]], bericht: ['hk-tour-bericht', 'b', [
+  ['Wählen', 'Hochschule oder Thema anklicken', 'Der Bericht ist sofort da'],
+  ['Anpassen', 'Umfang und Kapitel anklicken', 'Der Bericht ändert sich gleich mit'],
+  ['Mitnehmen', 'Bericht herunterladen', 'Die Datei lässt sich im Browser öffnen'],
+]] };
+const tourGesehen = (was) => { try { return !!localStorage.getItem(TOUR[was][0]); } catch { return true; } };
+function tour(was = location.hash.startsWith('#/bericht') ? 'bericht' : 'daten') {
+  const [merk, vor, ST] = TOUR[was]; let d = $('#tour'), i = 0, uhr = 0, ende = 'uebersprungen'; const n = ST.length - 1;
   if (!d) { d = document.createElement('dialog'); d.id = 'tour'; d.className = 'tour'; d.setAttribute('aria-labelledby', 'tour-h'); document.body.append(d); }
   if (d.open) return;
-  const pic = (k, ab, alt) => `<picture><source media="(max-width: 640px)" srcset="img/tour/m${k + 1}${ab}.webp"><img src="img/tour/d${k + 1}${ab}.webp" alt="${alt}"></picture>`;
+  const pic = (k, ab, alt) => `<picture><source media="(max-width: 640px)" srcset="img/tour/${vor}m${k + 1}${ab}.webp"><img src="img/tour/${vor}d${k + 1}${ab}.webp" alt="${alt}"></picture>`;
   const halb = (b) => { d.querySelector('.tour-v').classList.toggle('b', b); d.querySelectorAll('.tour-s button').forEach((x, k) => x.setAttribute('aria-pressed', k === +b)); };
   const lauf = () => { clearInterval(uhr); let b = false; uhr = setInterval(() => { b = !b; halb(b); }, 2800); };
-  const zeig = (k) => { i = k; const [h, a, b] = TOUR[k];
+  const zeig = (k) => { i = k; const [h, a, b] = ST[k];
     d.innerHTML = `<div class="tour-h"><small>Kurzeinführung · ${k + 1} von ${n + 1}</small><h2 id="tour-h">${h}</h2><button type="button" class="x" data-w="zu" aria-label="Einführung schliessen">×</button></div>
       <div class="tour-v">${pic(k, 'a', a)}${pic(k, 'b', b)}</div>
       <div class="tour-s">${[a, b].map((t, x) => `<button type="button" data-b="${x}"><i>${x + 1}</i>${t}</button>`).join('')}</div>
-      <div class="tour-k"><button type="button" class="ohne" data-w="zu"${k === n ? ' style="visibility:hidden"' : ''}>Überspringen</button><span class="tour-p" aria-hidden="true">${TOUR.map((_, x) => `<i${x === k ? ' class="on"' : ''}></i>`).join('')}</span>${k ? '<button type="button" data-w="-1">Zurück</button>' : ''}<button type="button" class="vor" data-w="${k < n ? 1 : 'fertig'}">${k < n ? 'Weiter' : 'Los geht’s'}</button></div>`;
+      <div class="tour-k"><button type="button" class="ohne" data-w="zu"${k === n ? ' style="visibility:hidden"' : ''}>Überspringen</button><span class="tour-p" aria-hidden="true">${ST.map((_, x) => `<i${x === k ? ' class="on"' : ''}></i>`).join('')}</span>${k ? '<button type="button" data-w="-1">Zurück</button>' : ''}<button type="button" class="vor" data-w="${k < n ? 1 : 'fertig'}">${k < n ? 'Weiter' : 'Los geht’s'}</button></div>`;
     halb(false); lauf(); d.querySelector('.vor').focus();
-    if (k < n) ['a', 'b'].forEach((x) => { new Image().src = `img/tour/${matchMedia('(max-width: 640px)').matches ? 'm' : 'd'}${k + 2}${x}.webp`; }); };
+    if (k < n) ['a', 'b'].forEach((x) => { new Image().src = `img/tour/${vor}${matchMedia('(max-width: 640px)').matches ? 'm' : 'd'}${k + 2}${x}.webp`; }); };
   d.onclick = (e) => { const s = e.target.closest('[data-b]'); if (s) { clearInterval(uhr); halb(s.dataset.b === '1'); return; } // a click on a sentence holds its picture
     const w = e.target.closest('[data-w]')?.dataset.w; if (!w) return; if (w === 'fertig') ende = 'fertig'; if (w === 'zu' || w === 'fertig') d.close(); else zeig(i + +w); };
   d.onkeydown = (e) => { if (e.key === 'ArrowRight' && i < n) zeig(i + 1); if (e.key === 'ArrowLeft' && i) zeig(i - 1); };
   const weg = () => d.close(); addEventListener('hashchange', weg);
-  d.onclose = () => { clearInterval(uhr); removeEventListener('hashchange', weg); try { localStorage.setItem('hk-tour-2', '1'); } catch { /* private mode */ } window.HKT?.tour?.(ende, i + 1); };
+  d.onclose = () => { clearInterval(uhr); removeEventListener('hashchange', weg); try { localStorage.setItem(merk, '1'); } catch { /* private mode */ } window.HKT?.tour?.(ende, i + 1, was); };
   d.showModal(); zeig(0);
 }
-document.addEventListener('click', (e) => { if (e.target.closest('#foot-tour')) tour(); });
+document.addEventListener('click', (e) => { if (e.target.closest('#foot-tour, [data-tour]')) tour(); });
 
 // arrival from a question on the start page: address «#/seite~ziel» opens the page, scrolls to the section and marks it briefly.
 // The page builds itself step by step, so the position is corrected for some seconds, until the reader moves
