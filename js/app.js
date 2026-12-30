@@ -371,12 +371,16 @@ function snav(g, i, st) {
 }
 
 // overview of the area «Daten erkunden»: the pages in their four groups, and how one moves between page, side panel and selection
-const ERK = [['Hochschulen und Menschen', { hochschulen: 'Wie gross sind sie, wie wachsen sie?', organisation: 'Welche Einheit ist wofür zuständig?', personen: 'Wer arbeitet wo und woran?' }],
-  ['Studium und Nachwuchs', { themen: 'Was unterscheidet die zwölf?', angebote: 'Was kann man wo lernen?', nachwuchs: 'Wer studiert morgen an einer FH?' }],
+const ERK = [['Hochschulen und Menschen', { hochschulen: 'Wie gross sind sie, wie wachsen sie?', organisation: 'Welche Einheit ist wofür zuständig?', personen: 'Wer arbeitet wo und woran?', regionen: 'Wie regional ist jede Fachhochschule?' }],
+  ['Studium und Nachwuchs', { themen: 'Was unterscheidet die zwölf?', portfolio: 'Passen Lehre, Forschung und Arbeitsmarkt zusammen?', angebote: 'Was kann man wo lernen?', nachwuchs: 'Wer studiert morgen an einer FH?' }],
   ['Forschung und Partner', { themenkarte: 'Woran arbeiten die Hochschulen?', projekte: 'Was wird erforscht, wer fördert es?', partner: 'Wer forscht mit den Hochschulen?' }],
   ['Finanzierung und Ziele', { finanzierung: 'Woher kommt das Geld, wofür?', strategien: 'Was planen Bund und Hochschulen?' }]];
 // one picture per area, drawn from the data of that area: [caption, svg or html]; viewBox 260 × 124
 const ERKV = {
+  async portfolio(c) { const P = await navJ('data/portfolio.json'); if (!P) return null; const n = P.jahre.length - 1, A = P.alle, B = [...P.fb].sort((a, b) => A.stu[b][n] - A.stu[a][n]).slice(0, 7), D = ['stu', 'wb', 'fo'], T = D.map((d) => P.fb.reduce((s, b) => s + A[d][b][n], 0));
+    return ['Lehre, Weiterbildung, Forschung je Fachbereich', svgE(D.map((d, k) => `<text x="${44 + k * 86}" y="120" text-anchor="middle">${['Lehre', 'Weiterb.', 'Forschung'][k]}</text>`).join('') + B.map((b, y) => D.map((d, k) => { const v = A[d][b][n] / T[k]; return `<rect x="${8 + k * 86}" y="${3 + y * 15}" width="${Math.max(2, 180 * v).toFixed(1)}" height="11" rx="2.5" fill="${c}" fill-opacity="${[0.95, 0.6, 0.35][k]}"/>`; }).join('')).join(''))]; },
+  async regionen(c) { const H = await loadHK(), g = await loadGeo(); if (!H || !g) return null; const y = H.jahre.at(-1), F = ['HES-SO', ZFHG, 'BFH', 'FHNW', 'HSLU', 'OST', 'SUPSI', 'FHGR'], T = [0.95, 0.42, 0.62, 0.8, 0.28, 0.6, 0.45, 0.85];
+    return ['Stärkste Fachhochschule je Kanton', `<svg viewBox="0 0 ${g.breite} ${g.hoehe}" aria-hidden="true">${g.kantone.map((k) => { const d = H.d[y]?.[KT_NR[+k.id - 1]] || {}, i = F.map((f) => d[f] || 0).reduce((a, v, j, A) => (v > A[a] ? j : a), 0); return `<path d="${k.d}" fill="${c}" fill-opacity="${T[i]}" stroke="#fff" stroke-width="3"/>`; }).join('')}</svg>`]; },
   hochschulen(c) { const i = yi(lastYear()), r = currentOrgs().map((o) => ({ o, v: series({ org: o.id })[i] })).filter((d) => d.v).sort((a, b) => b.v - a.v), t = r.slice(0, 5);
     return ['Studierende, fünf grösste Hochschulen', `<div class="ev-b">${t.map((d, k) => `<div>${signetImg(d.o.id, 40) || `<span>${esc(d.o.kurz)}</span>`}<u><i style="width:${(100 * d.v / t[0].v).toFixed(1)}%;--i:${k}"></i></u><b>${fmt(d.v)}</b></div>`).join('')}</div>`]; },
   organisation(c) { const i = yi(lastYear()), T = META.themen.filter((x) => x.id !== 'nicht-zuteilbar').map((x) => ({ x, v: series({ thema: x.id })[i] })).sort((a, b) => b.v - a.v).slice(0, 12), O = currentOrgs().map((o) => ({ o, v: series({ org: o.id })[i] })).sort((a, b) => b.v - a.v).slice(0, 8);
@@ -400,6 +404,8 @@ const ERKV = {
     return [`Szenario: ${esc(s.big)} Studierende`, svgE(`<path d="${P(h, 0)}" class="l" stroke="${c}"/><path d="${P([h.at(-1), ...f], h.length - 1)}" class="l" stroke="${c}" stroke-dasharray="2 8"/><circle cx="${X(h.length - 1)}" cy="${Y(h.at(-1))}" r="5" fill="${c}"/><circle cx="${X(n - 1)}" cy="${Y(f.at(-1))}" r="7" fill="#fff" stroke="${c}" stroke-width="3"/><text x="${X(h.length - 1)}" y="120" text-anchor="middle">heute</text><text x="252" y="120" text-anchor="end">2035</text>`)]; },
 };
 const svgE = (h) => `<svg viewBox="0 0 260 124" aria-hidden="true">${h}</svg>`;
+const pageRegionen = (a) => HKFuss.page(main, { esc, fmt, orgById, signetImg, wapImg, KTL, syH, ktCenter, card, band, tableHtml, loadHK, loadGeo, GS, gsSet, gsKts }, a); // regional footprint (js/fussabdruck.js, ADR-036)
+const pagePortfolio = (a, b) => HKPort.page(main, { esc, fmt, orgById, signetImg, fbIcon, fbLabel, card, band, tableHtml, GS, gsSet }, a, b); // portfolio of one FH (js/portfolio.js, ADR-037)
 const pageBericht = () => { const direkt = location.hash.split('/').length > 2, r = HKBericht.page(main, { META, STU, AR, FIN, esc, fmt, sy, series, orgById, fbLabel, PKSRC5, AN_ST, TK_FUND, HK_FH, KT_NR, tkCol }); if (!direkt && !tourGesehen('bericht')) tour('bericht'); return r; }; // report builder (js/bericht.js, ADR-033)
 function pageErkunden() {
   main.innerHTML = `<div class="wrap erk"><header class="erk-k"><h1>Daten erkunden</h1><p class="erk-l">${NAV.length - 1} Bereiche, jeder beantwortet eine Frage.</p><button type="button" class="tour-l" data-tour><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 6 3.5-6 3.5z"/></svg>Kurzeinführung</button></header>
@@ -3686,7 +3692,9 @@ const PI = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const NAV = [
   { id: '', href: '#/', l: 'Start', c: '#1b2a3a', ic: PI('<path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>'), d: 'Alles auf einen Blick: Karte der Standorte, Wachstum seit 2000, Fachbereiche und Finanzen.' },
   { id: 'hochschulen', href: '#/hochschulen', l: 'Hochschulen', c: '#1f5fa8', ic: PI('<path d="M3 9.5 12 4l9 5.5"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 20h18"/>'), d: 'Steckbrief jeder Fachhochschule: Studierende, Entwicklung, Fachbereiche, Erlöse.' },
+  { id: 'regionen', href: '#/regionen', l: 'Regionen', c: '#0f8a7a', ic: PI('<path d="M12 19.5s-6-5.2-6-9.8a6 6 0 0 1 12 0c0 4.6-6 9.8-6 9.8z"/><circle cx="12" cy="9.8" r="2.2"/><path d="M6.5 16.5C4.4 17 3 17.8 3 18.7 3 20.5 7 21.5 12 21.5s9-1 9-2.8c0-.9-1.4-1.7-3.5-2.2"/>'), d: 'Regionaler Fussabdruck jeder Fachhochschule: Woher kommen Studierende, Projektpartner und Geld, und wo begegnet sie anderen?' },
   { id: 'themen', href: '#/themen', l: 'Fachbereiche', c: '#2f8a57', ic: PI('<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>'), d: 'Die zwölf Fachbereiche im Vergleich – heute und vor zehn Jahren.' },
+  { id: 'portfolio', href: '#/portfolio', l: 'Portfolio', c: '#4a6a1f', ic: PI('<rect x="3.5" y="7.5" width="17" height="12.5" rx="2"/><path d="M9 7.5V5.8A1.8 1.8 0 0 1 10.8 4h2.4A1.8 1.8 0 0 1 15 5.8v1.7"/><path d="M8 16.5v-3M12 16.5v-5M16 16.5v-2"/>'), d: 'Lehre, Weiterbildung, Forschung und Arbeitsmarkt einer Fachhochschule nebeneinander, je Fachbereich und im Vergleich mit den anderen.' },
   { id: 'nachwuchs', href: '#/nachwuchs', l: 'Nachwuchs', c: '#0a7ea4', ic: PI('<path d="M12 21v-8"/><path d="M12 13c0-4-3-6.5-7.5-6.5 0 4 3 6.5 7.5 6.5z"/><path d="M12 11c0-4 3-6.5 7.5-6.5 0 4-3 6.5-7.5 6.5z"/>'), d: 'Wer kommt an die FH? Maturitäten und Lehre je Kanton, Übergänge, Herkunft der Studierenden und BFS-Szenarien bis 2035.' },
   { id: 'themenkarte', href: '#/themenkarte', l: 'Themen', c: '#8a3b8f', ic: PI('<circle cx="12" cy="12" r="2.2"/><circle cx="5" cy="6" r="1.8"/><circle cx="19" cy="6" r="1.8"/><circle cx="5" cy="18" r="1.8"/><circle cx="19" cy="18" r="1.8"/><path d="M6.4 7.2 10.3 10.6M17.6 7.2 13.7 10.6M6.4 16.8 10.3 13.4M17.6 16.8 13.7 13.4"/>'), d: 'Woran die FH arbeiten: Karte von 124 Themen in 16 Feldern – je Thema ein Radar mit Trend, Fachhochschulen, Geldgebern, Instituten und Projekten.' },
   { id: 'angebote', href: '#/angebote', l: 'Angebot', c: '#3d6fb0', ic: PI('<path d="M2.5 9 12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11v4.5c1.5 1.5 3.4 2.2 5.5 2.2s4-.7 5.5-2.2V11"/><path d="M21.5 9v5"/>'), d: 'Was man an den Fachhochschulen studieren kann: Bachelor, Master, MAS, DAS, CAS und Kurse je Hochschule, Departement und Thema – mit Link zur offiziellen Seite.' },
@@ -3698,7 +3706,7 @@ const NAV = [
   { id: 'organisation', href: '#/organisation', l: 'Organisation', c: '#8a63c7', ic: PI('<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>'), d: 'Wie die Hochschulen aufgebaut sind: Departemente, Schulen, Standorte.' },
 ];
 // header order: who · teaching · research · steering; Start is the logo
-const NAVG = [['hochschulen', 'organisation', 'personen'], ['themen', 'angebote', 'nachwuchs'], ['themenkarte', 'projekte', 'partner'], ['finanzierung', 'strategien']];
+const NAVG = [['hochschulen', 'organisation', 'personen', 'regionen'], ['themen', 'portfolio', 'angebote', 'nachwuchs'], ['themenkarte', 'projekte', 'partner'], ['finanzierung', 'strategien']];
 function navPop(n) {
   // small visual per section, computed from the loaded data
   const y = lastYear(), i = yi(y), bar = (v, mx, c) => `<i style="width:${(100 * v / mx).toFixed(1)}%;background:${c}"></i>`;
@@ -4214,6 +4222,8 @@ const GS_KTN = { AG: 'Aargau', AI: 'Appenzell I. Rh.', AR: 'Appenzell A. Rh.', B
 // which chips apply on which page: true; '+note' = applies, note says how; '-reason' = does not apply (greyed, reason as hint)
 const GS_NA = 'Auf dieser Seite wird die Auswahl noch nicht angewendet.', GS_NA_S = 'Hier noch nicht angewendet';
 const GS_PAGES = {
+  portfolio: { fh: () => (!GS.fh || HKPort.FHS.includes(GS.fh) ? true : '-Für diese Hochschule gibt es keine Kosten je Fachbereich.'), rg: '-Die Zahlen gelten je Hochschule, nicht je Region.', th: '-Diese Seite vergleicht Fachbereiche, nicht einzelne Themen.' },
+  regionen: { fh: () => (!GS.fh || HKFuss.FHS.includes(GS.fh) ? true : '-Für diese Hochschule reichen die Daten nicht für einen regionalen Fussabdruck.'), rg: '+Kanton in der Rangliste der Hochschulen', th: '-Diese Seite zeigt die Region unabhängig vom Thema.' },
   themenkarte: { fh: true, th: true, rg: '-Die Themenkarte zählt die Aktivität der ganzen Schweiz; nach Region filtert sie nicht.' },
   angebote: { fh: true, th: true, rg: '+Ort des Angebots, ohne Ortsangabe Standorte der Hochschule' },
   projekte: { fh: true, th: '+Themen der Kompass-Ontologie (ADR-014)', rg: '+Standort des Departements, sonst Standorte der Hochschule' },
@@ -4290,7 +4300,7 @@ function route() {
   document.querySelectorAll('.pnav .pn').forEach((x) => x.classList.toggle('on', x.dataset.id === cur));
   { const nv = $('#pnav'), on = nv?.querySelector('.pn.on'); if (nv && nv.scrollWidth > nv.clientWidth + 2) nv.scrollLeft = on ? on.offsetLeft - nv.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2 : 0; }
   document.documentElement.dataset.page = cur || 'start'; window.HKT?.view();
-  tip.hidden = true; gsOn = p === 'themenkarte' ? gsTk : p === 'nachwuchs' ? gsNw : GS_PAGES[p] ? gsRerender : null; gsBar();
+  tip.hidden = true; gsOn = p === 'themenkarte' ? gsTk : p === 'nachwuchs' ? gsNw : p === 'regionen' ? HKFuss.auswahl : p === 'portfolio' ? HKPort.auswahl : GS_PAGES[p] ? gsRerender : null; gsBar();
   if (p === 'stories' && stPage && a && HKStories.index(STO, a) != null) { stPage.jump(HKStories.index(STO, a)); return; } // another story on the open page
   if (p === 'stories' && stPage && HKStories.SL[a]) { stPage.gruppe(a); return; }
   stOff?.(); stOff = null;
@@ -4299,7 +4309,7 @@ function route() {
   if (p === 'themenkarte' && main.querySelector('#tk-root')) { pageThemenkarte(a); return; } // keep the graph, swap the radar
   // «Bericht erstellen» starts with the FH or topic of the open page
   { const f = p === 'org' ? a : '', t = p === 'themenkarte' ? a : ''; $('#ab').href = f ? `#/bericht/fh/${f}` : t ? `#/bericht/thema/${t}` : '#/bericht'; }
-  ({ '': pageHome, bericht: pageBericht, erkunden: pageErkunden, start2: pageStart2, start3: pageStart3, hochschulen: () => pageOrgs(a), org: () => pageOrg(a), organisation: pageOrgStructure, projekte: pageProjects, partner: () => pagePartner(a), personen: () => pagePersons(a, b2), strategien: () => pageStrategies(a), nachwuchs: () => pageNachwuchs(a, b2), themen: pageThemes, thema: () => pageTheme(a), finanzierung: pageFinance, daten: pageData, stories: () => pageStories(a), themenkarte: () => pageThemenkarte(a), angebote: () => pageAngebote(a, b2) }[p || ''] || notFound)();
+  ({ '': pageHome, bericht: pageBericht, regionen: () => pageRegionen(a), portfolio: () => pagePortfolio(a, b2), erkunden: pageErkunden, start2: pageStart2, start3: pageStart3, hochschulen: () => pageOrgs(a), org: () => pageOrg(a), organisation: pageOrgStructure, projekte: pageProjects, partner: () => pagePartner(a), personen: () => pagePersons(a, b2), strategien: () => pageStrategies(a), nachwuchs: () => pageNachwuchs(a, b2), themen: pageThemes, thema: () => pageTheme(a), finanzierung: pageFinance, daten: pageData, stories: () => pageStories(a), themenkarte: () => pageThemenkarte(a), angebote: () => pageAngebote(a, b2) }[p || ''] || notFound)();
   if ($('.hx')) requestAnimationFrame(wireHub);
   main.focus({ preventScroll: true });
   if (gsKeepY != null) { const y = gsKeepY; gsKeepY = null; [50, 300, 900].forEach((t) => setTimeout(() => window.scrollTo(0, y), t)); } else window.scrollTo(0, 0);
